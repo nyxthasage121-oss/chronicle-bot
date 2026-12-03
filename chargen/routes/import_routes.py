@@ -12,17 +12,20 @@ MAX_BYTES = 300_000
 
 
 def _page(request, **kw):
+    kw.setdefault("chars", [])
     return templates.TemplateResponse(request, "staff/import.html", _ctx(request, roster_cols=importer.ROSTER_COLUMNS, ledger_cols=importer.LEDGER_COLUMNS, **kw))
 
 
 @router.get("", response_class=HTMLResponse)
 async def import_page(request: Request, user: dict = Depends(require_permission("import_data"))):
-    return _page(request, preview=None)
+    with get_db() as conn:
+        chars = importer.importable_characters(conn)
+    return _page(request, preview=None, chars=chars)
 
 
 @router.post("/{kind}", response_class=HTMLResponse)
 async def import_run(request: Request, kind: str, user: dict = Depends(require_permission("import_data")), _: None = Depends(csrf_protect)):
-    if kind not in ("roster", "ledger"):
+    if kind not in ("roster", "ledger", "sheet"):
         return RedirectResponse(url="/staff/import", status_code=303)
     form = await request.form()
     text = form.get("csv_text") or ""
@@ -34,6 +37,8 @@ async def import_run(request: Request, kind: str, user: dict = Depends(require_p
             return RedirectResponse(url="/staff/import", status_code=303)
         if raw:
             text = raw.decode("utf-8-sig", errors="replace")
+    if kind == "sheet":
+        return _sheet(request, form, text, user)
     try:
         rows = importer.parse(text)
     except ValueError as e:
@@ -48,3 +53,22 @@ async def import_run(request: Request, kind: str, user: dict = Depends(require_p
             return RedirectResponse(url="/staff/import", status_code=303)
         items = importer.check_roster(conn, rows) if kind == "roster" else importer.check_ledger(conn, rows)
     return _page(request, preview={"kind": kind, "items": items, "csv": text, "ok": sum(1 for i in items if i["state"] == "ok")})
+
+
+def _sheet(request, form, text, user):
+    try:
+        cid = int(form.get("character_id") or 0)
+    except ValueError:
+        cid = 0
+    with get_db() as conn:
+        try:
+            if form.get("commit") == "1":
+                res = importer.commit_sheet(conn, str(user["id"]), cid, text)
+                request.session["flash"] = [{"kind": "success", "message": f"Sheet imported for {res['char']['name']}." + (f" {len(res['problems'])} rules problem(s) to look at under Checks." if res["problems"] else "")}]
+                return RedirectResponse(url="/staff/import", status_code=303)
+            res = importer.check_sheet(conn, cid, text)
+        except ValueError as e:
+            request.session["flash"] = [{"kind": "error", "message": str(e)}]
+            return RedirectResponse(url="/staff/import", status_code=303)
+        chars = importer.importable_characters(conn)
+    return _page(request, preview={"kind": "sheet", "res": res, "csv": text, "cid": cid, "items": [], "ok": 1}, chars=chars)

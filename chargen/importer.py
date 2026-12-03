@@ -64,6 +64,8 @@ def check_roster(conn, rows: list[dict]) -> list[dict]:
             item.update(state="error", message="player_discord must be the numeric Discord ID.")
         elif None in (xt, xs, cx) or min(xt, xs, cx) < 0:
             item.update(state="error", message="XP columns must be whole numbers, 0 or more.")
+        elif cx > xt:
+            item.update(state="error", message="creation_xp is more than xp_total (xp_total includes creation XP).")
         elif xs > xt:
             item.update(state="error", message="xp_spent is more than xp_total.")
         elif status not in ("active", "retired", "dead"):
@@ -87,15 +89,16 @@ def commit_roster(conn, actor: str, rows: list[dict]) -> dict:
         did = r["player_discord"]
         if not conn.execute("SELECT 1 FROM player_profiles WHERE discord_id=?", (did,)).fetchone():
             upsert_player(conn, did, "Imported player")
-        c = create_character(conn, did, r["character_name"], r.get("clan") or "Unknown", r.get("predator_type") or None,
+        from .sheet_import import _clan
+        c = create_character(conn, did, r["character_name"], _clan(r.get("clan")) or r.get("clan") or "Unknown", r.get("predator_type") or None,
                              character_type=(r.get("character_type") or "kindred").lower(), sheet_json={})
         xt, xs, cx = _int(r.get("xp_total")), _int(r.get("xp_spent")), _int(r.get("creation_xp"))
         update_character(conn, c["id"], is_approved=1, approved_by=actor, approved_at=_now(), status=(r.get("status") or "active").lower(),
                          submission_notes=("Imported from CSV: the sheet hasn't been entered yet. " + (r.get("note") or "")).strip())
         conn.execute("UPDATE characters SET xp_total=?, xp_spent=?, creation_xp=?, post_wizard=1 WHERE id=?", (xt, xs, cx, c["id"]))
-        if xt:
+        if xt - cx > 0:      # creation XP is counted separately from the ledger
             conn.execute("INSERT INTO ledger_entries (character_id, entry_type, xp_delta, reference_type, note, created_by) VALUES (?, 'adjustment', ?, 'import', ?, ?)",
-                         (c["id"], xt, "Imported balance", actor))
+                         (c["id"], xt - cx, "Imported balance", actor))
         if xs:
             conn.execute("INSERT INTO ledger_entries (character_id, entry_type, xp_delta, reference_type, note, created_by) VALUES (?, 'spend', ?, 'import', ?, ?)",
                          (c["id"], -xs, "Imported spent XP", actor))
@@ -153,3 +156,43 @@ def commit_ledger(conn, actor: str, rows: list[dict]) -> dict:
         n += 1
     write_audit(conn, actor, "import_ledger", "import", None, after={"entries": n, "rows": len(rows)})
     return {"entries": n}
+
+
+# ── Character sheets ─────────────────────────────────────────────────────────
+
+def importable_characters(conn) -> list[dict]:
+    """Approved characters, the ones still waiting for a sheet first."""
+    rows = conn.execute("""SELECT c.id, c.name, c.clan, c.sheet_json, COALESCE(p.username, c.discord_id) AS player FROM characters c
+                           LEFT JOIN player_profiles p ON p.discord_id=c.discord_id WHERE c.is_approved=1 AND c.mawla_of_character_id IS NULL
+                           ORDER BY c.name LIMIT 600""").fetchall()
+    out = [{"id": r["id"], "name": r["name"], "player": r["player"], "empty": (r["sheet_json"] or "{}").strip() in ("", "{}")} for r in rows]
+    return sorted(out, key=lambda x: (not x["empty"], x["name"].lower()))
+
+
+def check_sheet(conn, character_id: int, text: str) -> dict:
+    from .db import get_character, get_settings
+    from .sheet_import import convert, summary
+    from .staff_tools import check_character
+    char = get_character(conn, character_id)
+    if not char:
+        raise ValueError("Pick a character.")
+    sheet, header, notes = convert(text)
+    trial = dict(char, sheet_json=sheet, **{k: x for k, x in header.items() if k in ("clan", "predator_type")})
+    problems = check_character(conn, trial, dict(get_settings(conn) or {}))
+    return {"char": char, "sheet": sheet, "header": header, "notes": notes, "problems": problems, "summary": summary(sheet)}
+
+
+def commit_sheet(conn, actor: str, character_id: int, text: str) -> dict:
+    res = check_sheet(conn, character_id, text)
+    char = res["char"]
+    fields = {"sheet_json": res["sheet"]}
+    for k in ("clan", "predator_type", "ambition", "desire", "concept"):
+        if res["header"].get(k):
+            fields[k] = res["header"][k]
+    note = (char.get("submission_notes") or "").replace("Imported from CSV: the sheet hasn't been entered yet.", "").strip()
+    fields["submission_notes"] = (note + " Sheet imported from JSON.").strip()
+    from .db import write_audit
+    write_audit(conn, actor, "import_sheet", "character", character_id, before={"had_sheet": bool(char.get("sheet_json"))},
+                after={"notes": res["notes"][:20], "problems": res["problems"][:20]})
+    update_character(conn, character_id, **fields)
+    return res
