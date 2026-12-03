@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}{{ co.name }}{% endblock %}
+{% block content %}
+{% macro post(action, label, cls='btn-send') %}<form method="post" action="/coteries/{{ co.id }}/{{ action }}" class="inline">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">{{ caller() if caller else '' }}<button class="{{ cls }} text-xs">{{ label }}</button></form>{% endmacro %}
+{% set forming = co.creation_state == 'forming' %}
+<div class="max-w-4xl">
+  <a href="/coteries" class="text-xs text-bone-600 hover:text-bone-300 font-cinzel tracking-widest">← Coteries</a>
+  <h1 class="font-cinzel text-3xl text-bone-200 mt-2">{{ co.name }}</h1>
+  <p class="font-garamond text-bone-500 mb-4">{{ co.concept }} · <span class="text-gold-500">{{ 'Forming' if forming else ('Waiting for staff sign-off' if co.creation_state == 'submitted' else 'Active') }}</span></p>
+  {% if co.return_reason and forming %}<div class="gilded-inset p-3 mb-4 font-garamond text-blood-400">Staff sent this back: {{ co.return_reason }}</div>{% endif %}
+  {% if co.description %}<p class="font-garamond text-bone-300 mb-4 whitespace-pre-line">{{ co.description }}</p>{% endif %}
+
+  <div class="gilded p-5 mb-5"><p class="label-gold mb-2">Members ({{ members|length }} of {{ cap }})</p>
+    {% for m in members %}<div class="flex justify-between py-1 font-garamond text-bone-300">
+      <span>{{ m.character_name }} <span class="text-bone-500 text-sm">· {{ m.clan }} · {{ m.player }}{% if m.role == 'leader' %} · leader{% endif %}</span></span></div>{% endfor %}
+    {% if leader %}
+    {% for i in invites %}<div class="flex justify-between py-1 font-garamond text-bone-500 text-sm"><span>Invited: {{ i.character_name }}{% if i.status == 'pending_staff' %} (accepted — waiting for staff){% endif %}</span>
+      <form method="post" action="/coteries/{{ co.id }}/cancel-invite"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="invite_id" value="{{ i.id }}"><button class="btn-ghost text-xs">Cancel</button></form></div>{% endfor %}
+    <form method="post" action="/coteries/{{ co.id }}/invite" class="flex gap-2 mt-3"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+      <select name="character_id" class="text-sm flex-1">{% for x in candidates %}<option value="{{ x.id }}">{{ x.name }} — {{ x.player_username or x.username or '' }}</option>{% endfor %}</select>
+      <button class="btn-send text-xs">Invite</button></form>{% endif %}
+  </div>
+
+  <div class="gilded p-5 mb-5"><p class="label-gold mb-2">Coterie sheet</p>
+    <div class="grid grid-cols-3 gap-3 text-center mb-3">{% for k in ['chasse','lien','portillon'] %}
+      <div><p class="font-cinzel text-2xl text-bone-200">{{ sheet.domain[k] }}</p><p class="font-cinzel text-[0.55rem] tracking-[0.25em] uppercase text-bone-600">{{ k }}</p></div>{% endfor %}</div>
+    {% for t in traits if t.kind not in ['chasse','lien','portillon'] %}
+    <div class="flex justify-between font-garamond text-sm text-bone-300 py-0.5"><span>{{ t.kind|capitalize }}: {{ t.name }} ({{ t.dots }})
+      <span class="text-bone-600">· {{ t.character_name or 'coterie' }}{% if t.status != 'active' %} · {{ t.status }}{% endif %}</span></span>
+      {% if forming and me and t.source in ['creation_free','flaw_bonus'] %}<form method="post" action="/coteries/{{ co.id }}/remove"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="trait_id" value="{{ t.id }}"><button class="btn-ghost text-xs">Take out</button></form>{% endif %}</div>{% endfor %}
+    {% for t in traits if t.kind in ['chasse','lien','portillon'] and forming and me %}
+    <div class="flex justify-between font-garamond text-sm text-bone-400 py-0.5"><span>{{ t.kind|capitalize }} +{{ t.dots }} <span class="text-bone-600">· {{ t.character_name or 'coterie' }}</span></span>
+      <form method="post" action="/coteries/{{ co.id }}/remove"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="trait_id" value="{{ t.id }}"><button class="btn-ghost text-xs">Take out</button></form></div>{% endfor %}
+  </div>
+
+  {% if forming and me %}
+  <div class="gilded p-5 mb-5"><p class="label-gold mb-1">Creation dots</p>
+    <p class="font-garamond text-sm text-bone-500 mb-3">{{ budget.left }} left of {{ budget.total }} ({{ budget.base }} from members + {{ budget.bonus }} from Flaws). Domain traits max 3 at creation; a Merit or Background max 3.</p>
+    <form method="post" action="/coteries/{{ co.id }}/dots" class="flex flex-wrap gap-2 mb-4"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+      <select name="kind" class="text-sm"><option value="chasse">Chasse</option><option value="lien">Lien</option><option value="portillon">Portillon</option><option value="merit">Merit</option><option value="background">Background</option></select>
+      <input name="name" placeholder="Name (Merit / Background)" class="text-sm w-56"><input type="number" name="dots" value="1" min="1" max="3" class="text-sm w-16">
+      <button class="btn-send text-xs">Add dots as {{ me.name }}</button></form>
+    <p class="label-gold mb-1">Flaws <span class="text-bone-600 normal-case">({{ budget.flaw_left }} dot(s) left; each gives +1 creation dot)</span></p>
+    <form method="post" action="/coteries/{{ co.id }}/flaw" class="flex flex-wrap gap-2"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+      <input name="name" placeholder="Flaw" class="text-sm w-56"><input type="number" name="dots" value="1" min="1" max="4" class="text-sm w-16"><button class="btn-ghost text-xs">Add Flaw</button></form>
+  </div>
+  <div class="gilded p-5 mb-5"><p class="label-gold mb-2">Ready?</p>
+    <p class="font-garamond text-sm text-bone-500 mb-2">Any member can send the sheet to staff once everyone is happy with it. It locks until staff answer.</p>
+    {% call post('submit', 'Submit for sign-off') %}{% endcall %}</div>
+  {% endif %}
+
+  {% if co.creation_state == 'active' and me %}
+  <div class="gilded p-5 mb-5"><p class="label-gold mb-2">Donate a Background</p>
+    {% if my_backgrounds %}<form method="post" action="/coteries/{{ co.id }}/donate" class="flex gap-2"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+      <select name="background" class="text-sm">{% for b in my_backgrounds %}<option value="{{ b.name }}">{{ b.name }} ({{ b.dots }})</option>{% endfor %}</select>
+      <input type="number" name="dots" value="1" min="1" max="5" class="text-sm w-16"><button class="btn-send text-xs">Offer to the coterie</button></form>
+    <p class="font-garamond text-xs text-bone-600 mt-1">Staff approve donations. If you leave, the donated dots leave with you.</p>
+    {% else %}<p class="font-garamond text-bone-600 italic text-sm">Your character has no Backgrounds to donate.</p>{% endif %}</div>
+  {% endif %}
+
+  {% if leader %}
+  <details class="gilded p-5 mb-5"><summary class="label-gold cursor-pointer">Edit details</summary>
+    <form method="post" action="/coteries/{{ co.id }}/details" class="space-y-2 mt-3"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+      <input name="name" value="{{ co.name }}" class="w-full text-sm"><input name="concept" value="{{ co.concept or '' }}" class="w-full text-sm">
+      <textarea name="description" rows="3" class="w-full text-sm">{{ co.description or '' }}</textarea><button class="btn-send text-xs">Save</button></form></details>{% endif %}
+  {% if me %}<div class="mb-8">{% call post('leave', 'Leave this coterie', 'btn-ghost') %}{% endcall %}</div>{% endif %}
+</div>
+{% endblock %}

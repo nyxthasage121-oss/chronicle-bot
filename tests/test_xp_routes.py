@@ -79,3 +79,34 @@ def test_wishlist_saves_prices_and_sends(client_factory):
     with get_db() as conn:
         assert len(xp.wishlist(conn, get_character(conn, cid))["items"]) == 1
         assert [s["status"] for s in xp.list_spends(conn, character_id=cid)] == ["pending"]
+
+
+def test_coterie_pages_flow(client_factory):
+    from chargen import coterie as co
+    player, cid = _setup(client_factory)
+    tok = csrf(player)
+    assert "Coteries" in player.get("/coteries").text
+    player.post("/coteries", data={"_csrf": tok, "character_id": cid, "name": "Night Owls", "acquainted": "on"})
+    with get_db() as conn:
+        c = co.for_character(conn, cid)
+        assert c and c["name"] == "Night Owls"
+        other = create_character(conn, discord_id="222222222222222222", name="Friend", clan="toreador", character_type="kindred",
+                                 sheet_json={"backgrounds": [], "merits": [], "flaws": []})
+        update_character(conn, other["id"], is_approved=1, status="active")
+    page = player.get(f"/coteries/{c['id']}")
+    assert page.status_code == 200 and "Creation dots" in page.text
+    player.post(f"/coteries/{c['id']}/invite", data={"_csrf": tok, "character_id": other["id"]})
+    p2 = client_factory("player2")
+    t2 = csrf(p2)
+    with get_db() as conn:
+        iid = co.invites_for_player(conn, "222222222222222222")[0]["id"]
+    p2.post(f"/coteries/invites/{iid}/accept", data={"_csrf": t2})
+    player.post(f"/coteries/{c['id']}/dots", data={"_csrf": tok, "kind": "chasse", "dots": 2})
+    player.post(f"/coteries/{c['id']}/submit", data={"_csrf": tok})
+    staff = client_factory("staff")
+    assert "Night Owls" in staff.get("/staff/coteries").text
+    staff.post("/staff/coteries/approve", data={"_csrf": csrf(staff), "coterie_id": c["id"]})
+    with get_db() as conn:
+        assert co.get(conn, c["id"])["creation_state"] == "active" and co.rating(conn, c["id"], "chasse") == 2
+    stranger = client_factory("dev")
+    assert stranger.get(f"/coteries/{c['id']}").status_code == 200      # staff/dev may look

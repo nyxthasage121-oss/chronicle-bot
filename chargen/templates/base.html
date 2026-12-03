@@ -159,12 +159,14 @@
         {% else %}
           <p class="label-gold px-2 pt-1 pb-1">Player</p>
           <a href="/characters" class="nav-link {{ 'active' if _p == '/characters' }}">My Characters</a>
+          <a href="/coteries" class="nav-link {{ 'active' if _p.startswith('/coteries') }}">Coteries</a>
           <a href="/characters/new" class="nav-link {{ 'active' if _p == '/characters/new' }}">New Character</a>
           {% if is_staff %}
           <p class="label-gold px-2 pt-4 pb-1">Staff</p>
           <a href="/staff" class="nav-link {{ 'active' if _p == '/staff' }}">Dashboard</a>
           <a href="/staff/characters?queue=pending" class="nav-link {{ 'active' if _p.startswith('/staff/characters') }}">Review Queue</a>
           <a href="/staff/xp" class="nav-link {{ 'active' if _p.startswith('/staff/xp') }}">XP Queue</a>
+          <a href="/staff/coteries" class="nav-link {{ 'active' if _p.startswith('/staff/coteries') }}">Coteries</a>
           {% endif %}
           {% if is_dev %}
           <p class="label-gold px-2 pt-4 pb-1">Dev</p>

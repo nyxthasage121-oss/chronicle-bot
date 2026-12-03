@@ -111,12 +111,14 @@ async def landing(request: Request):
     return templates.TemplateResponse(request, "landing.html", _ctx(request))
 
 
-from .routes import auth, dev, player, staff, xp_routes  # noqa: E402
+from .routes import auth, coterie_routes, dev, player, staff, xp_routes  # noqa: E402
 
 app.include_router(auth.router)
 app.include_router(player.router)
 app.include_router(staff.router)
 app.include_router(xp_routes.staff_router)
+app.include_router(coterie_routes.staff_router)
+app.include_router(coterie_routes.player_router)
 app.include_router(xp_routes.player_router)
 app.include_router(dev.router)
 

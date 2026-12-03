@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Coteries{% endblock %}
+{% block content %}
+<div class="max-w-4xl">
+  <h1 class="font-cinzel text-3xl text-bone-200 mb-4">Coteries</h1>
+
+  {% if invites %}<div class="gilded p-5 mb-5"><p class="label-gold mb-2">Invitations</p>
+    {% for i in invites %}<div class="flex items-center justify-between py-1 font-garamond text-bone-300">
+      <span>{{ i.coterie_name }} invited <span class="text-bone-100">{{ i.character_name }}</span></span>
+      <span class="flex gap-1">
+        {% for a, label, cls in [('accept','Accept','btn-send'),('decline','Decline','btn-ghost')] %}
+        <form method="post" action="/coteries/invites/{{ i.id }}/{{ a }}"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="{{ cls }} text-xs">{{ label }}</button></form>{% endfor %}
+      </span></div>{% endfor %}</div>{% endif %}
+
+  <div class="gilded p-5 mb-5"><p class="label-gold mb-2">Your coteries</p>
+    {% for c in coteries %}<a href="/coteries/{{ c.id }}" class="block py-2 border-b border-ink-800 font-garamond text-bone-200 hover:text-gold-400">
+      {{ c.name }} <span class="text-bone-500 text-sm">· {{ c.my_character }} · {{ 'forming' if c.creation_state == 'forming' else ('waiting for staff' if c.creation_state == 'submitted' else 'active') }}</span></a>
+    {% else %}<p class="font-garamond text-bone-600 italic">None yet.</p>{% endfor %}</div>
+
+  <div class="gilded p-5 mb-8"><p class="label-gold mb-2">Found a coterie</p>
+    {% if founders %}
+    <form method="post" action="/coteries" class="space-y-3">
+      <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+      <label class="block"><span class="font-garamond text-sm text-bone-400">Founding character</span>
+        <select name="character_id" class="w-full text-sm">{% for f in founders %}<option value="{{ f.id }}">{{ f.name }}</option>{% endfor %}</select></label>
+      <input name="name" placeholder="Coterie name" maxlength="80" class="w-full text-sm" required>
+      <input name="concept" placeholder="One-line concept" maxlength="200" class="w-full text-sm">
+      <textarea name="description" rows="3" placeholder="What are they about?" class="w-full text-sm"></textarea>
+      <label class="flex items-start gap-2"><input type="checkbox" name="acquainted" class="accent-[#8B1A1A] mt-1">
+        <span class="font-garamond text-sm text-bone-300">The characters in this coterie know each other and have met in the story.</span></label>
+      <button class="btn-send text-xs">Found it</button></form>
+    {% else %}<p class="font-garamond text-bone-600 italic">You need an approved character that isn't already in a coterie.</p>{% endif %}</div>
+</div>
+{% endblock %}

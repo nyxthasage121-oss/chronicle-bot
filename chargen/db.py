@@ -546,7 +546,7 @@ def upsert_settings(conn, actor_id: str | None = None, **kwargs) -> dict:
         "active_ruleset", "homebrew_tier_budgets", "unlocked_predator_types",
         "max_chars_per_player", "in_memoriam_enabled", "creation_mode",
         "optional_occult_rules", "low_clans", "creation_max_dots", "creation_max_disc",
-        "disabled_books", "banned_items", "xp_cap_enabled", "xp_cap_amount",
+        "disabled_books", "banned_items", "xp_cap_enabled", "xp_cap_amount", "coterie_max_members",
     }
     # Back-compat: 'in_memoriam' was a discrete active_ruleset value before
     # migration 040. It's now an orthogonal flag — translate a legacy POST
