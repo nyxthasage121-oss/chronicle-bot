@@ -17,36 +17,37 @@
     <p class="text-bone-100 text-lg">{{ k.name }} <span class="text-bone-500 text-sm">· {{ k.kind | title }}{% if k.kind == 'mawla' %} · {{ k.tier | title }}{% if k.group_name %} · Mawlai “{{ k.group_name }}”{% endif %} · {{ clan_names.get(k.clan, k.clan) }}{% else %} · {{ templates_[k.template].label }}{% if k.is_ghoul %}, ghoul{% endif %}{% endif %} · {{ k.dots }} dot{{ 's' if k.dots != 1 }}</span></p>
     {% if k.concept %}<p class="text-sm text-bone-400 italic">{{ k.concept }}</p>{% endif %}
     {% if k.description %}<p class="text-sm">{{ k.description }}</p>{% endif %}
-    <details class="mt-1"><summary class="text-xs text-bone-500 cursor-pointer">Stat block</summary>
+    {% if k.kind == 'retainer' %}<details class="mt-1"><summary class="text-xs text-bone-500 cursor-pointer">Stat block</summary>
       <p class="text-xs mt-1">{% for _c, tr in attrs %}{% for key, label in tr %}{% if k.sheet_json.get(key) %}{{ label }} {{ k.sheet_json[key] }} · {% endif %}{% endfor %}{% endfor %}</p>
       <p class="text-xs">{% for _c, tr in skills %}{% for key, label in tr %}{% if k.sheet_json.get(key) %}{{ label }} {{ k.sheet_json[key] }} · {% endif %}{% endfor %}{% endfor %}</p>
-      <p class="text-xs">{% for key, label in discs %}{% if k.sheet_json.get(key) %}{{ label }} {{ k.sheet_json[key] }} · {% endif %}{% endfor %}</p></details>
-    <div class="flex gap-2 mt-2"><a class="btn-ghost text-xs" href="/characters/{{ c.id }}/companions?edit={{ k.id }}">Edit</a>
+      <p class="text-xs">{% for key, label in discs %}{% if k.sheet_json.get(key) %}{{ label }} {{ k.sheet_json[key] }} · {% endif %}{% endfor %}</p></details>{% endif %}
+    {% if k.kind == 'mawla' %}<p class="text-xs text-gold-500">Sheet: {{ k.state or 'not started' }}</p>{% endif %}
+    <div class="flex gap-2 mt-2">{% if k.kind == 'mawla' %}{% if k.sheet_character_id %}<a class="btn-ghost text-xs" href="{{ '/characters/' ~ k.sheet_character_id ~ ('/resume-draft' if k.state in ('draft','returned') else '') }}">{{ 'Continue the sheet' if k.state in ('draft','returned') else 'View the sheet' }}</a>{% endif %}{% else %}<a class="btn-ghost text-xs" href="/characters/{{ c.id }}/companions?edit={{ k.id }}">Edit</a>{% endif %}
       <form method="post" action="/companions/{{ k.id }}/delete" onsubmit="return confirm('Remove {{ k.name }}?')"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn-ghost text-xs">Remove</button></form></div></div>
   {% else %}<p class="font-garamond text-bone-600 italic mb-4">None yet.</p>{% endfor %}
+
+  {% if not e %}<form method="post" action="/characters/{{ c.id }}/mawla/start" class="gilded p-5 mb-5 space-y-2"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <p class="label-gold">Start a Mawla sheet</p>
+    <p class="font-garamond text-xs text-bone-500">Every Mawla — and every member of a Mawlai group — is built through the full character creation wizard, then submitted for staff review. Neonate and Ancilla both use standard creation (no In Memoriam). A single Neonate is ●, a single Ancilla ●●; a group costs one dot more ({{ group_sizes[2] }} Neonate sheets for ●●, {{ group_sizes[3] }} Ancilla sheets for ●●●).</p>
+    <p class="font-garamond text-xs text-gold-500">{{ elder_note }} You can still take a Mawla of ●●● or more on your sheet; Elder creation will be added later.</p>
+    <div class="flex flex-wrap items-center gap-3 font-garamond text-sm text-bone-300">
+      <label>Standing <select name="tier" class="text-sm">{% for k, (n, d) in tiers.items() %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select></label>
+      <label>Mawlai group name <input name="group_name" class="text-sm w-44" maxlength="60" placeholder="leave blank for a single Mawla"></label>
+      <button class="btn-send text-xs">Start the sheet</button></div></form>{% endif %}
 
   <form method="post" action="{{ '/companions/' ~ e.id ~ '/edit' if e else '/characters/' ~ c.id ~ '/companions' }}" class="gilded p-5 mb-5 space-y-3"
         x-data="{ kind: '{{ (e.kind if e else f.get('kind')) or 'retainer' }}' }">
     <input type="hidden" name="_csrf" value="{{ csrf_token }}">
-    <p class="label-gold">{{ 'Edit ' ~ e.name if e else 'Add one' }}</p>
-    {% if not e %}<div class="flex gap-4 font-garamond text-sm text-bone-300"><label><input type="radio" name="kind" value="retainer" x-model="kind"> Retainer</label>
-      <label><input type="radio" name="kind" value="mawla" x-model="kind"> Mawla</label></div>{% endif %}
+    <p class="label-gold">{{ 'Edit ' ~ e.name if e else 'Add a Retainer' }}</p><input type="hidden" name="kind" value="retainer">
     <div class="grid sm:grid-cols-2 gap-2">
       <label class="block"><span class="font-garamond text-xs text-bone-500">Name</span><input name="name" value="{{ e.name if e else f.get('name', '') }}" class="w-full text-sm" maxlength="80" required></label>
       <label class="block"><span class="font-garamond text-xs text-bone-500">Concept</span><input name="concept" value="{{ (e.concept if e else f.get('concept', '')) or '' }}" class="w-full text-sm" maxlength="200"></label></div>
 
-    <div x-show="kind==='retainer'" class="space-y-2">
+    <div class="space-y-2">
       <div class="flex flex-wrap gap-4 items-center font-garamond text-sm text-bone-300">
         <label>Dots <select name="dots" class="text-sm">{% for d in (1,2,3) %}<option value="{{ d }}" {{ 'selected' if (e.dots if e else f.get('dots')|int) == d }}>{{ d }} — {{ templates_[['','weak','average','gifted'][d]].label }}</option>{% endfor %}</select></label>
         <label><input type="checkbox" name="is_ghoul" {{ 'checked' if (e.is_ghoul if e else f.get('is_ghoul')) }}> A ghoul (one dot in one of your clan Disciplines)</label></div>
       <details class="text-xs text-bone-500 font-garamond"><summary class="cursor-pointer">What each level gets</summary>{% for k, t in templates_.items() if t.retainer_dots %}<p>● {{ t.label }} ({{ t.retainer_dots }} dot{{ 's' if t.retainer_dots != 1 }}): {{ t.blurb }}</p>{% endfor %}</details></div>
-
-    <div x-show="kind==='mawla'" class="space-y-2">
-      <div class="flex flex-wrap gap-4 items-center font-garamond text-sm text-bone-300">
-        <label>Standing <select name="tier" class="text-sm">{% for k, (n, d) in tiers.items() %}<option value="{{ k }}" {{ 'selected' if (e.tier if e else f.get('tier')) == k }}>{{ n }} ({{ d }} dot{{ 's' if d != 1 }})</option>{% endfor %}<option value="elder" disabled>Elder — coming soon</option></select></label>
-        <label>Clan <select name="clan" class="text-sm"><option value="">—</option>{% for s, n in clans %}<option value="{{ s }}" {{ 'selected' if (e.clan if e else f.get('clan')) == s }}>{{ n }}</option>{% endfor %}</select></label>
-        <label>Mawlai group name <input name="group_name" value="{{ (e.group_name if e else f.get('group_name', '')) or '' }}" class="text-sm w-40" maxlength="60" placeholder="leave blank if single"></label></div>
-      <p class="font-garamond text-xs text-bone-500">For a Mawlai group, give every member's sheet the same group name — each member gets their own sheet. {{ elder_note }} Neonate and Ancilla both use standard creation: Attributes 4/3/3/3/2/2/2/2/1, Skills in one of the three distributions, in-clan Disciplines 2 + 1, nothing at 5.</p></div>
 
     <div class="font-garamond text-xs text-bone-500"><p class="label-gold mb-1">Attributes</p>
       {% for cat, tr in attrs %}<div class="flex flex-wrap gap-3 mb-1">{% for key, label in tr %}<label>{{ label }} {{ num(key, (e.sheet_json if e else f).get(key)) }}</label>{% endfor %}</div>{% endfor %}

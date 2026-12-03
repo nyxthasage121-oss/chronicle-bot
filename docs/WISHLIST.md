@@ -37,4 +37,5 @@ A lot of work; each needs its own creation flow and stat block, to be detailed l
 ## Attached to a character (done)
 - Retainers (1–3 dots, Mortals Templates, optional ghoul), Mawla / Mawlai (Neonate and Ancilla; a group costs one dot more), one famulus per vampire with the seven Corebook animals; staff toggle for homebrew animals. They can't use more Retainer/Mawla dots than the sheet has.
 - Boons & Debts page (done).
-- Still to do: Elder Mawla (Gehenna War book), Enemy/Adversary as named NPCs, tying blanking to individual retainers, Mawlai considerations in character creation.
+- Mawla / Mawlai sheets are built through the full wizard (Neonate/Ancilla, standard creation), hidden from the player's roster, reviewed by staff. Mawla of 3+ dots warns in the wizard and for staff.
+- Still to do: Elder Mawla (Gehenna War book), Enemy/Adversary as named NPCs (Enemy can reuse the Gifted/Deadly mortal templates; Adversary is a Kindred build).

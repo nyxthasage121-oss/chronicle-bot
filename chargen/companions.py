@@ -40,18 +40,40 @@ def _view(row):
     return row
 
 
+_SEL = ("SELECT c.*, ch.name AS sheet_name, ch.clan AS sheet_clan, ch.is_approved AS sheet_approved, ch.is_draft AS sheet_draft, "
+        "ch.rejected_at AS sheet_rejected FROM companions c LEFT JOIN characters ch ON ch.id=c.sheet_character_id")
+
+
+def sheet_state(c: dict) -> str:
+    if not c.get("sheet_character_id"):
+        return ""
+    if c.get("sheet_approved"):
+        return "approved"
+    if c.get("sheet_draft"):
+        return "draft"
+    return "returned" if c.get("sheet_rejected") else "waiting for staff"
+
+
 def list_for(conn, character_id: int, kind: str | None = None) -> list[dict]:
-    q, a = "SELECT * FROM companions WHERE parent_character_id=?", [character_id]
+    q, a = _SEL + " WHERE c.parent_character_id=?", [character_id]
     if kind:
-        q, a = q + " AND kind=?", a + [kind]
-    return [_view(r) for r in conn.execute(q + " ORDER BY kind, group_name, name", a)]
+        q, a = q + " AND c.kind=?", a + [kind]
+    out = [_view(r) for r in conn.execute(q + " ORDER BY c.kind, c.group_name, c.name", a)]
+    for c in out:
+        if c.get("sheet_name"):
+            c["name"], c["clan"] = c["sheet_name"], c.get("sheet_clan") or c.get("clan")
+        c["state"] = sheet_state(c)
+    return out
 
 
 def get(conn, companion_id: int, discord_id: str | None = None) -> dict | None:
-    q, a = "SELECT c.* FROM companions c JOIN characters ch ON ch.id=c.parent_character_id WHERE c.id=?", [companion_id]
+    q, a = _SEL + " JOIN characters pc ON pc.id=c.parent_character_id WHERE c.id=?", [companion_id]
     if discord_id:
-        q, a = q + " AND ch.discord_id=?", a + [discord_id]
-    return _view(conn.execute(q, a).fetchone())
+        q, a = q + " AND pc.discord_id=?", a + [discord_id]
+    r = _view(conn.execute(q, a).fetchone())
+    if r and r.get("sheet_name"):
+        r["name"] = r["sheet_name"]
+    return r
 
 
 def _entries(char: dict, names: tuple[str, ...]) -> list[int]:
@@ -107,7 +129,12 @@ def to_build(conn, char: dict) -> list[str]:
     for u in units(conn, char["id"], "mawla"):
         need = group_size(conn, u["dots"])
         if u["group"] and len(u["members"]) < need:
-            todo.append(f"Mawlai “{u['name']}” — {len(u['members'])} of {need} sheets built")
+            todo.append(f"Mawlai “{u['name']}” — {len(u['members'])} of {need} sheets started")
+        for m in u["members"]:
+            if m["state"] in ("draft", "returned"):
+                todo.append(f"{m['name']} — sheet is a {m['state']}: finish it and submit it for review")
+            elif m["state"] == "waiting for staff":
+                todo.append(f"{m['name']} — sheet is waiting for staff")
     return todo
 
 
@@ -182,10 +209,6 @@ def _retainer_errors(char: dict, sheet: dict, dots: int, ghoul: bool) -> list[st
     return errs
 
 
-def _mawla_errors(sheet: dict, clan: str) -> list[str]:
-    return v.validate_mawla_kindred(sheet, v.clan_slug(clan))     # Neonate and Ancilla both use standard creation
-
-
 def save(conn, char: dict, form, companion_id: int | None = None) -> int:
     """Create or update a companion from a posted form. Raises ValueError with a joined message."""
     kind = (form.get("kind") or "").strip().lower()
@@ -213,26 +236,7 @@ def save(conn, char: dict, form, companion_id: int | None = None) -> int:
         errs = _retainer_errors(char, sheet, dots, ghoul)
         row.update(dots=dots, template=v.RETAINER_DOTS_TO_TEMPLATE[dots], is_ghoul=int(ghoul), clan=char.get("clan") if ghoul else None)
     else:
-        tier = (form.get("tier") or "").strip().lower()
-        if tier in ("elder", "primogen", "prince"):
-            raise ValueError(ELDER_NOTE)
-        if tier not in MAWLA_TIERS:
-            raise ValueError("Pick Neonate or Ancilla.")
-        gname = (form.get("group_name") or "").strip()[:60]
-        clan = (form.get("clan") or "").strip()
-        if clan not in v.CLAN_DISCIPLINES and v.clan_slug(clan) not in v.CLAN_DISCIPLINES:
-            raise ValueError("Pick the Mawla's clan.")
-        errs = _mawla_errors(sheet, clan)
-        dots = mawla_dots(tier, bool(gname))
-        row.update(dots=dots, tier=tier, is_group=int(bool(gname)), clan=clan, group_name=gname or None)
-        if gname:
-            mates = [m for m in list_for(conn, char["id"], "mawla") if m.get("group_name") == gname and not (prev and m["id"] == prev["id"])]
-            if mates and (mates[0]["dots"] != dots or mates[0]["tier"] != tier):
-                raise ValueError(f"“{gname}” is a group of {mates[0]['tier'].title()} Kindred — every sheet in it has to match.")
-            if len(mates) >= group_size(conn, dots):
-                raise ValueError(f"“{gname}” already has all {group_size(conn, dots)} of its sheets.")
-            if mates:
-                dots = None      # joins a group that already holds its slot
+        raise ValueError("Mawla are built on their own: use “Start a Mawla sheet”.")
     if errs:
         raise ValueError(" ".join(errs))
     if kind == "retainer":
@@ -253,8 +257,42 @@ def save(conn, char: dict, form, companion_id: int | None = None) -> int:
                         + ",".join("?" * (len(cols) + 1)) + ")", (char["id"], *vals)).lastrowid
 
 
+def start_mawla(conn, char: dict, tier: str, group_name: str = "") -> int:
+    """Claim a free Mawla entry and open a draft character for it; the player then builds it in the wizard.
+    Returns the new character's id."""
+    tier = (tier or "").strip().lower()
+    if tier in ("elder", "primogen", "prince"):
+        raise ValueError(ELDER_NOTE)
+    if tier not in MAWLA_TIERS:
+        raise ValueError("Pick Neonate or Ancilla.")
+    gname = (group_name or "").strip()[:60]
+    dots = mawla_dots(tier, bool(gname))
+    if gname:
+        mates = [m for m in list_for(conn, char["id"], "mawla") if m.get("group_name") == gname]
+        if mates and (mates[0]["dots"] != dots or mates[0]["tier"] != tier):
+            raise ValueError(f"“{gname}” is a group of {mates[0]['tier'].title()} Kindred — every sheet in it has to match.")
+        if len(mates) >= group_size(conn, dots):
+            raise ValueError(f"“{gname}” already has all {group_size(conn, dots)} of its sheets.")
+        need_slot = not mates
+    else:
+        need_slot = True
+    if need_slot and dots not in _free(char, conn, "mawla"):
+        raise ValueError(f"You don't have a free {'●' * dots} Mawla entry on your sheet for "
+                         + (f"a Mawlai group of {MAWLA_TIERS[tier][0]} Kindred" if gname else f"a {MAWLA_TIERS[tier][0]} Mawla")
+                         + ". Add one through your sheet or XP first.")
+    from .db import create_character, update_character
+    sheet = create_character(conn, discord_id=char["discord_id"], name="New Mawla", clan="", character_type="kindred")
+    update_character(conn, sheet["id"], is_draft=1, character_tier=tier, mawla_of_character_id=char["id"])
+    conn.execute("INSERT INTO companions (parent_character_id, kind, name, dots, tier, is_group, group_name, sheet_character_id, sheet_json) "
+                 "VALUES (?,?,?,?,?,?,?,?,?)", (char["id"], "mawla", "New Mawla", dots, tier, int(bool(gname)), gname or None, sheet["id"], "{}"))
+    return sheet["id"]
+
+
 def delete(conn, companion_id: int) -> None:
+    c = get(conn, companion_id)
     conn.execute("DELETE FROM companions WHERE id=?", (companion_id,))
+    if c and c.get("sheet_character_id") and not c.get("sheet_approved"):
+        conn.execute("DELETE FROM characters WHERE id=? AND mawla_of_character_id IS NOT NULL", (c["sheet_character_id"],))
 
 
 # ── familiars ────────────────────────────────────────────────────────────────

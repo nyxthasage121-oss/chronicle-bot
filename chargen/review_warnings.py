@@ -23,6 +23,14 @@ def review_warnings(char: dict, sheet: dict, settings: dict | None) -> list[dict
         add("check", f"Ghoul domitor: “{dom}” — confirm this is a Kindred character on the server and that "
                      "their player agrees." if dom else "Ghoul has no domitor named.")
 
+    # Mawla of three or more dots: Elder (or a big Mawlai group); Elder creation isn't built yet.
+    for b in (sheet.get("backgrounds") or []):
+        if isinstance(b, dict) and str(b.get("name", "")).strip().lower() == "mawla" and int(b.get("dots") or 0) >= 3:
+            add("check", f"Mawla {'●' * int(b['dots'])}: an Elder or a group of Ancilla. Elder creation isn't built yet — "
+                         "agree with the player how it's handled for now.")
+    if char.get("mawla_of_character_id"):
+        add("check", "This is a Mawla sheet built for another character (standard creation, Neonate or Ancilla).")
+
     # Loresheets: every one needs Storyteller sign-off; clan limits are rule breaks.
     for ls in sheet.get("loresheets") or []:
         cat = v.get_loresheet(str((ls or {}).get("id", "")))

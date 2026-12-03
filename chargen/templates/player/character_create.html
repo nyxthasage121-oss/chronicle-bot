@@ -1756,6 +1756,9 @@
             <button type="button" @click="addBackground()"
                     class="font-cinzel text-[0.55rem] tracking-widest text-gold-500 hover:text-gold-300">Add</button>
           </div>
+          <p x-show="elderMawla()" x-cloak class="font-garamond text-xs text-gold-500 mt-2 border-l-2 border-gold-700/50 pl-2">
+            A Mawla of three or more dots is an Elder (or a large Mawlai group). You can take it, but Elder creation
+            will be added later — until then it can't be built here. Neonate and Ancilla Mawla are built after approval.</p>
         </div>
 
         {# Loresheets — each of a sheet's entries is an INDEPENDENT pick costing
@@ -3561,6 +3564,11 @@
       // src:'xp' so the creation pool excludes it, and each dot/entry is logged
       // in xpBuys so it's costed (and refundable). Merit/Background = 3 XP/dot;
       // a loresheet entry = its level × 3 XP.
+      // A Mawla of three or more dots is an Elder or a big group — fine to take, but Elder creation isn't built yet.
+      elderMawla() {
+        return [...this.backgrounds, ...this.merits, ...this.advantages]
+          .some(x => ((x.name || '').trim().toLowerCase() === 'mawla') && (x.dots || 0) >= 3);
+      },
       _xpAdvList(kind) { return kind === 'background' ? this.backgrounds : this.merits; },
       buyXpAdvantage(kind, name) {
         name = (name || '').trim().slice(0, 80);

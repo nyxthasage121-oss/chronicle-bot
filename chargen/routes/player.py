@@ -303,6 +303,16 @@ async def character_create(
     # thin-blood clan with another tier can't pick up Blood Potency 1 or a full Discipline spread.
     if character_type == "kindred" and (_v5.clan_slug(clan) == "thin-blood" or character_tier == "thinblood"):
         clan, character_tier = "thin-blood", "thinblood"
+    # A sheet built for a Mawla entry is always a Kindred Neonate or Ancilla using standard creation (no In Memoriam).
+    mawla_sheet, mawla_problem = None, None
+    if draft_id:
+        with get_db() as _c:
+            _d = get_character_for_player(_c, draft_id, user["id"])
+        if _d and _d.get("mawla_of_character_id"):
+            mawla_sheet = _d
+            character_type, character_tier = "kindred", _d.get("character_tier") if _d.get("character_tier") in ("neonate", "ancilla") else "neonate"
+            if _v5.clan_slug(clan) in ("thin-blood", "caitiff"):
+                mawla_problem = "A Mawla has to be a Neonate or Ancilla of a clan, not Caitiff or thin-blood."
     # Tier only applies to Kindred. For non-Kindred we leave the column
     # at its 'neonate' DB default rather than NULL (the column is NOT
     # NULL since migration 010) — templates check character_type before
@@ -321,6 +331,8 @@ async def character_create(
             ancilla_mode = "standard"
     im_generation        = (form.get("im_generation") or "").strip() or None
     im_discipline_spread = (form.get("im_discipline_spread") or "").strip() or None
+    if mawla_sheet:
+        ancilla_mode, im_generation, im_discipline_spread = ("standard" if character_tier == "ancilla" else None), None, None
     try:
         in_memoriam = json.loads(form.get("in_memoriam") or "{}")
         if not isinstance(in_memoriam, dict):
@@ -401,7 +413,9 @@ async def character_create(
     # Per-player character cap — block a non-draft submission that would push
     # the player past their active+pending limit (drafts don't count, and a
     # draft being finalized isn't counted yet).
-    if not as_draft:
+    if mawla_problem:
+        errors.append(mawla_problem)
+    if not as_draft and not mawla_sheet:
         capped = _player_at_cap(str(user["id"]))
         if capped:
             errors.append(f"You've reached the {capped}-character limit for this chronicle.")

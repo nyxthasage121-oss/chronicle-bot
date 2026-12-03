@@ -56,6 +56,18 @@ async def companion_create(request: Request, character_id: int, user: dict = Dep
     return _go(request, f"/characters/{character_id}/companions", "Added.")
 
 
+@player_router.post("/characters/{character_id}/mawla/start")
+async def mawla_start(request: Request, character_id: int, user: dict = Depends(require_auth), _: None = Depends(csrf_protect)):
+    form = await request.form()
+    with get_db() as conn:
+        char = _own(conn, character_id, user)
+        try:
+            sheet_id = cp.start_mawla(conn, char, form.get("tier") or "", form.get("group_name") or "")
+        except ValueError as e:
+            return _go(request, f"/characters/{character_id}/companions", str(e), "error")
+    return RedirectResponse(url=f"/characters/{sheet_id}/resume-draft", status_code=303)
+
+
 @player_router.post("/companions/{companion_id}/edit")
 async def companion_edit(request: Request, companion_id: int, user: dict = Depends(require_auth), _: None = Depends(csrf_protect)):
     form = await request.form()

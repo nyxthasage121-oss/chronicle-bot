@@ -220,9 +220,11 @@ def get_character_for_player(conn, character_id: int, discord_id: str) -> dict |
     )
 
 
-def list_player_characters(conn, discord_id: str) -> list[dict]:
+def list_player_characters(conn, discord_id: str, *, include_mawla: bool = False) -> list[dict]:
+    """A player's own characters. Mawla sheets (built for a Retainer/Mawla entry) are left out unless asked for."""
     rows = conn.execute(
-        "SELECT * FROM characters WHERE discord_id=? ORDER BY name", (discord_id,)
+        "SELECT * FROM characters WHERE discord_id=?" + ("" if include_mawla else " AND mawla_of_character_id IS NULL")
+        + " ORDER BY name", (discord_id,)
     ).fetchall()
     return [_enrich_char(r) for r in rows]
 
@@ -233,7 +235,7 @@ def count_active_player_characters(conn, discord_id: str) -> int:
     Death characters don't count."""
     row = conn.execute("""
         SELECT COUNT(*) AS n FROM characters
-        WHERE discord_id=? AND COALESCE(is_draft, 0)=0
+        WHERE discord_id=? AND COALESCE(is_draft, 0)=0 AND mawla_of_character_id IS NULL
           AND status NOT IN ('retired', 'dead')
     """, (str(discord_id),)).fetchone()
     return int(row["n"]) if row else 0
@@ -280,7 +282,7 @@ def update_character(conn, character_id: int, **fields) -> dict:
         "retirement_eligible_at", "has_ingrained_flaw", "ingrained_xp_used",
         "profile_image_url", "profile_blurb", "rejection_reason", "rejected_at",
         "character_type", "ghoul_regnant", "domitor_clan", "predator_available_at",
-        "is_draft", "submission_notes",
+        "is_draft", "submission_notes", "mawla_of_character_id",
         "character_tier", "ancilla_mode",
         "im_generation", "im_discipline_spread", "in_memoriam",
         "ambition", "desire", "profession",
