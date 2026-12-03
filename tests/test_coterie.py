@@ -211,4 +211,4 @@ def test_growth_needs_a_project_confirmed_and_one_payer(conn):
     assert co.rating(conn, c["id"], "lien") == 2 and ch["xp_spent"] == 3          # one member paid the whole 3 XP
     forming = formed(conn, "11")[0]
     with pytest.raises(ValueError):
-        co.request_advance(conn, forming["id"], get_character(conn, 1)["id"], "lien", None, "A long enough project note")
+        co.request_advance(conn, forming["id"], co.members(conn, forming["id"])[0]["character_id"], "lien", None, "A long enough project note")

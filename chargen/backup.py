@@ -136,12 +136,12 @@ def health(max_age_hours: int = 36) -> dict:
     with get_db() as conn:
         last = conn.execute("SELECT * FROM backup_runs WHERE status='ok' ORDER BY id DESC LIMIT 1").fetchone()
         bad = conn.execute("SELECT * FROM backup_runs ORDER BY id DESC LIMIT 1").fetchone()
+    if bad and bad["status"] == "failed":
+        return {"ok": False, "text": f"The latest backup failed: {bad['error']}"}
     if not last:
         return {"ok": False, "text": "No backup has ever succeeded."}
     when = datetime.fromisoformat(last["created_at"].replace("Z", "+00:00"))
     age = (datetime.now(timezone.utc) - when).total_seconds() / 3600
-    if bad and bad["status"] == "failed":
-        return {"ok": False, "text": f"The latest backup failed: {bad['error']}"}
     if age > max_age_hours:
         return {"ok": False, "text": f"The last good backup is {int(age)} hours old."}
     return {"ok": True, "text": f"Last good backup {int(age)} hours ago ({last['filename']})."}
