@@ -14,6 +14,8 @@
     {% if c.backstory %}<p><span class="label-gold">Backstory</span> {{ c.backstory }}</p>{% endif %}</div>{% endif %}
   <div class="flex gap-2 mb-4">
     <a class="btn-ghost text-xs" href="/staff/characters/{{ c.id }}/sheet.pdf" target="_blank">Official V5 sheet (PDF)</a>
+    <a class="btn-ghost text-xs" href="/staff/characters/{{ c.id }}/export/foundry.json">Foundry VTT (JSON)</a>
+    <a class="btn-ghost text-xs" href="/staff/characters/{{ c.id }}/export/inconnu.json">Inconnu (JSON)</a>
     <a class="btn-ghost text-xs" href="/staff/characters/{{ c.id }}/print" target="_blank">Print view</a>
   </div>
   {% set _raw = c.sheet_backup or c.sheet_raw %}

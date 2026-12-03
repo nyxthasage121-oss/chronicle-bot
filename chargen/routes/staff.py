@@ -127,6 +127,18 @@ async def staff_print(request: Request, character_id: int, user: dict = Depends(
         v5_disciplines=_V5_DISCIPLINES, back_url=f"/staff/characters/{character_id}"))
 
 
+@router.get("/characters/{character_id}/export/{kind}.json")
+async def staff_export(character_id: int, kind: str, user: dict = Depends(require_staff)):
+    from .player import export_response
+    if kind not in ("inconnu", "foundry"):
+        raise HTTPException(status_code=404)
+    with get_db() as conn:
+        char = get_character(conn, character_id)
+    if not char:
+        raise HTTPException(status_code=404)
+    return export_response(char, kind)
+
+
 @router.get("/characters/{character_id}/sheet.pdf")
 async def staff_sheet_pdf(character_id: int, user: dict = Depends(require_staff)):
     from .player import pdf_response

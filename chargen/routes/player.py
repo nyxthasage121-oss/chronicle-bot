@@ -1491,6 +1491,27 @@ async def character_print(request: Request, character_id: int, user: dict = Depe
         v5_disciplines=_V5_DISCIPLINES, back_url=f"/characters/{character_id}"))
 
 
+def export_response(char: dict, kind: str):
+    import json
+    from fastapi.responses import Response
+    from ..exports import foundry_json, inconnu_json, safe_filename
+    data = inconnu_json(char) if kind == "inconnu" else foundry_json(char)
+    suffix = "inconnu" if kind == "inconnu" else "foundry"
+    return Response(content=json.dumps(data, indent=2), media_type="application/json",
+                    headers={"Content-Disposition": f'attachment; filename="{safe_filename(char)}-{suffix}.json"'})
+
+
+@router.get("/characters/{character_id}/export/{kind}.json")
+async def character_export(character_id: int, kind: str, user: dict = Depends(require_auth)):
+    if kind not in ("inconnu", "foundry"):
+        raise HTTPException(status_code=404)
+    with get_db() as conn:
+        char = get_character_for_player(conn, character_id, user["id"])
+    if not char:
+        raise HTTPException(status_code=404)
+    return export_response(char, kind)
+
+
 @router.get("/characters/{character_id}/sheet.pdf")
 async def character_sheet_pdf(character_id: int, user: dict = Depends(require_auth)):
     with get_db() as conn:

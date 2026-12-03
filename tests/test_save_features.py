@@ -171,3 +171,24 @@ def test_damaged_draft_is_kept_not_overwritten(client_factory):
         conn.execute("UPDATE characters SET is_draft=0, status='submitted' WHERE id=?", (did,))
     r = staff.get(f"/staff/characters/{did}")
     assert r.status_code == 200 and "Damaged sheet data" in r.text and "oops" in r.text
+
+
+def test_exports(client_factory):
+    p, other, s = client_factory("player"), client_factory("player2"), client_factory("staff")
+    cid = int(re.search(r"/characters/(\d+)", submit(p, "Export Me").headers["location"]).group(1))
+    inc = p.get(f"/characters/{cid}/export/inconnu.json")
+    assert inc.status_code == 200 and "attachment" in inc.headers["content-disposition"]
+    d = inc.json()
+    assert d["name"] == "Export Me" and d["splat"] == "vampire" and 4 <= d["health"] <= 20
+    by = {t["name"]: t for t in d["traits"]}
+    assert by["Strength"]["rating"] == 4 and by["Brawl"]["subtraits"] == ["Grappling"]
+    assert len(set(t["name"].lower() for t in d["traits"])) == len(d["traits"])
+    assert all(len(t["name"]) <= 20 for t in d["traits"])
+    fv = s.get(f"/staff/characters/{cid}/export/foundry.json").json()
+    assert fv["type"] == "vampire" and fv["system"]["attributes"]["strength"]["value"] == 4
+    assert fv["system"]["skills"]["brawl"]["bonuses"][0]["source"] == "Grappling"
+    kinds = {(i["type"], i["system"].get("featuretype")) for i in fv["items"]}
+    assert ("clan", None) in kinds and ("feature", "flaw") in kinds and ("feature", "merit") in kinds
+    assert other.get(f"/characters/{cid}/export/inconnu.json").status_code == 404
+    assert p.get(f"/staff/characters/{cid}/export/foundry.json").status_code == 403
+    assert p.get(f"/characters/{cid}/export/bogus.json").status_code == 404

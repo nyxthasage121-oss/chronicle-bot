@@ -20,6 +20,8 @@
   </div>
   <div class="flex gap-2 mb-5">
     <a class="btn-ghost text-xs" href="/characters/{{ c.id }}/sheet.pdf" target="_blank">Official V5 sheet (PDF)</a>
+    <a class="btn-ghost text-xs" href="/characters/{{ c.id }}/export/foundry.json">Foundry VTT (JSON)</a>
+    <a class="btn-ghost text-xs" href="/characters/{{ c.id }}/export/inconnu.json">Inconnu (JSON)</a>
     <a class="btn-ghost text-xs" href="/characters/{{ c.id }}/print" target="_blank">Print view</a>
   </div>
   {% include "partials/sheet_summary.html" %}
