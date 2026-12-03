@@ -14,6 +14,7 @@
    ──────────────────────────────────────────────────────────────────── #}
 <div class="page-enter px-4 lg:px-6"
      x-data="characterWizard({
+       hadErrors:         {{ 'true' if (errors and require_sheet) else 'false' }},
        initialForm:       {{ (form | default({})) | tojson | forceescape }},
        clans:             {{ (clans | default([])) | tojson | forceescape }},
        clanDisciplines:   {{ (clan_disciplines | default({})) | tojson | forceescape }},
@@ -1364,8 +1365,8 @@
             {% for key, label in traits %}
             <div class="border-b border-ink-800 last:border-0 py-1.5">
               <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-1.5 min-w-0">
-                  <span class="font-garamond text-sm truncate"
+                <div class="flex items-center gap-x-1.5 flex-wrap min-w-0">
+                  <span class="font-garamond text-sm"
                         :class="skillGuide > 0
                           ? ((sheet['{{ key }}']||0) > 0 ? 'text-gold-700' : 'text-gold-400 cursor-pointer hover:text-gold-200 underline decoration-dotted underline-offset-2')
                           : 'text-bone-300'"
@@ -2913,7 +2914,8 @@
     const initial = opts.initialForm || {};
     const seededSheet = (initial && typeof initial.sheet === 'object') ? initial.sheet : {};
     return {
-      step: 1,
+      // After a server-side rejection land on the Vow checklist (with Fix buttons), not step 1.
+      step: opts.hadErrors ? 13 : 1,
       legacyOptions: opts.legacyOptions || [],
       legacyId: ((opts.legacyOptions || []).find(o => o.selected) || {}).id || 0,
       get legacyXp() { const o = this.legacyOptions.find(x => x.id == this.legacyId); return o ? o.amount : 0; },
@@ -4843,6 +4845,8 @@
               'Era dice rolled', 'Every Violence era and every gambit needs its d10.', 2);
           add(this.imTotals.touchstonesToRemove === 0, 'Humanity floor', 'Humanity bottoms out at 4 — drop ' + this.imTotals.touchstonesToRemove + ' Touchstone(s).', 11);
         }
+        if (kindred && !this.isInMemoriam) add(this.freeSpecialtiesUsed >= this.freeSpecialtyCount, 'Free specialties',
+            'Assign ' + this.freeSpecialtyCount + ' free specialt' + (this.freeSpecialtyCount === 1 ? 'y' : 'ies') + ' on the Skill step (you have ' + this.freeSpecialtiesUsed + ').', 7);
         add(this.touchstonesOk(), 'Touchstones', 'Need 2–3 Touchstones with Convictions (you have ' + this.touchstones.length + ').', 11);
         return out;
       },

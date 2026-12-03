@@ -1,4 +1,12 @@
 {# wizard_nav.html — Back / Save Draft / Next, shared across creation steps. #}
+<template x-if="typeof reviewChecks !== 'undefined' && reviewChecks.filter(c => !c.ok && c.step === step).length">
+  <div class="mt-6 px-4 py-3 border-l-2 border-gold-700 gilded-inset">
+    <p class="label-gold text-[0.65rem] mb-1">Still to do on this step <span class="text-bone-600 normal-case">(you can come back — nothing is lost)</span></p>
+    <template x-for="c in reviewChecks.filter(c => !c.ok && c.step === step)" :key="c.label">
+      <p class="font-garamond text-sm text-bone-300">· <span x-text="c.label"></span><span x-show="c.detail" class="text-bone-500 italic" x-text="' — ' + c.detail"></span></p>
+    </template>
+  </div>
+</template>
 <div class="flex items-center justify-between mt-8 gap-2 flex-wrap">
   <button type="button" @click="goStep(step - 1)"
           class="btn-ghost font-cinzel tracking-widest text-xs flex items-center gap-2">
