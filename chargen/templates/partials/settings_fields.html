@@ -22,3 +22,9 @@
   </label>
   {% endfor %}
 </fieldset>
+
+<label class="flex items-start gap-3 mb-3 cursor-pointer">
+  <input type="checkbox" name="optional_occult_rules" {{ 'checked' if cs.get('optional_occult_rules') }} class="accent-[#8B1A1A] mt-1">
+  <span><span class="font-cinzel text-sm text-bone-200">Optional occult rules</span><br>
+  <span class="font-garamond text-xs text-bone-500">Lets Gangrel, Ministry and Tzimisce take Protean Sorcerer, and Ministry take Oblivion's Corruption (Courts of the Damned p.166), on the Disciplines step.</span></span>
+</label>

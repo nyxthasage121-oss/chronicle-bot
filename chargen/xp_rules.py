@@ -111,7 +111,7 @@ def validate_spend(
       - Valid category
       - Dot range validity
       - Character has sufficient available XP
-      - Ingrained Discipline flaw budget (is_ingrained is inferred from category)
+      - Ingrained Discipline 15 XP ceiling, drawn from the normal pool (is_ingrained is inferred from category)
       - Humanity: delegates condition checking to validate_humanity_conditions
     """
     errors: list[str] = []
@@ -129,7 +129,9 @@ def validate_spend(
             f"Insufficient XP — {cost} required, {available} available"
         )
 
-    # Ingrained Discipline budget
+    # Ingrained Discipline powers are paid from the SAME XP pool as everything
+    # else (the XP-available check above). The 15 XP figure is only a ceiling on
+    # how much of that pool may go into them — three ranks at the clan price.
     if is_ingrained:
         if not character.get("has_ingrained_flaw"):
             errors.append(
@@ -140,8 +142,8 @@ def validate_spend(
             if used + cost > INGRAINED_XP_CAP:
                 remaining = INGRAINED_XP_CAP - used
                 errors.append(
-                    f"Ingrained Discipline budget: {remaining} XP remaining "
-                    f"of {INGRAINED_XP_CAP} (this purchase costs {cost})"
+                    f"Ingrained Discipline powers are capped at {INGRAINED_XP_CAP} XP in total "
+                    f"({remaining} left; this purchase costs {cost}). It comes from your normal XP."
                 )
 
     # Humanity: only 1 dot at a time

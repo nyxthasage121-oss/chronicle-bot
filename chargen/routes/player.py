@@ -220,6 +220,7 @@ def _wizard_extras() -> dict:
         "predator_free_disc_dots": _PREDATOR_FREE_DISCIPLINE_DOTS,
         "active_ruleset":     ruleset,
         "in_memoriam_enabled": bool(s.get("in_memoriam_enabled", 0)),
+        "optional_occult_rules": bool(s.get("optional_occult_rules", 0)),
         "creation_mode":      (s.get("creation_mode") or "guided").lower(),
         "tier_budgets":       tier_budgets,
         # Default budget shape (neonate) — Alpine swaps in tier_budgets
@@ -254,6 +255,7 @@ async def character_create(
     profile_blurb    = (form.get("profile_blurb") or "").strip() or None
     submission_notes = (form.get("submission_notes") or "").strip() or None
     has_ingrained    = form.get("has_ingrained_flaw") == "on"
+    ingrained_discipline = (form.get("ingrained_discipline") or "").strip() or None
     character_type   = (form.get("character_type") or "kindred").strip().lower()
     # Normalize character_type up front so downstream tier-nulling and
     # ancilla-mode logic see the canonical value.
@@ -549,10 +551,16 @@ async def character_create(
         # (amalgams, one power per lower level, named prerequisites) hold in
         # every mode except Open, including In Memoriam and homebrew.
         if _creation_mode != "open" and character_type == "kindred":
-            from ..v5_traits import (validate_merit_rules, validate_powers,
-                                     validate_ritual_prereqs)
+            from ..v5_traits import (validate_ingrained, validate_merit_rules,
+                                     validate_powers, validate_ritual_prereqs)
             rule_errors = (validate_merit_rules(sheet, clan)
-                           + validate_powers(sheet) + validate_ritual_prereqs(sheet))
+                           + validate_powers(sheet) + validate_ritual_prereqs(sheet)
+                           + validate_ingrained(sheet, clan, has_ingrained, ingrained_discipline))
+            if not _settings.get("optional_occult_rules") and any(
+                    n in ("protean sorcerer", "oblivion's corruption")
+                    for n in __import__("chargen.v5_traits", fromlist=["x"]).trait_names(sheet)):
+                rule_errors.append("Protean Sorcerer and Oblivion's Corruption are optional rules "
+                                   "that this chronicle hasn't enabled.")
             if rule_errors:
                 return _rerender_wizard(rule_errors)
         if _creation_mode != "open" and _ruleset == "standard" and ancilla_mode != "in_memoriam":
@@ -601,6 +609,7 @@ async def character_create(
                 name=name, clan=clan, predator_type=predator_type,
                 concept=concept, sire=sire, covenant=covenant,
                 sheet_json=sheet, has_ingrained_flaw=has_ingrained,
+                ingrained_discipline=ingrained_discipline if has_ingrained else None,
                 character_type=character_type,
                 revenant_family=revenant_family, ghoul_regnant=ghoul_regnant,
                 character_tier=character_tier, ancilla_mode=ancilla_mode,
@@ -633,6 +642,7 @@ async def character_create(
                 revenant_family=revenant_family, ghoul_regnant=ghoul_regnant,
             )
             post_fields = {
+                "ingrained_discipline":  ingrained_discipline if has_ingrained else None,
                 "character_tier":        character_tier,
                 "ancilla_mode":          ancilla_mode,
                 "im_generation":         im_generation,
@@ -735,6 +745,7 @@ async def character_resume_draft(
         "submission_notes": char.get("submission_notes") or "",
         "return_reason":    (char.get("rejection_reason") or "") if char.get("rejected_at") else "",
         "has_ingrained_flaw": "on" if char.get("has_ingrained_flaw") else "",
+        "ingrained_discipline": char.get("ingrained_discipline") or "",
         "character_type":   char.get("character_type") or "kindred",
         "revenant_family":  char.get("revenant_family") or "",
         "ghoul_regnant":    char.get("ghoul_regnant") or "",
@@ -995,8 +1006,10 @@ def _parse_sheet_from_form(form, base: dict | None = None) -> dict:
                     level = int(it.get("level", 1))
                 except (ValueError, TypeError):
                     level = 1
-                cleaned_pow.append({"discipline": disc, "name": name,
-                                    "level": max(1, min(5, level))})
+                entry = {"discipline": disc, "name": name, "level": max(1, min(5, level))}
+                if it.get("ingrained"):
+                    entry["ingrained"] = True
+                cleaned_pow.append(entry)
             sheet["powers"] = cleaned_pow
 
     # Loresheets — {id, name, dots}; validated against the catalog. Names are

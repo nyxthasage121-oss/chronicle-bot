@@ -56,7 +56,8 @@ async def dev_settings(request: Request, user: dict = Depends(require_dev),
                 creation_mode=form.get("creation_mode") or "guided",
                 active_ruleset=form.get("active_ruleset") or "standard",
                 require_sheet_on_create=1 if form.get("require_sheet_on_create") == "on" else 0,
-                max_chars_per_player=cap, homebrew_tier_budgets=overrides)
+                max_chars_per_player=cap, homebrew_tier_budgets=overrides,
+                optional_occult_rules=1 if form.get("optional_occult_rules") == "on" else 0)
             apply_predator_unlocks(conn, form, str(user["id"]))
     except ValueError as exc:
         _flash(request, str(exc), "error")

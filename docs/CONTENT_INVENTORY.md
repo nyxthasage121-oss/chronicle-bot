@@ -26,7 +26,7 @@ Source per type: —
 Attributes 9, Skills 27, Disciplines 12: Animalism, Auspex, Blood Sorcery, Celerity, Dominate, Fortitude, Obfuscate, Oblivion, Potence, Presence, Protean, Thin-Blood Alchemy
 
 
-**Discipline powers: 255** — sources: — (249), courts-of-the-damned (6)
+**Discipline powers: 255** — sources: — (248), courts-of-the-damned (6), tattered-facade (1)
 
 - disc_animalism: 21
 - disc_auspex: 19
@@ -56,7 +56,7 @@ Categories: Archaic (2), Bonding (4), Boons and Debts (3), Caitiff specific (6),
 
 Rituals 108 — sources: — (105), courts-of-the-damned (3)
 
-Ceremonies 29 — sources: — (28), courts-of-the-damned (1)
+Ceremonies 29 — sources: — (24), tattered-facade (4), courts-of-the-damned (1)
 
 ## Loresheets
 

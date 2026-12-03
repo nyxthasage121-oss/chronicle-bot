@@ -50,7 +50,8 @@ async def save_settings(request: Request, user: dict = Depends(require_staff),
         upsert_settings(conn, actor_id=str(user["id"]),
                         in_memoriam_enabled=1 if form.get("in_memoriam_enabled") == "on" else 0,
                         creation_mode=form.get("creation_mode") or "guided",
-                        max_chars_per_player=cap)
+                        max_chars_per_player=cap,
+                        optional_occult_rules=1 if form.get("optional_occult_rules") == "on" else 0)
         apply_predator_unlocks(conn, form, str(user["id"]))
     _flash(request, "Creation settings saved.")
     return RedirectResponse(url="/staff", status_code=303)
@@ -135,7 +136,7 @@ async def staff_sheet_pdf(character_id: int, user: dict = Depends(require_staff)
 async def set_ingrained(request: Request, character_id: int, user: dict = Depends(require_staff),
                         _: None = Depends(csrf_protect)):
     """Staff grant or clear the Ingrained Discipline Flaw and name its Discipline.
-    The flaw gives a separate 15 XP budget for extra powers in that Discipline
+    The flaw lets the player buy up to three ranks of extra powers in that Discipline from their normal XP
     (no sheet slot); it is spent through XP spends, not at creation."""
     from ..db import update_character, write_audit
     from ..v5_traits import V5_DISCIPLINES

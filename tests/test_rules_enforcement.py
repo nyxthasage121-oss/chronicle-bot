@@ -1,6 +1,7 @@
 """Server-side enforcement: power prerequisites/amalgams, clan-limited merits,
 predator locks, return-for-changes, Ingrained flag."""
 import json as j
+import re
 
 from chargen.db import get_db, upsert_settings
 from chargen.v5_traits import (effective_clan_disciplines, validate_merit_rules,
@@ -143,3 +144,56 @@ def test_staff_can_set_ingrained(client_factory):
 def test_thinblood_and_caitiff_are_offered(client_factory):
     page = client_factory("player").get("/characters/new").text
     assert "Caitiff" in page and "Thin-Blood" in page
+
+
+# ── Ingrained flaw, occult swap, predator gating (this round) ────────────────
+from chargen.v5_traits import predator_grant_options, validate_ingrained
+
+
+def test_ingrained_rank_rules():
+    base = {"disc_dominate": 4}
+    ok = {**base, "powers": [_pow("disc_dominate", "Cloud Memory", 1) | {"ingrained": True},
+                             _pow("disc_dominate", "Compel", 2) | {"ingrained": True}]}
+    assert validate_ingrained(ok, "ventrue", True, "disc_dominate") == []
+    too_many = {**base, "powers": [_pow("disc_dominate", "a", 2) | {"ingrained": True},
+                                   _pow("disc_dominate", "b", 2) | {"ingrained": True}]}
+    assert any("3 ranks" in e for e in validate_ingrained(too_many, "ventrue", True, "disc_dominate"))
+    assert any("at least 3 dots" in e for e in validate_ingrained({"disc_dominate": 2}, "ventrue", True, "disc_dominate"))
+    assert any("clan Discipline" in e for e in validate_ingrained({"disc_celerity": 3}, "ventrue", True, "disc_celerity"))
+    assert validate_ingrained({"disc_celerity": 3}, "caitiff", True, "disc_celerity") == []
+    assert validate_ingrained(ok, "ventrue", False, None)          # powers without the flaw
+    assert validate_ingrained({}, "ventrue", True, None)           # flaw without a Discipline
+
+
+def test_ingrained_powers_dont_use_slots_or_levels():
+    sheet = {"disc_dominate": 3,
+             "powers": [_pow("disc_dominate", "Cloud Memory", 1), _pow("disc_dominate", "Compel", 2),
+                        _pow("disc_dominate", "Mesmerize", 3),
+                        _pow("disc_dominate", "Dementation Extra", 4) | {"ingrained": True}]}
+    assert not [e for e in validate_powers(sheet) if "Dementation" in e]
+
+
+def test_predator_cant_grant_sorcery_or_oblivion_out_of_clan():
+    opts = ["disc_blood_sorcery", "disc_oblivion", "disc_obfuscate"]
+    assert predator_grant_options(opts, "brujah") == ["disc_obfuscate"]
+    assert predator_grant_options(opts, "tremere") == ["disc_blood_sorcery", "disc_obfuscate"]
+    assert predator_grant_options(opts, "hecata") == ["disc_oblivion", "disc_obfuscate"]
+    assert "disc_blood_sorcery" in predator_grant_options(opts, "gangrel", ["protean sorcerer"])
+
+
+def test_occult_merits_need_the_setting_and_stay_off_the_legacy_list(client_factory):
+    from chargen.db import upsert_settings
+    player = client_factory("player")
+    t = raw_traits("ministry")
+    t["merits"] = j.dumps([{"name": "Protean Sorcerer", "dots": 0}])
+    t.update({"disc_celerity": "0", "disc_potence": "0", "disc_presence": "1", "disc_obfuscate": "2"})
+    with get_db() as conn:
+        upsert_settings(conn, optional_occult_rules=0)
+    r = submit(player, "NoRule", clan="ministry", **{k: v for k, v in t.items()})
+    assert r.status_code == 200 and "enabled" in r.text and "optional rules" in r.text
+    with get_db() as conn:
+        upsert_settings(conn, optional_occult_rules=1)
+    r = submit(player, "WithRule", clan="ministry", **{k: v for k, v in t.items()})
+    assert r.status_code == 303, re.findall(r"(?:Disciplines must|Attributes must|Skills|can.t be|needs|only available|Choose|Ingrained|isn.t)[^<]{0,160}", r.text)[:6]
+    with get_db() as conn:
+        upsert_settings(conn, optional_occult_rules=0)

@@ -768,7 +768,21 @@ def _disc_keys() -> list[str]:
     return [k for k, _ in V5_DISCIPLINES]
 
 
-def _predator_disc_options(predator_type: str | None) -> set[str]:
+# Predator types can't hand out these: Blood Sorcery and Oblivion are only
+# granted to clans that have them in-clan (Tremere / Banu Haqim; Hecata /
+# Lasombra), or to a character whose merit swaps one in.
+GATED_PREDATOR_DISCIPLINES = ("disc_blood_sorcery", "disc_oblivion")
+
+
+def predator_grant_options(options: list[str], clan: str | None,
+                           names: list[str] | None = None) -> list[str]:
+    """Filter a predator type's Discipline options by the clan rule above."""
+    inclan = set(effective_clan_disciplines(clan or "", names) or [])
+    return [o for o in options if o not in GATED_PREDATOR_DISCIPLINES or o in inclan]
+
+
+def _predator_disc_options(predator_type: str | None, clan: str | None = None,
+                           names: list[str] | None = None) -> set[str]:
     """Disciplines a predator type can grant a free dot in (its choice options) —
     allowed at creation even when out-of-clan."""
     info = V5_PREDATOR_INFO.get(predator_type or "")
@@ -776,7 +790,8 @@ def _predator_disc_options(predator_type: str | None) -> set[str]:
     if info:
         for g in info.get("grants", []):
             if g.get("kind") == "discipline":
-                opts.update(g.get("options", []) or [])
+                o = list(g.get("options", []) or [])
+                opts.update(predator_grant_options(o, clan, names) if clan is not None else o)
     return opts
 
 
@@ -1040,7 +1055,7 @@ def validate_chargen_raw(
     if character_type == "kindred":
         inclan = effective_clan_disciplines(clan, trait_names(sheet))
         if inclan is not None:
-            allowed = set(inclan) | _predator_disc_options(predator_type)
+            allowed = set(inclan) | _predator_disc_options(predator_type, clan, trait_names(sheet))
             disc_labels = dict(V5_DISCIPLINES)
             for k in _disc_keys():
                 if base_trait_value(sheet, k) > 0 and k not in allowed:
@@ -1253,19 +1268,23 @@ def validate_powers(sheet: dict) -> list[str]:
     each lower level, its amalgam Discipline at the stated rating, and any named
     prerequisite power."""
     errors: list[str] = []
-    powers = [p for p in sheet.get("powers") or [] if isinstance(p, dict)]
+    all_powers = [p for p in sheet.get("powers") or [] if isinstance(p, dict)]
+    # Ingrained Discipline powers sit outside the dot/slot rules (see
+    # validate_ingrained); they still need their amalgam / named prerequisites.
+    powers = [p for p in all_powers if not p.get("ingrained")]
     index = _power_index()
     labels = dict(V5_DISCIPLINES)
-    have_names = {str(p.get("name", "")).lower() for p in powers}
-    for p in powers:
+    have_names = {str(p.get("name", "")).lower() for p in all_powers}
+    for p in all_powers:
         disc, name = p.get("discipline"), str(p.get("name", ""))
         cat = index.get((disc, name.lower()))
         level = int(cat["level"] if cat else p.get("level", 1) or 1)
         label = labels.get(disc, disc)
         dots = int(sheet.get(disc, 0) or 0)
-        if level > dots:
+        ingrained = bool(p.get("ingrained"))
+        if not ingrained and level > dots:
             errors.append(f"{name}: a level-{level} power needs {level} dots in {label} (you have {dots}).")
-        for lv in range(1, level):
+        for lv in range(1, 1 if ingrained else level):
             if not any(q.get("discipline") == disc and
                        int((index.get((disc, str(q.get('name', '')).lower())) or q).get("level", 1) or 1) == lv
                        for q in powers):
@@ -1291,6 +1310,46 @@ def validate_ritual_prereqs(sheet: dict) -> list[str]:
     for it in sheet.get("ceremonies") or []:
         c = cat.get(str((it or {}).get("name", "")).lower())
         reqs = [r for r in (c or {}).get("prerequisite_powers") or [] if r.lower() in known]
-        if reqs and not any(r.lower() in have for r in reqs):
+        if not reqs:
+            continue
+        # prerequisite_mode: "any" (default; the books print "X or Y") or "all".
+        if (c.get("prerequisite_mode") or "any") == "all":
+            missing = [r for r in reqs if r.lower() not in have]
+            if missing:
+                errors.append(f"{c['name']} needs the " + " and ".join(missing) + " power.")
+        elif not any(r.lower() in have for r in reqs):
             errors.append(f"{c['name']} needs the " + " or ".join(reqs) + " power.")
+    return errors
+
+
+INGRAINED_RANK_CAP = 3   # "three ranks' worth of new powers" (Tattered Facade p.108)
+
+
+def validate_ingrained(sheet: dict, clan: str, has_flaw: bool, discipline: str | None) -> list[str]:
+    """Ingrained Discipline Flaw: one Discipline (three dots or more, normally a
+    clan Discipline; Caitiff may pick any) opens three ranks' worth of extra
+    powers — three level-1s, a level-3, or a level-2 plus a level-1. They are
+    bought from the normal XP pool and don't change the Discipline rating."""
+    errors: list[str] = []
+    extra = [p for p in sheet.get("powers") or [] if isinstance(p, dict) and p.get("ingrained")]
+    if not has_flaw:
+        return ["Ingrained powers need the Ingrained Discipline Flaw."] if extra else []
+    labels = dict(V5_DISCIPLINES)
+    if not discipline:
+        errors.append("Choose the Discipline for your Ingrained Discipline Flaw.")
+        return errors
+    if discipline not in labels:
+        return ["Unknown Discipline for the Ingrained Discipline Flaw."]
+    inclan = effective_clan_disciplines(clan, trait_names(sheet))
+    if clan != "caitiff" and inclan is not None and discipline not in inclan:
+        errors.append(f"{labels[discipline]} isn't a clan Discipline for {clan or 'your clan'} — "
+                      "the Ingrained flaw is limited to those unless your Storyteller waives it.")
+    if int(sheet.get(discipline, 0) or 0) < 3:
+        errors.append(f"The Ingrained Discipline Flaw needs at least 3 dots in {labels[discipline]}.")
+    for p in extra:
+        if p.get("discipline") != discipline:
+            errors.append(f"{p.get('name')}: Ingrained powers must be in {labels[discipline]}.")
+    if sum(int(p.get("level", 1) or 1) for p in extra) > INGRAINED_RANK_CAP:
+        errors.append(f"Ingrained powers are limited to {INGRAINED_RANK_CAP} ranks in total "
+                      "(three level-1s, one level-3, or a level-2 and a level-1).")
     return errors

@@ -1246,7 +1246,8 @@
       "level": 4,
       "summary": "rot holy symbols or briefly smother a true believer's sacred protection",
       "dice_pool": "Resolve + Oblivion",
-      "rouse_checks": 1
+      "rouse_checks": 1,
+      "source": "tattered-facade"
     },
     {
       "name": "Stygian Shroud",

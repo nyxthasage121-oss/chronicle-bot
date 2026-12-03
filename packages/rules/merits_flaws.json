@@ -1293,7 +1293,8 @@
         "remove": "disc_protean",
         "add": "disc_blood_sorcery"
       },
-      "source": "courts-of-the-damned"
+      "source": "courts-of-the-damned",
+      "picker": "disciplines"
     },
     {
       "name": "Oblivion's Corruption",
@@ -1313,7 +1314,8 @@
         "remove": "disc_protean",
         "add": "disc_oblivion"
       },
-      "source": "courts-of-the-damned"
+      "source": "courts-of-the-damned",
+      "picker": "disciplines"
     }
   ],
   "flaws": [

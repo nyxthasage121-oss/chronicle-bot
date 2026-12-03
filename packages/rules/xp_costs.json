@@ -43,7 +43,7 @@
   },
   "Ingrained Discipline": {
     "multiplier": 5,
-    "description": "New rating × 5 (Ingrained Flaw budget — max 15 XP total, uses clan discipline rate)",
+    "description": "New rating × 5 (Ingrained Flaw — drawn from the normal XP pool, capped at 15 XP / three ranks total, clan discipline rate)",
     "min_dots": 0,
     "max_dots": 5,
     "flaw_xp_cap": 15,
