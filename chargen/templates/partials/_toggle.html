@@ -1,0 +1,13 @@
+{# On/off pill with a "changed from default" marker and a reset link. Submits as a normal checkbox named `name`. #}
+{% macro pill(name, label, desc, value, default=0) %}
+<div class="mb-4" x-data="{ on: {{ 'true' if value else 'false' }}, def: {{ 'true' if default else 'false' }} }">
+  <input type="checkbox" name="{{ name }}" class="hidden" :checked="on">
+  <div class="flex flex-wrap items-center gap-3">
+    <button type="button" @click="on = !on" :class="on ? 'pill pill-on' : 'pill'" x-text="on ? '● On' : '○ Off'"></button>
+    <span class="font-cinzel text-sm text-bone-200">{{ label }}</span>
+    <span x-show="on !== def" x-cloak class="chip text-gold-300 border-gold-700 text-[0.55rem]">changed from default</span>
+    <button type="button" x-show="on !== def" x-cloak @click="on = def" class="text-xs text-bone-500 hover:text-gold-400 underline">reset</button>
+  </div>
+  <p class="font-garamond text-xs text-bone-500 mt-1 ml-1">{{ desc }} <span class="text-bone-700">(Default: {{ 'on' if default else 'off' }}. Save to apply.)</span></p>
+</div>
+{% endmacro %}

@@ -44,10 +44,9 @@ back to Standard server-side.
 
 ## Access tiers
 
-* **Owner** (`CHARGEN_OWNER_IDS`) – you. Implies dev + staff. Only the owner can invite or remove dev members.
-* **Dev** – the owner plus anyone invited on `/dev`. Membership is re-checked against the database on every
-  request, so removing someone takes effect immediately.
-* **Staff** – Discord roles in `STAFF_ROLE_IDS` or IDs in `CHARGEN_STAFF_IDS`. Dev members are also staff.
+* **Owner** (`CHARGEN_OWNER_IDS`) – you. Implies dev + admin. Only the owner can invite or remove dev members.
+* **Dev** – the owner plus anyone invited on `/dev`. Technical controls only (ruleset, tier budgets, backups, test data). Counts as Admin on the staff side.
+* **Staff roles** – **Helper**, **Staff**, **Admin**. Anyone in `STAFF_ROLE_IDS` / `CHARGEN_STAFF_IDS` starts as Staff; `CHARGEN_ADMIN_IDS` starts as Admin. Admins use **Staff Access** (`/staff/access`) to add people, change roles and move responsibilities between Helper and Staff. Admin-only: chronicle settings and Staff Access. Roles are looked up on every request, so changes apply immediately.
 
 ## Run it
 

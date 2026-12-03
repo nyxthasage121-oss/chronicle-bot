@@ -196,7 +196,7 @@
         <p class="font-garamond text-bone-500 text-xs mb-2 truncate px-1">{{ current_user.username }}
           {% if is_owner %}<span class="chip text-gold-500 border-gold-800 text-[0.5rem] ml-1">owner</span>
           {% elif is_dev %}<span class="chip text-gold-500 border-gold-800 text-[0.5rem] ml-1">dev</span>
-          {% elif is_staff %}<span class="chip text-bone-500 border-ink-700 text-[0.5rem] ml-1">staff</span>{% endif %}</p>
+          {% elif is_staff %}<span class="chip text-bone-500 border-ink-700 text-[0.5rem] ml-1">{{ staff_role }}</span>{% endif %}</p>
         <a href="/auth/logout" class="btn-ghost w-full justify-center text-xs py-1.5">Depart</a>
         {% endif %}
       </div>

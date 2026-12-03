@@ -33,3 +33,6 @@
 .font-cinzel{font-family:'Cinzel',serif}
 .font-garamond{font-family:'EB Garamond','Cormorant Garamond',serif}
 .font-serif{font-family:'Cormorant Garamond',serif}
+.pill{border:1px solid #3a2d14;padding:.2rem .8rem;border-radius:999px;font-size:.7rem;letter-spacing:.08em;color:#8a8170;background:transparent;cursor:pointer;min-width:5rem}
+.pill-on{border-color:#c29b48;color:#f0d278;background:rgba(194,155,72,.1)}
+[x-cloak]{display:none!important}

@@ -1,9 +1,6 @@
+{% from "partials/_toggle.html" import pill %}
 {# In Memoriam / creation mode / cap — Creation rules (staff). Needs `cs`. #}
-<label class="flex items-start gap-3 mb-3 cursor-pointer">
-  <input type="checkbox" name="in_memoriam_enabled" {{ 'checked' if cs.get('in_memoriam_enabled') }} class="accent-[#8B1A1A] mt-1">
-  <span><span class="font-cinzel text-sm text-bone-200">In Memoriam (Era Builder)</span><br>
-  <span class="font-garamond text-xs text-bone-500">When on, Ancilla players may choose Standard or In Memoriam in the wizard (adds the Memoriam step). When off, the step is hidden.</span></span>
-</label>
+{{ pill('in_memoriam_enabled', 'In Memoriam (Era Builder)', 'When on, Ancilla players may choose Standard or In Memoriam in the wizard (adds the Memoriam step). When off, the step is hidden.', cs.get('in_memoriam_enabled'), 0) }}
 <label class="block mb-3"><span class="label-gold">Creation mode</span>
   <select name="creation_mode" class="w-full mt-1 bg-ink-900 border border-ink-700 text-bone-300 p-2 text-sm">
     <option value="guided" {{ 'selected' if cs.get('creation_mode','guided') == 'guided' }}>Guided — wizard enforces the rules</option>
@@ -23,11 +20,7 @@
   {% endfor %}
 </fieldset>
 
-<label class="flex items-start gap-3 mb-3 cursor-pointer">
-  <input type="checkbox" name="optional_occult_rules" {{ 'checked' if cs.get('optional_occult_rules') }} class="accent-[#8B1A1A] mt-1">
-  <span><span class="font-cinzel text-sm text-bone-200">Optional occult rules</span><br>
-  <span class="font-garamond text-xs text-bone-500">Lets Gangrel, Ministry and Tzimisce take Protean Sorcerer, and Ministry take Oblivion's Corruption (Courts of the Damned p.166), on the Disciplines step.</span></span>
-</label>
+{{ pill('optional_occult_rules', 'Optional occult rules', "Lets Gangrel, Ministry and Tzimisce take Protean Sorcerer, and Ministry take Oblivion's Corruption (Courts of the Damned p.166), on the Disciplines step.", cs.get('optional_occult_rules'), 0) }}
 
 {% set _low = cs.get('low_clans') if cs.get('low_clans') is not none else ['gangrel','nosferatu','ministry','banu-haqim','tremere','ravnos','salubri','malkavian'] %}
 <fieldset class="mb-3">

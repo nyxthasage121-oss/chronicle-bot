@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "partials/_toggle.html" import pill %}
 {% block title %}Chronicle Settings — Chargen{% endblock %}
 {% block content %}
 <div class="max-w-4xl" x-data="{ tab: (location.hash || '#creation').slice(1) }" x-init="if (!['creation','books','notifications','budgets'].includes(tab)) tab = 'creation'; $watch('tab', v => history.replaceState(null, '', '#' + v))">
@@ -20,8 +21,8 @@
   <form method="post" action="/staff/notifications" class="gilded p-5 font-garamond text-sm text-bone-300" x-show="tab === 'notifications'" x-cloak>
     <input type="hidden" name="_csrf" value="{{ csrf_token }}">
     <p class="label-gold mb-2">Bot notifications</p>
-    <label class="flex gap-2 mb-1"><input type="checkbox" name="notify_enabled" {{ 'checked' if cs.notify_enabled }} class="accent-[#8B1A1A] mt-1"><span>Tell players when something is decided, in the channel where they used the slash command</span></label>
-    <label class="flex gap-2 mb-3"><input type="checkbox" name="notify_dm" {{ 'checked' if cs.notify_dm }} class="accent-[#8B1A1A] mt-1"><span>Also DM them if no channel is on file (off by default)</span></label>
+    {{ pill('notify_enabled', 'Post decisions in the player\'s channel', 'Tell players when something is decided, in the channel where they used the slash command.', cs.notify_enabled, 1) }}
+    {{ pill('notify_dm', 'Also DM players with no channel on file', 'Off by default.', cs.notify_dm, 0) }}
     <button class="btn-ghost text-xs">Save</button>
   </form>
 

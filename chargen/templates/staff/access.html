@@ -17,9 +17,9 @@
     </div>
     {% else %}<p class="text-bone-600 italic text-sm">No one has been given a role here yet.</p>{% endfor %}
     <form method="post" action="/staff/access/set" class="flex flex-wrap gap-2 mt-4"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
-      <input name="discord_id" required placeholder="Discord user ID" class="bg-ink-900 border border-ink-700 text-bone-300 p-1 text-sm">
-      <input name="label" placeholder="Name / note" class="bg-ink-900 border border-ink-700 text-bone-300 p-1 text-sm">
-      <select name="role" class="bg-ink-900 border border-ink-700 text-bone-300 p-1 text-sm">{% for r in roles %}<option value="{{ r }}" {{ 'selected' if r == 'staff' }}>{{ role_labels[r] }}</option>{% endfor %}</select>
+      <input name="discord_id" required placeholder="Discord user ID" class="bg-ink-900 border border-ink-700 text-bone-300 p-1 text-sm w-56">
+      <input name="label" placeholder="Name / note" class="bg-ink-900 border border-ink-700 text-bone-300 p-1 text-sm w-56">
+      <select name="role" class="bg-ink-900 border border-ink-700 text-bone-300 p-1 text-sm w-32">{% for r in roles %}<option value="{{ r }}" {{ 'selected' if r == 'staff' }}>{{ role_labels[r] }}</option>{% endfor %}</select>
       <button class="btn-send text-xs">Add</button></form>
   </div>
 
