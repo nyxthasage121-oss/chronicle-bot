@@ -228,7 +228,7 @@ SHEET_LIMITS: dict[str, int] = {"humanity": 10, "blood_potency": 10, "hunger": 5
 
 # V5 predator types — kept here so both player creation forms and the
 # staff hunting-sites editor draw from the same canonical list.
-# Predator type lineup tuned for NYbN per Steward direction (2026-05):
+# Predator type lineup tuned per Steward direction (2026-05):
 #   - Ferryman, Hitcher, Smuggler — removed (not in use for the chronicle)
 #   - Tithe Collector — added (In Memoriam supplement)
 #   - Pursuer, Roadside Killer, Trapdoor — added (Players Guide / LStRR)

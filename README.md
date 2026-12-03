@@ -1,6 +1,6 @@
-# chronicle-bot — NYbN character generation
+# chronicle-bot — character generation and XP
 
-A standalone copy of the **character-generation process** from Enoch (the NYbN XP
+A standalone copy of the **character-generation process** from Enoch (an XP
 tracker), with an **In Memoriam on/off switch**, three sites, and a Discord bot that
 links players to it. Nothing here touches Enoch's code or database.
 

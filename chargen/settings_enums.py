@@ -36,8 +36,8 @@ RESONANCE_MODE_OPTIONS = [
 
 # Chronicle-wide downtime-project engine (migration 043). 'raw' is not finished.
 PROJECT_MODE_OPTIONS = [
-    {"value": "nybn", "label": "NYbN — multi-stage extended test",
-     "desc": "The NYbN multi-stage extended-test engine."},
+    {"value": "nybn", "label": "Multi-stage extended test",
+     "desc": "The multi-stage extended-test engine."},
     {"value": "homebrew", "label": "Homebrew — staff-set goal, optional launch",
      "desc": "Staff set the goal; an optional launch roll opens it."},
     {"value": "off", "label": "Off — Projects disabled",

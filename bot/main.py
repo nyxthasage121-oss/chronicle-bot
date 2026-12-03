@@ -35,7 +35,7 @@ def link_message(url: str) -> str:
 
 class Character(app_commands.Group):
     def __init__(self) -> None:
-        super().__init__(name="character", description="New York by Night characters")
+        super().__init__(name="character", description="Chronicle characters")
 
     @app_commands.command(name="new", description="Get the link to create a character")
     async def new(self, interaction: discord.Interaction) -> None:

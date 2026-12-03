@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="csrf-token" content="{{ csrf_token }}">
-  <title>{% block title %}Chargen — NYbN{% endblock %}</title>
+  <title>{% block title %}Chargen{% endblock %}</title>
   {# Tab icon uses the purpose-built 32x32 monogram (crisp at favicon
      sizes); EnochLogo.svg stays on the OG/Twitter tags below where the
      extra detail helps the unfurl. #}
@@ -12,8 +12,8 @@
 
   {# ── Social / OG meta — Discord, Twitter, etc. unfurls ── #}
   <meta property="og:site_name" content="Chargen">
-  <meta property="og:title"     content="{% block og_title %}Chargen — New York by Night{% endblock %}">
-  <meta property="og:description" content="{% block og_description %}Build your New York by Night character.{% endblock %}">
+  <meta property="og:title"     content="{% block og_title %}Chargen{% endblock %}">
+  <meta property="og:description" content="{% block og_description %}Build your Vampire: The Masquerade character.{% endblock %}">
   <meta property="og:image"     content="/static/images/favicon.svg">
   <meta property="og:type"      content="website">
   <meta name="twitter:card"     content="summary">
@@ -148,7 +148,7 @@
            style="border-bottom:1px solid #2a1f22;">
         <a href="/" class="block relative" style="z-index:1;">
           <div class="font-cinzel text-xl text-bone-100 tracking-widest leading-none smallcaps">Chargen</div>
-          <div class="mt-1 font-cinzel text-[0.7rem] tracking-[0.25em] smallcaps" style="color:#c29b48;">New York by Night</div>
+          <div class="mt-1 font-cinzel text-[0.7rem] tracking-[0.25em] smallcaps" style="color:#c29b48;">Characters &amp; XP</div>
         </a>
       </div>
 
@@ -164,6 +164,7 @@
           <p class="label-gold px-2 pt-4 pb-1">Staff</p>
           <a href="/staff" class="nav-link {{ 'active' if _p == '/staff' }}">Dashboard</a>
           <a href="/staff/characters?queue=pending" class="nav-link {{ 'active' if _p.startswith('/staff/characters') }}">Review Queue</a>
+          <a href="/staff/xp" class="nav-link {{ 'active' if _p.startswith('/staff/xp') }}">XP Queue</a>
           {% endif %}
           {% if is_dev %}
           <p class="label-gold px-2 pt-4 pb-1">Dev</p>
@@ -221,8 +222,8 @@
                onerror="this.closest('a').style.display='none'">
         </a>
         <p class="font-garamond text-bone-700 text-[0.55rem] leading-relaxed max-w-xl mx-auto">
-          <span class="text-bone-600">Chargen</span> is an unofficial, non-commercial fan tool for the
-          New York by Night chronicle. Portions of the materials are the copyrights and trademarks of
+          <span class="text-bone-600">Chargen</span> is an unofficial, non-commercial fan tool for
+          Vampire: The Masquerade chronicles. Portions of the materials are the copyrights and trademarks of
           Paradox Interactive AB, and are used with permission under the
           <a href="https://www.worldofdarkness.com/dark-pack" target="_blank" rel="noopener"
              class="text-gold-700 hover:text-gold-500 underline decoration-dotted">Dark Pack</a>.

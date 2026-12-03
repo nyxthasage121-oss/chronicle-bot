@@ -110,7 +110,7 @@ async def callback(request: Request, code: str | None = None, state: str | None 
     if settings.DISCORD_GUILD_ID:
         mr = await _get(f"/users/@me/guilds/{settings.DISCORD_GUILD_ID}/member", token)
         if mr is None or mr.status_code != 200:
-            _flash(request, "You must be a member of the NYbN Discord server to sign in.", "error")
+            _flash(request, "You must be a member of this chronicle's Discord server to sign in.", "error")
             return RedirectResponse(url="/", status_code=303)
         m = mr.json()
         name = m.get("nick") or name

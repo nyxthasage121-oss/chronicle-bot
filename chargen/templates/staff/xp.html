@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}XP queue{% endblock %}
+{% block content %}
+<div class="max-w-6xl">
+  <h1 class="font-cinzel text-3xl text-bone-200 mb-1">XP queue</h1>
+  <p class="font-garamond text-bone-500 mb-5">Nothing here is approved automatically. Every claim and purchase waits for a person.
+    {% if period %}Open period: <span class="text-bone-300">{{ period.label }}</span>.{% else %}<span class="text-blood-400">No period is open.</span>{% endif %}</p>
+
+  <div class="gilded p-5 mb-5">
+    <p class="label-gold mb-2">Claims waiting ({{ claims|length }})</p>
+    {% for cl in claims %}
+    <div class="border-b border-ink-800 py-3">
+      <p class="font-garamond text-bone-200"><a href="/characters/{{ cl.character_id }}" class="underline">{{ cl.character_name }}</a>
+        <span class="text-bone-500">· {{ cl.period_label }} · asked for {{ cl.xp_claimed }} XP</span></p>
+      <p class="font-garamond text-xs text-bone-500">{% for k in (cl.claimed_criteria or []) %}{{ k.label }} (+{{ k.xp }}){{ ', ' if not loop.last }}{% endfor %}</p>
+      {% for l in (cl.rp_links or []) %}<a href="{{ l }}" target="_blank" rel="noopener noreferrer" class="block text-xs text-gold-500 underline break-all">{{ l }}</a>{% endfor %}
+      {% if cl.helper_note %}<p class="font-garamond text-xs text-bone-400 italic">Helper note: {{ cl.helper_note }}</p>{% endif %}
+      <div class="flex flex-wrap gap-2 mt-2">
+        <form method="post" action="/staff/xp/claims/{{ cl.id }}/approve" class="flex gap-1 items-center">
+          <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+          <input type="number" name="award" min="0" placeholder="{{ cl.xp_claimed }}" class="text-xs w-16" title="Award a different amount (optional)">
+          <button class="btn-send text-xs">Approve</button></form>
+        <form method="post" action="/staff/xp/claims/{{ cl.id }}/reject" class="flex gap-1 items-center">
+          <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+          <input name="reason" placeholder="Reason" class="text-xs w-48"><button class="btn-ghost text-xs">Reject</button></form>
+      </div>
+    </div>{% else %}<p class="font-garamond text-bone-600 italic">None.</p>{% endfor %}
+  </div>
+
+  <div class="gilded p-5 mb-5">
+    <p class="label-gold mb-2">Purchases waiting ({{ spends|length }})</p>
+    {% for s in spends %}
+    <div class="border-b border-ink-800 py-3">
+      <p class="font-garamond text-bone-200"><a href="/characters/{{ s.character_id }}" class="underline">{{ s.character_name }}</a>
+        — {{ s.trait_name }} {{ s.current_dots }}→{{ s.new_dots }}{% if s.power_name %} ({{ s.power_name }}){% endif %}{% if s.detail %} [{{ s.detail }}]{% endif %}
+        <span class="text-gold-400">{{ s.verified_cost }} XP</span> <span class="text-bone-500">· {{ s.category }}</span></p>
+      {% if s.note %}<p class="font-garamond text-xs text-bone-400 italic">“{{ s.note }}”</p>{% endif %}
+      {% if s.needs_attention %}<p class="font-garamond text-xs text-gold-500">⚑ {{ s.needs_attention }}</p>{% endif %}
+      {% if s.depends_on %}<p class="font-garamond text-xs text-bone-500">Needs purchase #{{ s.depends_on }} approved first.</p>{% endif %}
+      {% if stale.get(s.id) %}<p class="font-garamond text-xs text-blood-400">⚠ {{ stale[s.id] }} — approval re-checks and may refuse.</p>{% endif %}
+      <div class="flex flex-wrap gap-2 mt-2">
+        <form method="post" action="/staff/xp/spends/{{ s.id }}/approve"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn-send text-xs">Approve</button></form>
+        <form method="post" action="/staff/xp/spends/{{ s.id }}/reject" class="flex gap-1 items-center">
+          <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+          <input name="reason" placeholder="Reason" class="text-xs w-48"><button class="btn-ghost text-xs">Reject</button></form>
+      </div>
+    </div>{% else %}<p class="font-garamond text-bone-600 italic">None.</p>{% endfor %}
+  </div>
+
+  <div class="grid md:grid-cols-2 gap-5 mb-5">
+    <div class="gilded p-5">
+      <p class="label-gold mb-2">Periods</p>
+      <form method="post" action="/staff/xp/periods" class="space-y-2 mb-3">
+        <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+        <input name="label" placeholder="e.g. March 2027" class="w-full text-sm" required>
+        <div class="flex gap-2"><input type="date" name="opens_at" class="text-sm" required><input type="date" name="closes_at" class="text-sm" required></div>
+        <button class="btn-send text-xs">Open a new period</button></form>
+      {% for p in periods %}<div class="flex justify-between font-garamond text-sm text-bone-400 py-0.5">
+        <span>{{ p.label }} <span class="text-bone-600">{{ p.opens_at }} → {{ p.closes_at }}</span>{% if p.is_active %} <span class="text-gold-400">open</span>{% endif %}</span>
+        {% if not p.is_active %}<form method="post" action="/staff/xp/periods/{{ p.id }}/activate"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn-ghost text-xs">Make open</button></form>{% endif %}</div>{% endfor %}
+    </div>
+    <div class="gilded p-5">
+      <p class="label-gold mb-2">XP cap</p>
+      <form method="post" action="/staff/xp/cap" class="space-y-2">
+        <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+        <label class="flex items-center gap-2"><input type="checkbox" name="xp_cap_enabled" {{ 'checked' if cap.enabled }} class="accent-[#8B1A1A]">
+          <span class="font-garamond text-sm text-bone-300">Limit how much XP a character can earn in total</span></label>
+        <label class="font-garamond text-sm text-bone-400">Cap <input type="number" name="xp_cap_amount" value="{{ cap.amount }}" min="1" max="5000" class="text-sm w-24"></label>
+        <p class="font-garamond text-xs text-bone-600">Off by default. When on, approving a claim past the cap awards only what fits.</p>
+        <button class="btn-send text-xs">Save</button></form>
+      <p class="label-gold mt-5 mb-2">Adjust a character's XP</p>
+      <form method="post" action="/staff/xp/adjust" class="space-y-2">
+        <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+        <select name="character_id" class="w-full text-sm">{% for ch in characters %}<option value="{{ ch.id }}">{{ ch.name }}</option>{% endfor %}</select>
+        <div class="flex gap-2"><input type="number" name="amount" placeholder="+5 or -3" class="text-sm w-28" required><input name="note" placeholder="Why" class="text-sm flex-1" required></div>
+        <button class="btn-ghost text-xs">Apply</button></form>
+    </div>
+  </div>
+
+  <div class="gilded p-5 mb-5">
+    <p class="label-gold mb-2">What earns XP</p>
+    {% for k in criteria %}
+    <form method="post" action="/staff/xp/criteria" class="flex flex-wrap gap-2 items-center border-b border-ink-800 py-2">
+      <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="id" value="{{ k.id }}">
+      <input name="label" value="{{ k.label }}" class="text-sm w-48"><input type="number" name="xp_value" value="{{ k.xp_value }}" min="0" class="text-sm w-16">
+      <select name="category" class="text-sm">{% for cat in ['base','player','staff','helper'] %}<option {{ 'selected' if k.category == cat }}>{{ cat }}</option>{% endfor %}</select>
+      <input name="description" value="{{ k.description or '' }}" placeholder="Description" class="text-sm flex-1 min-w-[10rem]">
+      <label class="text-xs text-bone-400"><input type="checkbox" name="requires_rp_links" {{ 'checked' if k.requires_rp_links }}> links</label>
+      <label class="text-xs text-bone-400"><input type="checkbox" name="requires_text_note" {{ 'checked' if k.requires_text_note }}> note</label>
+      <label class="text-xs text-bone-400"><input type="checkbox" name="active" {{ 'checked' if k.active }}> on</label>
+      <button class="btn-ghost text-xs">Save</button></form>{% endfor %}
+    <form method="post" action="/staff/xp/criteria" class="flex flex-wrap gap-2 items-center pt-3">
+      <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="active" value="on">
+      <input name="label" placeholder="New criterion" class="text-sm w-48" required><input type="number" name="xp_value" value="1" min="0" class="text-sm w-16">
+      <select name="category" class="text-sm"><option>player</option><option>base</option><option>staff</option><option>helper</option></select>
+      <input name="description" placeholder="Description" class="text-sm flex-1 min-w-[10rem]">
+      <button class="btn-send text-xs">Add</button></form>
+  </div>
+
+  <div class="gilded p-5 mb-8">
+    <p class="label-gold mb-2">Recently decided</p>
+    {% for cl in recent_claims %}<p class="font-garamond text-sm text-bone-500">{{ cl.character_name }} — claim, {{ cl.status }}{% if cl.status == 'approved' %} ({{ cl.xp_awarded }} XP){% endif %}</p>{% endfor %}
+    {% for s in recent_spends %}<p class="font-garamond text-sm text-bone-500">{{ s.character_name }} — {{ s.trait_name }} {{ s.new_dots }}, {{ s.status }}{% if s.rejection_reason %} ({{ s.rejection_reason }}){% endif %}</p>{% endfor %}
+  </div>
+</div>
+{% endblock %}

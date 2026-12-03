@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}XP — {{ c.name }}{% endblock %}
+{% block content %}
+<div class="max-w-5xl">
+  <a href="/characters/{{ c.id }}" class="text-xs text-bone-600 hover:text-bone-300 font-cinzel tracking-widest">← {{ c.name }}</a>
+  <h1 class="font-cinzel text-3xl text-bone-200 mt-2 mb-1">Experience</h1>
+  {% if not c.is_approved %}<p class="font-garamond text-blood-400 mb-4">This character has to be approved before it can earn or spend XP.</p>{% endif %}
+
+  <div class="gilded p-4 mb-5 grid grid-cols-2 sm:grid-cols-5 gap-3 text-center">
+    {% for label, val in [('Total XP', summary.total), ('Spent', summary.spent), ('Available', summary.available), ('Waiting on staff', summary.pending), ('You can spend', summary.spendable)] %}
+    <div><p class="font-cinzel text-2xl {{ 'text-gold-400' if label == 'You can spend' else 'text-bone-200' }}">{{ val }}</p>
+      <p class="font-cinzel text-[0.55rem] tracking-[0.25em] uppercase text-bone-600">{{ label }}</p></div>{% endfor %}
+  </div>
+  {% if summary.cap_on %}<p class="font-garamond text-xs text-bone-500 mb-4">This chronicle caps earned XP at {{ summary.cap }} ({{ summary.cap_left }} left).
+    {% if summary.retirement_eligible_at %}<span class="text-blood-400">Retirement window opened.</span>{% endif %}</p>{% endif %}
+
+  {# ── Claim ── #}
+  <div class="gilded p-5 mb-5">
+    <p class="label-gold mb-2">Claim XP{% if period %} — {{ period.label }}{% endif %}</p>
+    {% if not period %}<p class="font-garamond text-bone-500 italic">No XP period is open right now.</p>
+    {% else %}
+    <form method="post" action="/characters/{{ c.id }}/xp/claim" class="space-y-3">
+      <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+      <div class="grid sm:grid-cols-2 gap-1">
+      {% for k in criteria %}
+        <label class="flex items-start gap-2 cursor-pointer">
+          <input type="checkbox" name="criteria" value="{{ k.id }}" class="accent-[#8B1A1A] mt-1">
+          <span class="font-garamond text-sm text-bone-300">{{ k.label }} <span class="text-gold-500">+{{ k.xp_value }}</span>
+            {% if k.description %}<span class="block text-xs text-bone-600">{{ k.description }}</span>{% endif %}</span>
+        </label>{% endfor %}
+      </div>
+      <label class="block"><span class="font-garamond text-sm text-bone-400">Links to your scenes (one per line)</span>
+        <textarea name="rp_links" rows="3" class="w-full text-sm" placeholder="https://…"></textarea></label>
+      <label class="block"><span class="font-garamond text-sm text-bone-400">Note <span class="text-bone-600">(required for helper activity)</span></span>
+        <input type="text" name="helper_note" maxlength="300" class="w-full text-sm"></label>
+      <button class="btn-send text-xs" {{ 'disabled' if not c.is_approved }}>Send claim</button>
+    </form>{% endif %}
+    {% if claims %}<div class="mt-4 border-t border-ink-800 pt-3 space-y-1">
+      {% for cl in claims %}<div class="flex items-center justify-between font-garamond text-sm text-bone-400">
+        <span>{{ cl.period_label or 'Period' }} — {{ cl.xp_claimed }} XP
+          <span class="text-bone-600">· {{ cl.status }}{% if cl.status == 'approved' %} ({{ cl.xp_awarded }} awarded){% endif %}{% if cl.rejection_reason %} — {{ cl.rejection_reason }}{% endif %}</span></span>
+        {% if cl.status == 'pending' %}<form method="post" action="/characters/{{ c.id }}/xp/claim/{{ cl.id }}/withdraw"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn-ghost text-xs">Withdraw</button></form>{% endif %}
+      </div>{% endfor %}</div>{% endif %}
+  </div>
+
+  {# ── Spend ── #}
+  <div class="gilded p-5 mb-5" x-data='xpSpend({{ options | tojson | forceescape }}, {{ c.id }})' x-init="refresh()">
+    <p class="label-gold mb-2">Spend XP</p>
+    <form method="post" action="/characters/{{ c.id }}/xp/spend" class="space-y-3" @change="refresh()" @input.debounce.300ms="refresh()">
+      <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+      <div class="flex flex-wrap gap-3">
+        <label class="block"><span class="font-garamond text-xs text-bone-500">I want to buy</span><br>
+          <select name="kind" x-model="kind" class="text-sm" @change="trait=''; power=''; detail=''; newDots=''">
+            <option value="">— choose —</option>
+            <option value="attribute">An Attribute dot</option><option value="skill">A Skill dot</option>
+            <template x-if="o.disciplines.length"><option value="discipline">A Discipline dot</option></template>
+            <option value="specialty">A Specialty</option><option value="advantage">A Merit or Background</option>
+            <template x-if="has('disc_blood_sorcery')"><option value="ritual">A Ritual</option></template>
+            <template x-if="has('disc_oblivion')"><option value="ceremony">A Ceremony</option></template>
+            <template x-if="o.can_bp"><option value="blood_potency">Blood Potency</option></template>
+            <template x-if="o.can_humanity"><option value="humanity">Humanity</option></template>
+          </select></label>
+
+        <label class="block" x-show="['attribute','skill','discipline','specialty'].includes(kind)"><span class="font-garamond text-xs text-bone-500">Which</span><br>
+          <select name="trait" x-model="trait" class="text-sm" x-show="kind==='attribute'" :disabled="kind!=='attribute'"><option value="">— choose —</option><template x-for="t in o.attributes"><option :value="t.key" x-text="t.label + ' (' + t.dots + ')'"></option></template></select>
+          <select name="trait" x-model="trait" class="text-sm" x-show="kind==='skill'" :disabled="kind!=='skill'"><option value="">— choose —</option><template x-for="t in o.skills"><option :value="t.key" x-text="t.label + ' (' + t.dots + ')'"></option></template></select>
+          <select name="trait" x-model="trait" class="text-sm" x-show="kind==='discipline'" :disabled="kind!=='discipline'"><option value="">— choose —</option><template x-for="t in o.disciplines"><option :value="t.key" x-text="t.label + ' (' + t.dots + ') — ' + t.category"></option></template></select>
+          <select name="trait" x-model="trait" class="text-sm" x-show="kind==='specialty'" :disabled="kind!=='specialty'"><option value="">— choose —</option><template x-for="t in o.skills.filter(s => s.dots > 0)"><option :value="t.key" x-text="t.label"></option></template></select>
+        </label>
+        <label class="block" x-show="['advantage','ritual','ceremony'].includes(kind)"><span class="font-garamond text-xs text-bone-500">Name</span><br>
+          <input name="trait" x-model="trait" list="catalog" :disabled="!['advantage','ritual','ceremony'].includes(kind)" class="text-sm w-64" placeholder="start typing…">
+          <datalist id="catalog"><template x-for="n in catalogNames()"><option :value="n"></option></template></datalist></label>
+        <input type="hidden" name="trait" value="humanity" x-bind:disabled="kind!=='humanity'">
+        <input type="hidden" name="trait" value="blood_potency" x-bind:disabled="kind!=='blood_potency'">
+
+        <label class="block" x-show="['attribute','skill','discipline','advantage'].includes(kind)"><span class="font-garamond text-xs text-bone-500">Raise to</span><br>
+          <input type="number" name="new_dots" x-model="newDots" min="1" max="10" class="text-sm w-20" :placeholder="p && p.new || ''"></label>
+        <label class="block" x-show="kind==='specialty' || kind==='advantage'"><span class="font-garamond text-xs text-bone-500">Detail</span><br>
+          <input name="detail" x-model="detail" maxlength="80" class="text-sm w-56" placeholder="specialty name / who or what"></label>
+        <label class="block" x-show="kind==='discipline'"><span class="font-garamond text-xs text-bone-500">New power</span><br>
+          <select name="power_name" x-model="power" class="text-sm"><option value="">— pick the power this dot gives —</option>
+            <template x-for="pw in (powers[trait] || [])"><option :value="pw.name" x-text="'L' + pw.level + ' · ' + pw.name"></option></template></select></label>
+      </div>
+      <label class="flex items-center gap-2" x-show="kind==='discipline' && o.has_ingrained && trait===o.ingrained_discipline">
+        <input type="checkbox" name="ingrained" class="accent-[#8B1A1A]"><span class="font-garamond text-sm text-bone-300">Use my Ingrained Discipline allowance</span></label>
+      <div x-show="kind==='humanity'" class="gilded-inset p-3"><p class="font-garamond text-xs text-bone-500 mb-1">All four must be true:</p>
+        {% for cnd in conditions %}<label class="flex items-start gap-2"><input type="checkbox" name="hc_{{ loop.index0 }}" class="accent-[#8B1A1A] mt-1"><span class="font-garamond text-sm text-bone-300">{{ cnd }}</span></label>{% endfor %}</div>
+      <label class="block"><span class="font-garamond text-xs text-bone-500">Why (what in the story earned it) — optional</span>
+        <input name="note" maxlength="300" class="w-full text-sm"></label>
+
+      <div class="gilded-inset p-3" x-show="kind" x-cloak>
+        <template x-if="p">
+          <div>
+            <p class="font-garamond text-bone-200"><span x-text="p.label"></span>
+              <span class="text-bone-500" x-show="p.category" x-text="' · ' + p.category"></span>
+              <span class="text-bone-500" x-show="p.current !== undefined && p.new" x-text="' · ' + p.current + ' → ' + p.new"></span></p>
+            <p class="font-cinzel text-xl" :class="p.ok ? 'text-gold-400' : 'text-bone-500'" x-show="p.category"><span x-text="p.cost"></span> XP
+              <span class="text-xs text-bone-500" x-show="p.spendable !== undefined" x-text="' · ' + p.spendable + ' to spend, ' + (p.after_balance ?? '') + ' left after'"></span></p>
+            <ul class="mt-1"><template x-for="e in p.errors"><li class="font-garamond text-sm text-blood-400" x-text="e"></li></template></ul>
+            <p class="font-garamond text-xs text-bone-500 italic" x-show="p.attention" x-text="'Staff will look closely: ' + p.attention"></p>
+          </div>
+        </template>
+      </div>
+      <button class="btn-send text-xs" :disabled="!(p && p.ok)" :class="(p && p.ok) ? '' : 'opacity-40 cursor-not-allowed'">Send to staff</button>
+      <span class="font-garamond text-xs text-bone-600">Staff approve every purchase.</span>
+    </form>
+
+    {% if spends %}<div class="mt-4 border-t border-ink-800 pt-3 space-y-1">
+      {% for s in spends %}<div class="flex items-center justify-between font-garamond text-sm text-bone-400">
+        <span>{{ s.trait_name }} {{ s.current_dots }}→{{ s.new_dots }}{% if s.power_name %} ({{ s.power_name }}){% endif %} — {{ s.verified_cost }} XP
+          <span class="text-bone-600">· {{ s.status }}{% if s.depends_on %} · after #{{ s.depends_on }}{% endif %}{% if s.rejection_reason %} — {{ s.rejection_reason }}{% endif %}</span></span>
+        {% if s.status == 'pending' %}<form method="post" action="/characters/{{ c.id }}/xp/spend/{{ s.id }}/cancel"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn-ghost text-xs">Cancel</button></form>{% endif %}
+      </div>{% endfor %}</div>{% endif %}
+  </div>
+
+  {# ── Ledger ── #}
+  <div class="gilded p-5 mb-8">
+    <p class="label-gold mb-2">History</p>
+    {% for e in ledger %}<div class="flex justify-between font-garamond text-sm border-b border-ink-800 py-1">
+      <span class="text-bone-400">{{ e.created_at[:10] }} · {{ e.note or e.entry_type }}</span>
+      <span class="{{ 'text-gold-400' if e.xp_delta > 0 else 'text-bone-500' }}">{{ '+' if e.xp_delta > 0 }}{{ e.xp_delta }}</span></div>
+    {% else %}<p class="font-garamond text-bone-600 italic">Nothing yet.</p>{% endfor %}
+  </div>
+</div>
+
+<script>
+function xpSpend(o, cid) {
+  return {
+    o, cid, kind: '', trait: '', newDots: '', detail: '', power: '', p: null,
+    powers: {{ discipline_powers | tojson }},
+    merits: {{ merit_catalog | tojson }}, rituals: {{ ritual_catalog | tojson }},
+    ceremonies: {{ ceremony_catalog | tojson }},
+    has(key) { const d = this.o.disciplines.find(x => x.key === key); return d && d.dots > 0; },
+    catalogNames() {
+      if (this.kind === 'advantage') return this.merits.filter(m => !m.restriction || true).map(m => m.name);
+      if (this.kind === 'ritual') return this.rituals.map(r => r.name);
+      if (this.kind === 'ceremony') return this.ceremonies.map(r => r.name);
+      return [];
+    },
+    async refresh() {
+      if (!this.kind) { this.p = null; return; }
+      const form = this.$root.querySelector('form'); const fd = new FormData(form);
+      const body = new URLSearchParams(); for (const [k, v] of fd.entries()) body.append(k, v);
+      if (this.kind === 'humanity') body.set('trait', 'humanity');
+      if (this.kind === 'blood_potency') body.set('trait', 'blood_potency');
+      try {
+        const r = await fetch(`/characters/${this.cid}/xp/preview`, { method: 'POST', body });
+        this.p = await r.json();
+      } catch (e) { this.p = { ok: false, errors: ['Could not check that just now.'] }; }
+    },
+  };
+}
+</script>
+{% endblock %}

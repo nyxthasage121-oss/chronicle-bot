@@ -25,7 +25,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="Chargen — NYbN character creation", lifespan=lifespan,
+app = FastAPI(title="Chargen — character creation and XP", lifespan=lifespan,
               docs_url=None, redoc_url=None)
 app.add_middleware(SessionMiddleware, secret_key=settings.SESSION_SECRET,
                    session_cookie="chargen_session", max_age=60 * 60 * 24 * 14,
@@ -111,11 +111,13 @@ async def landing(request: Request):
     return templates.TemplateResponse(request, "landing.html", _ctx(request))
 
 
-from .routes import auth, dev, player, staff  # noqa: E402
+from .routes import auth, dev, player, staff, xp_routes  # noqa: E402
 
 app.include_router(auth.router)
 app.include_router(player.router)
 app.include_router(staff.router)
+app.include_router(xp_routes.staff_router)
+app.include_router(xp_routes.player_router)
 app.include_router(dev.router)
 
 if settings.DEV_LOGIN:

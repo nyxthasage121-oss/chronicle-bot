@@ -1,0 +1,64 @@
+"""XP pages render and nothing is approved without staff."""
+import re
+
+from chargen import xp
+from chargen.db import create_character, get_character, get_db, update_character
+from tests.conftest import csrf
+
+
+def _setup(client_factory):
+    player = client_factory("player")
+    with get_db() as conn:
+        did = "111111111111111111"
+        ch = create_character(conn, discord_id=did, name="Routey", clan="brujah", character_type="kindred", sheet_json={
+            "attr_strength": 2, "disc_potence": 1, "humanity": 7, "blood_potency": 1, "merits": [], "backgrounds": [], "flaws": [], "powers": []})
+        update_character(conn, ch["id"], is_approved=1, status="active")
+        conn.execute("UPDATE characters SET xp_total=30 WHERE id=?", (ch["id"],))
+        period = xp.create_period(conn, "Test", "2020-01-01", "2099-01-01", "t")
+        xp.set_active_period(conn, period["id"], "t")
+    return player, ch["id"]
+
+
+def test_pages_render_and_cap_defaults_off(client_factory):
+    staff = client_factory("staff")
+    r = staff.get("/staff/xp")
+    assert r.status_code == 200 and "Nothing here is approved automatically" in r.text
+    with get_db() as conn:
+        assert xp.cap_settings(conn)[0] is False
+
+
+def test_claim_and_spend_wait_for_staff(client_factory):
+    player, cid = _setup(client_factory)
+    page = player.get(f"/characters/{cid}/xp")
+    assert page.status_code == 200 and "Spend XP" in page.text
+    tok = csrf(player)
+    with get_db() as conn:
+        crit = xp.list_criteria(conn, active_only=True)[0]["id"]
+    r = player.post(f"/characters/{cid}/xp/claim", data={"_csrf": tok, "criteria": crit, "rp_links": "https://example.com/a"}, follow_redirects=True)
+    assert r.status_code == 200
+    r = player.post(f"/characters/{cid}/xp/preview", data={"_csrf": tok, "kind": "attribute", "trait": "attr_strength"})
+    assert r.json()["cost"] == 15 and r.json()["ok"]
+    player.post(f"/characters/{cid}/xp/spend", data={"_csrf": tok, "kind": "attribute", "trait": "attr_strength"})
+    with get_db() as conn:
+        assert get_character(conn, cid)["xp_total"] == 30 and get_character(conn, cid)["xp_spent"] == 0
+        assert [s["status"] for s in xp.list_spends(conn, character_id=cid)] == ["pending"]
+        assert [c["status"] for c in xp.list_claims(conn, character_id=cid)] == ["pending"]
+    staff = client_factory("staff")
+    q = staff.get("/staff/xp")
+    assert q.status_code == 200 and "Routey" in q.text
+    st = csrf(staff)
+    with get_db() as conn:
+        sid = xp.list_spends(conn, status="pending")[0]["id"]
+        clid = xp.list_claims(conn, status="pending")[0]["id"]
+    staff.post(f"/staff/xp/spends/{sid}/approve", data={"_csrf": st})
+    staff.post(f"/staff/xp/claims/{clid}/approve", data={"_csrf": st})
+    with get_db() as conn:
+        ch = get_character(conn, cid)
+        assert ch["xp_spent"] == 15 and ch["sheet_json"]["attr_strength"] == 3 and ch["xp_total"] > 30
+
+
+def test_player_cannot_reach_staff_queue_or_others(client_factory):
+    player, cid = _setup(client_factory)
+    assert player.get("/staff/xp", follow_redirects=False).status_code in (302, 303, 401, 403)
+    other = client_factory("staff")
+    assert other.get(f"/characters/{cid}/xp").status_code == 404

@@ -23,6 +23,7 @@
     <a class="btn-ghost text-xs" href="/characters/{{ c.id }}/export/foundry.json">Foundry VTT (JSON)</a>
     <a class="btn-ghost text-xs" href="/characters/{{ c.id }}/export/inconnu.json">Inconnu (JSON)</a>
     <a class="btn-ghost text-xs" href="/characters/{{ c.id }}/print" target="_blank">Print view</a>
+    {% if c.is_approved %}<a class="btn-ghost text-xs" href="/characters/{{ c.id }}/xp">XP</a>{% endif %}
   </div>
   {% include "partials/sheet_summary.html" %}
 
