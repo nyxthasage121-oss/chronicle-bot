@@ -1234,6 +1234,19 @@ def _parse_sheet_from_form(form, base: dict | None = None) -> dict:
                         cleaned_t.append({"name": s, "conviction": ""})
             sheet["touchstones"] = cleaned_t
 
+    # Free first dots a loresheet gives in place of a specialty: {skill, gkey, sid}
+    raw = form.get("lore_dots")
+    if raw is not None:
+        try:
+            items = json.loads(raw)
+        except (ValueError, TypeError):
+            items = None
+        if isinstance(items, list):
+            valid_skills = {key for _, traits in _V5_SKILLS for key, _ in traits}
+            sheet["lore_dots"] = [
+                {"skill": str(it.get("skill", "")), "gkey": str(it.get("gkey", ""))[:60], "sid": str(it.get("sid", ""))[:12]}
+                for it in items if isinstance(it, dict) and str(it.get("skill", "")) in valid_skills][:6]
+
     # Specialties: pairs of {skill: skill_key, name: str}
     raw = form.get("specialties")
     if raw is not None:

@@ -783,7 +783,8 @@ def base_trait_value(sheet: dict, key: str) -> int:
         final = int(sheet.get(key, 0) or 0)
     except (TypeError, ValueError):
         final = 0
-    return max(0, final - _xp_bought_dots(sheet, key))
+    free = sum(1 for r in sheet.get("lore_dots") or [] if isinstance(r, dict) and r.get("skill") == key)
+    return max(0, final - _xp_bought_dots(sheet, key) - min(1, free))
 
 
 def _spread_shape(levels: dict) -> list[int]:
@@ -1616,10 +1617,13 @@ def wards_names(wards: list[dict]) -> set[str]:
 def validate_loresheet_specialties(sheet: dict) -> list[str]:
     """Specialties a loresheet dot grants (free; they don't use the normal allowance).
     Each grant is `count` picks of the skills/names it allows; the sheet stores them
-    as specialties tagged src='loresheet' with gkey 'ls:<id>:<dot>' and sid '<grant>.<n>'."""
+    as specialties tagged src='loresheet' with gkey 'ls:<id>:<dot>' and sid '<grant>.<n>'.
+    Grants marked `or_dot` give the Skill's first dot instead when the player lacks the Skill:
+    those picks sit in sheet['lore_dots'] ({skill, gkey, sid}) and need no specialty name."""
     errors: list[str] = []
     have = [s for s in sheet.get("specialties") or []
             if isinstance(s, dict) and s.get("src") == "loresheet"]
+    dots = [s for s in sheet.get("lore_dots") or [] if isinstance(s, dict)]
     for ls in sheet.get("loresheets") or []:
         if not isinstance(ls, dict) or ls.get("src"):
             continue                       # XP-bought entries don't apply creation grants
@@ -1630,13 +1634,25 @@ def validate_loresheet_specialties(sheet: dict) -> list[str]:
             grants = [g for g in (d or {}).get("grants") or []
                       if isinstance(g, dict) and g.get("kind") == "specialty"]
             for gi, g in enumerate(grants):
-                mine = [s for s in have if s.get("gkey") == gkey and str(s.get("sid", "")).startswith(f"{gi}.")]
+                pre = f"{gi}."
+                mine = [s for s in have if s.get("gkey") == gkey and str(s.get("sid", "")).startswith(pre)]
+                mydots = [s for s in dots if s.get("gkey") == gkey and str(s.get("sid", "")).startswith(pre)] if g.get("or_dot") else []
                 label = f"{cat['name']} ({int(lv)})"
-                if len(mine) != int(g.get("count", 1)):
+                if len(mine) + len(mydots) != int(g.get("count", 1)):
                     errors.append(f"{label}: choose the {g.get('count', 1)} specialt"
                                   f"{'y' if g.get('count', 1) == 1 else 'ies'} it grants.")
                     continue
                 seen = set()
+                for sp in mydots:
+                    skill = sp.get("skill")
+                    if skill not in (g.get("skills") or []):
+                        errors.append(f"{label}: {skill} isn't one of the allowed Skills.")
+                    elif base_trait_value(sheet, skill) != 0:
+                        errors.append(f"{label}: the free first dot in {skill.replace('skill_', '').replace('_', ' ').title()} "
+                                      "only applies if you have no other dots in it — keep it at one dot or take a specialty.")
+                    if (skill, "") in seen:
+                        errors.append(f"{label}: pick different Skills.")
+                    seen.add((skill, ""))
                 for sp in mine:
                     skill, name = sp.get("skill"), str(sp.get("name", "")).strip()
                     if g.get("options"):
@@ -1649,6 +1665,9 @@ def validate_loresheet_specialties(sheet: dict) -> list[str]:
                             ok = name.lower() in [n.lower() for n in g["names"]]
                     if not ok:
                         errors.append(f"{label}: {name or 'a blank specialty'} isn't one of the allowed choices.")
+                    elif g.get("or_dot") and base_trait_value(sheet, skill) < 1:
+                        errors.append(f"{label}: you have no dots in "
+                                      f"{skill.replace('skill_', '').replace('_', ' ').title()} — take its free first dot instead of a specialty.")
                     if (skill, name.lower()) in seen:
                         errors.append(f"{label}: pick different specialties.")
                     seen.add((skill, name.lower()))

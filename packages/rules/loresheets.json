@@ -6220,7 +6220,22 @@
       {
         "dot": 2,
         "name": "Tools of the Trade",
-        "description": "Free specialty in three of Insight, Larceny, Persuasion, Streetwise or Subterfuge (or the first dot if you lack the Skill). Authorities and boon-holders seek you out for underhanded work, or suspect you."
+        "description": "Free specialty in three of Insight, Larceny, Persuasion, Streetwise or Subterfuge (or the first dot if you lack the Skill). Authorities and boon-holders seek you out for underhanded work, or suspect you.",
+        "grants": [
+          {
+            "kind": "specialty",
+            "count": 3,
+            "or_dot": true,
+            "hint": "Specialty",
+            "skills": [
+              "skill_insight",
+              "skill_larceny",
+              "skill_persuasion",
+              "skill_streetwise",
+              "skill_subterfuge"
+            ]
+          }
+        ]
       },
       {
         "dot": 3,
@@ -6371,7 +6386,20 @@
       {
         "dot": 2,
         "name": "Shared Knowledge",
-        "description": "Gain the first dot in two of Etiquette, Politics or Occult (or a Kindred-related specialty if you already have the dot). Once per story, ask the Storyteller to reveal a secret you may have heard that bears on a current plot. Nosferatu seeking you out can cost you time."
+        "description": "Gain the first dot in two of Etiquette, Politics or Occult (or a Kindred-related specialty if you already have the dot). Once per story, ask the Storyteller to reveal a secret you may have heard that bears on a current plot. Nosferatu seeking you out can cost you time.",
+        "grants": [
+          {
+            "kind": "specialty",
+            "count": 2,
+            "or_dot": true,
+            "hint": "Kindred-related specialty",
+            "skills": [
+              "skill_etiquette",
+              "skill_politics",
+              "skill_occult"
+            ]
+          }
+        ]
       },
       {
         "dot": 3,

@@ -619,3 +619,26 @@ def test_cult_merits_follow_the_wiki_table():
             assert c == "any" or c in CULTS, (e["name"], c)
     assert validate_cult_traits({"merits": [{"name": "Vigilant", "dots": 2}], "cult": "Church of Set"}) == []
     assert validate_cult_traits({"merits": [{"name": "Vigilant", "dots": 2}], "cult": "Ashfinders"})
+
+
+def test_jocalo_free_specialty_or_first_dot():
+    from chargen.v5_traits import base_trait_value, validate_loresheet_specialties
+    sk = ["skill_insight", "skill_larceny", "skill_persuasion"]
+    ls = [{"id": "descendant-of-count-jocalo", "levels": [2]}]
+    g = "ls:descendant-of-count-jocalo:2"
+    spec = lambda s, n, i: {"skill": s, "name": n, "src": "loresheet", "gkey": g, "sid": f"0.{i}"}
+    dot = lambda s, i: {"skill": s, "gkey": g, "sid": f"0.{i}"}
+    # has Insight + Larceny already (specialties), lacks Persuasion (free first dot, sitting at exactly one dot)
+    ok = {"loresheets": ls, "skill_insight": 2, "skill_larceny": 1, "skill_persuasion": 1,
+          "specialties": [spec(sk[0], "Reading people", 0), spec(sk[1], "Pickpocketing", 1)],
+          "lore_dots": [dot(sk[2], 2)]}
+    assert validate_loresheet_specialties(ok) == []
+    assert base_trait_value(ok, "skill_persuasion") == 0 and base_trait_value(ok, "skill_insight") == 2
+    # free dot on a Skill you also raised → rejected
+    raised = {**ok, "skill_persuasion": 2}
+    assert any("only applies if you have no other dots" in e for e in validate_loresheet_specialties(raised))
+    # a specialty in a Skill you don't have → must take the dot instead
+    lacking = {**ok, "skill_larceny": 0}
+    assert any("take its free first dot" in e for e in validate_loresheet_specialties(lacking))
+    # wrong count
+    assert validate_loresheet_specialties({**ok, "lore_dots": []})

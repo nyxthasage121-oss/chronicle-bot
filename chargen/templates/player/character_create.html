@@ -1476,7 +1476,8 @@
         <input type="hidden" name="{{ key }}" :value="sheet['{{ key }}'] || 0">
         {% endfor %}
       {% endfor %}
-      <input type="hidden" name="specialties" :value="JSON.stringify(specialties.concat(loreSpecs.filter(x => (x.name || '').trim())))">
+      <input type="hidden" name="specialties" :value="JSON.stringify(specialties.concat(loreSpecs.filter(x => !x.dot && (x.name || '').trim())))">
+      <input type="hidden" name="lore_dots" :value="JSON.stringify(loreSpecs.filter(x => x.dot && x.skill).map(x => ({ skill: x.skill, gkey: x.gkey, sid: x.sid })))">
       <input type="hidden" name="skill_spread" :value="skillSpread">
 
       {% include "player/partials/wizard_nav.html" %}
@@ -1921,7 +1922,7 @@
                                 <template x-if="!g.options">
                                   <div class="flex flex-wrap items-center gap-1 flex-1">
                                     <template x-if="(g.skills || []).length > 1">
-                                      <select x-model="row.skill" class="bg-ink-900 border border-ink-600 text-bone-200 px-1 py-0.5">
+                                      <select x-model="row.skill" :disabled="row.dot" class="bg-ink-900 border border-ink-600 text-bone-200 px-1 py-0.5">
                                         <option value="">Skill…</option>
                                         <template x-for="sk in g.skills" :key="sk"><option :value="sk" x-text="skillLabel(sk)"></option></template>
                                       </select>
@@ -1936,9 +1937,14 @@
                                         <template x-for="n in g.names" :key="n"><option :value="n" x-text="n"></option></template>
                                       </select>
                                     </template>
-                                    <template x-if="!g.name && !g.names">
+                                    <template x-if="!g.name && !g.names && !row.dot">
                                       <input type="text" x-model="row.name" maxlength="60" :placeholder="g.hint || 'Specialty'"
                                              class="flex-1 min-w-[6rem] bg-ink-900 border border-ink-600 text-bone-200 px-1 py-0.5">
+                                    </template>
+                                    <template x-if="g.or_dot && row.dot"><span class="text-gold-500 italic">free first dot (no specialty)</span></template>
+                                    <template x-if="g.or_dot && canTakeFreeDot(row)">
+                                      <button type="button" @click="toggleFreeDot(row)" class="btn-ghost px-1.5 py-0.5 text-[0.55rem]"
+                                              x-text="row.dot ? 'Take a specialty instead' : 'No dots here — take the free first dot'"></button>
                                     </template>
                                   </div>
                                 </template>
@@ -3049,7 +3055,8 @@
       specialties: (seededSheet.specialties || []).filter(x => x.src !== 'loresheet'),
       // Specialties granted by loresheet dots live apart from the player's own picks
       // (they're free and don't use the allowance); merged in on submit.
-      loreSpecs:   (seededSheet.specialties || []).filter(x => x.src === 'loresheet'),
+      loreSpecs:   (seededSheet.specialties || []).filter(x => x.src === 'loresheet')
+                     .concat((seededSheet.lore_dots || []).map(x => ({ skill: x.skill, name: '', dot: true, src: 'loresheet', gkey: x.gkey, sid: x.sid }))),
       powers:      seededSheet.powers      || [],
       // Starting-XP purchases — one entry per bought dot {cat,key,label,cost}.
       xpBuys:      Array.isArray(seededSheet.xp_buys) ? seededSheet.xp_buys : [],
@@ -3415,7 +3422,7 @@
         const c = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
         Object.keys(this.skillLabels).forEach(k => {
           // Spread tracker counts spread dots only — exclude XP-bought dots.
-          const v = (this.sheet[k] || 0) - this.boughtDots(k);
+          const v = (this.sheet[k] || 0) - this.boughtDots(k) - this.freeSkillDot(k);
           if (v >= 1 && v <= 5) c[v] += 1;
         });
         return c;
@@ -4542,6 +4549,20 @@
           .map(x => x.skill + '|' + (x.name || '').toLowerCase());
         return (g.options || []).filter(o => !taken.includes(o.skill + '|' + o.name.toLowerCase()));
       },
+      freeSkillDot(k) { return this.loreSpecs.some(r => r.dot && r.skill === k) ? 1 : 0; },
+      // "Free specialty (or the first dot if you lack the Skill)": offered only while the Skill has no other dots.
+      canTakeFreeDot(row) {
+        if (!row.skill) return false;
+        if (row.dot) return true;
+        return ((this.sheet[row.skill] || 0) - this.boughtDots(row.skill)) === 0;
+      },
+      toggleFreeDot(row) {
+        if (!row.skill) return;
+        if (row.dot) { row.dot = false; this.sheet[row.skill] = Math.max(0, (this.sheet[row.skill] || 0) - 1); return; }
+        if (!this.canTakeFreeDot(row)) return;
+        row.dot = true; row.name = '';
+        this.sheet[row.skill] = (this.sheet[row.skill] || 0) + 1;
+      },
       pickLoreSpecOption(row, val) {   // val = "skill|name"
         const [skill, name] = (val || '').split('|');
         row.skill = skill || ''; row.name = name || '';
@@ -4560,7 +4581,7 @@
             const gs = this.specGrantsFor(ls.id, lv);
             for (let gi = 0; gi < gs.length; gi++) {
               const rows = this.loreSpecRows(ls.id, lv, gi);
-              if (rows.some(r => !(r.name || '').trim() || !r.skill)) return ls.name + ' (' + lv + '): choose the specialties it grants.';
+              if (rows.some(r => !r.skill || (!r.dot && !(r.name || '').trim()))) return ls.name + ' (' + lv + '): choose the specialties it grants.';
             }
           }
         }
@@ -4568,6 +4589,7 @@
       },
       removeLoresheetGrants(id, dot) {
         const gkey = 'ls:' + id + ':' + dot;
+        this.loreSpecs.filter(x => x.gkey === gkey && x.dot).forEach(x => { this.sheet[x.skill] = Math.max(0, (this.sheet[x.skill] || 0) - 1); });
         this.loreSpecs = this.loreSpecs.filter(x => x.gkey !== gkey);
         for (const list of [this.merits, this.backgrounds, this.flaws]) {
           for (let i = list.length - 1; i >= 0; i--) {
