@@ -170,7 +170,7 @@ def importable_characters(conn) -> list[dict]:
 
 
 def check_sheet(conn, character_id: int, text: str) -> dict:
-    from .db import get_character, get_settings
+    from .db import get_settings
     from .sheet_import import convert, summary
     from .staff_tools import check_character
     char = get_character(conn, character_id)
