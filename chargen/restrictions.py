@@ -19,7 +19,16 @@ BAN_KINDS = {
     "loresheet": "Loresheets", "merit": "Merits", "flaw": "Flaws", "discipline": "Disciplines",
     "power": "Discipline powers", "ritual": "Rituals", "ceremony": "Ceremonies",
     "bane": "Alternate clan Banes",
+    "caitiff_trait": "Caitiff-only Merits & Flaws", "thinblood_trait": "Thin-blood-only Merits & Flaws",
 }
+
+
+_EXTRA_KIND = {"caitiff": "caitiff_trait", "thinblood": "thinblood_trait"}
+
+
+def extra_kind(item: dict) -> str | None:
+    """Caitiff / thin-blood-only Merits and Flaws have their own ban lists."""
+    return _EXTRA_KIND.get(item.get("restriction")) if isinstance(item, dict) else None
 
 
 def disabled_books(settings: dict | None) -> set[str]:
@@ -53,7 +62,8 @@ def blocked(kind: str, key: str, source: str, settings: dict | None) -> str:
 def catalogs(settings: dict | None) -> dict:
     """Wizard catalogs with everything restricted taken out (template overrides)."""
     def keep(kind, items, keyf="name"):
-        return [i for i in items if not blocked(kind, i[keyf], source_of(i), settings)]
+        return [i for i in items if not blocked(kind, i[keyf], source_of(i), settings)
+                and not (extra_kind(i) and blocked(extra_kind(i), i[keyf], source_of(i), settings))]
     powers = {}
     for disc, lst in v.DISCIPLINE_POWERS.items():
         powers[disc] = [] if disc in banned_items(settings)["discipline"] else keep("power", lst)
@@ -96,6 +106,8 @@ def validate_restrictions(sheet: dict, settings: dict | None, clan: str | None =
                 item = cat[kind].get(str(e["name"]).lower()) or cat["merit" if kind == "flaw" else "flaw"].get(str(e["name"]).lower())
                 if item:
                     check(kind, e["name"], item["name"], source_of(item))
+                    if extra_kind(item):
+                        check(extra_kind(item), e["name"], item["name"], source_of(item))
     for list_key, kind in (("rituals", "ritual"), ("ceremonies", "ceremony")):
         for e in sheet.get(list_key) or []:
             if isinstance(e, dict) and e.get("name"):
@@ -137,8 +149,12 @@ def ban_options() -> dict:
         return {"key": key, "label": label, "book": BOOK_NAMES.get(src or "core", src or "core")}
     return {
         "loresheet": [row(l["id"], l["name"], source_of(l)) for l in v.LORESHEET_CATALOG],
-        "merit": [row(m["name"], m["name"], source_of(m)) for m in v.MERIT_CATALOG],
-        "flaw": [row(m["name"], m["name"], source_of(m)) for m in v.FLAW_CATALOG],
+        "merit": [row(m["name"], m["name"], source_of(m)) for m in v.MERIT_CATALOG if not extra_kind(m)],
+        "flaw": [row(m["name"], m["name"], source_of(m)) for m in v.FLAW_CATALOG if not extra_kind(m)],
+        "caitiff_trait": [row(m["name"], f"{m['name']} ({m.get('kind', 'merit')})", source_of(m))
+                          for m in v.MERIT_CATALOG + v.FLAW_CATALOG if extra_kind(m) == "caitiff_trait"],
+        "thinblood_trait": [row(m["name"], f"{m['name']} ({m.get('kind', 'merit')})", source_of(m))
+                            for m in v.MERIT_CATALOG + v.FLAW_CATALOG if extra_kind(m) == "thinblood_trait"],
         "bane": [row(c, f"{c.replace('-', ' ').title()}: {b['name']}", "core") for c, b in v.V5_CLAN_BANE_VARIANTS.items()],
         "discipline": [row(k, label, "core") for k, label in v.V5_DISCIPLINES],
         "power": sorted((row(p["name"], f"{p['name']} ({dict(v.V5_DISCIPLINES).get(d, d)} {p.get('level', '')})", source_of(p))

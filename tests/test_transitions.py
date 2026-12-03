@@ -156,3 +156,14 @@ def test_predator_and_transition_pages_render(client_factory):
     assert r.status_code == 200 and "Alleycat" in r.text
     assert "Pick it now" in player.get(f"/characters/{k['id']}").text
     assert client_factory("staff").get("/staff/transitions").status_code == 200
+
+
+def test_caitiff_and_thinblood_traits_have_their_own_ban_lists(conn):
+    from chargen import restrictions as R
+    opts = R.ban_options()
+    assert any(o["key"] == "Mark of Caine" for o in opts["caitiff_trait"]) and any(o["key"] == "Day Drinker" for o in opts["thinblood_trait"])
+    assert not any(o["key"] == "Day Drinker" for o in opts["merit"])
+    st = {"banned_items": {"thinblood_trait": ["Day Drinker"], "caitiff_trait": ["Mark of Caine"]}}
+    assert all(m["name"] != "Day Drinker" for m in R.catalogs(st)["merit_catalog"])
+    assert R.validate_restrictions({"merits": [{"name": "Day Drinker", "dots": 3}]}, st)
+    assert not R.validate_restrictions({"merits": [{"name": "Day Drinker", "dots": 3}]}, {})

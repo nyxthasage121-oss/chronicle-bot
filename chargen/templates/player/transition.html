@@ -39,7 +39,8 @@
       <div x-show="sire && p && p.errors.some(e => e.includes('generation'))"><input type="number" name="sire_generation" placeholder="Their generation" min="1" max="15" class="text-sm w-48"></div>
     </div>
     <div x-show="kind==='embrace'" class="space-y-2">
-      <label class="block"><span class="font-garamond text-sm text-bone-400">Becoming (a sire of 13th generation or lower normally passes on their own clan; 13th generation or higher makes a thin-blood automatically)</span>
+      <p class="font-garamond text-sm text-bone-300" x-show="p && p.new_tier === 'thinblood'">Your sire is 13th generation or higher, so you become a <strong>thin-blood</strong>.</p>
+      <label class="block" x-show="p && p.new_tier !== 'thinblood'"><span class="font-garamond text-sm text-bone-400">Clan — your sire's, or Caitiff (clanless). The Storyteller approves a Caitiff Embrace.</span>
         <select name="outcome" class="w-full text-sm" :disabled="kind!=='embrace'">
           <option value="clan">Their sire's clan</option><option value="caitiff">Caitiff (clanless)</option></select></label>
       <div x-show="p && p.bane_options && p.bane_options.variant">
