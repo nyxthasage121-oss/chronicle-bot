@@ -3,7 +3,8 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 from .. import transitions as tr
-from ..db import get_character_for_player, get_db, list_characters
+from .. import v5_traits as v5
+from ..db import get_character_for_player, get_db, get_settings, list_characters, upsert_settings
 from ..deps import csrf_protect, require_auth, require_staff
 from ..main import _ctx, templates
 
@@ -26,7 +27,8 @@ def _plan(conn, char, form):
     kind = (form.get("kind") or "").strip()
     return kind, tr.plan(conn, char, kind, sire_id=_int(form.get("sire_id")), sire_name=form.get("sire_name") or "",
                          sire_clan=form.get("sire_clan") or "", sire_generation=_int(form.get("sire_generation")),
-                         domitor=form.get("domitor") or "")
+                         domitor=form.get("domitor") or "", domitor_clan=form.get("domitor_clan") or "",
+                         discipline=form.get("discipline") or "", power=form.get("power") or "")
 
 
 def _own(conn, cid, user):
@@ -42,7 +44,9 @@ async def page(request: Request, cid: int, user: dict = Depends(require_auth)):
         c = _own(conn, cid, user)
         kindred = [k for k in list_characters(conn, queue="approved")
                    if (k.get("character_type") or "kindred") == "kindred" and k["discord_id"] != user["id"]]
-        ctx = dict(c=c, kindred=kindred, history=tr.list_requests(conn, character_id=cid))
+        ctx = dict(c=c, kindred=kindred, clan_discs={k: [{"key": d, "label": dict(v5.V5_DISCIPLINES)[d]} for d in ds] for k, ds in v5.CLAN_DISCIPLINES.items()},
+                   lvl1={d: [x["name"] for x in ps if x["level"] == 1] for d, ps in v5.DISCIPLINE_POWERS.items()},
+                   clans=[(k, k.replace("-", " ").title()) for k in v5.CLAN_DISCIPLINES], history=tr.list_requests(conn, character_id=cid))
     return templates.TemplateResponse(request, "player/transition.html", _ctx(request, **ctx))
 
 
@@ -53,7 +57,7 @@ async def preview(request: Request, cid: int, user: dict = Depends(require_auth)
         c = _own(conn, cid, user)
         _, p = _plan(conn, c, form)
     return JSONResponse({k: p.get(k) for k in ("errors", "notes", "new_clan", "new_generation", "new_blood_potency",
-                                               "new_humanity", "dropped", "refund_xp", "sire_name", "domitor")})
+                                               "new_humanity", "dropped", "refund_xp", "sire_name", "domitor", "domitor_clan")})
 
 
 @player_router.post("/characters/{cid}/transition")
@@ -81,7 +85,7 @@ async def cancel(request: Request, cid: int, rid: int, user: dict = Depends(requ
 @staff_router.get("", response_class=HTMLResponse)
 async def staff_page(request: Request, user: dict = Depends(require_staff)):
     with get_db() as conn:
-        ctx = dict(pending=tr.list_requests(conn, "pending"), recent=[r for r in tr.list_requests(conn) if r["status"] != "pending"][:20])
+        ctx = dict(delay=int((get_settings(conn) or {}).get("predator_delay_days") or 60), pending=tr.list_requests(conn, "pending"), recent=[r for r in tr.list_requests(conn) if r["status"] != "pending"][:20])
     return templates.TemplateResponse(request, "staff/transitions.html", _ctx(request, **ctx))
 
 
@@ -109,4 +113,14 @@ async def staff_reject(request: Request, rid: int, user: dict = Depends(require_
             _flash(request, "Rejected.")
         except ValueError as e:
             _flash(request, str(e), "error")
+    return RedirectResponse(url="/staff/transitions", status_code=303)
+
+
+@staff_router.post("/delay")
+async def staff_delay(request: Request, user: dict = Depends(require_staff), _: None = Depends(csrf_protect)):
+    form = await request.form()
+    days = max(0, min(730, _int(form.get("predator_delay_days"), 60)))
+    with get_db() as conn:
+        upsert_settings(conn, actor_id=str(user["id"]), predator_delay_days=days)
+    _flash(request, f"Newly Embraced characters can pick a Predator Type {days} days after the Embrace.")
     return RedirectResponse(url="/staff/transitions", status_code=303)

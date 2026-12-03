@@ -26,3 +26,7 @@ A lot of work; each needs its own creation flow and stat block, to be detailed l
 - Discord login hardening
 - Harbingers of Ruin / Vienna Zero teacher effects (left open on purpose)
 - Blood Potency / Humanity purchases at character creation (deliberately excluded)
+
+## Ghouls / Embrace (done) and follow-ups
+- Done: ghoul picks a domitor-clan Discipline + level 1 power; extra level 1 powers cost 10 XP, only in the domitor's Disciplines, dot stays 1; Embrace sets a Predator Type unlock date (staff-set delay, default 60 days) and the character page shows it plus the clan Bane.
+- Next: ST-approved "pick Predator Type" request that applies the Predator grants after the unlock date; ghoul level 1 Rituals/Ceremonies are capped at level 1 (needs a Blood Sorcery/Oblivion power); no Thin-Blood Alchemy for ghouls.

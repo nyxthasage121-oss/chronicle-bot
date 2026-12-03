@@ -1,5 +1,6 @@
 """Mortal -> ghoul, mortal/ghoul -> Kindred."""
 import pytest
+from chargen import v5_traits as v
 
 from chargen import transitions as tr
 from chargen.db import create_character, get_character, get_db, update_character, upsert_player
@@ -27,12 +28,19 @@ def test_bp_table_matches_the_book():
 def test_mortal_to_ghoul_needs_a_domitor_and_st(conn):
     m = mk(conn, "Mort1", "tm1", "mortal")
     assert tr.plan(conn, m, "ghoul")["errors"]
-    p = tr.plan(conn, m, "ghoul", domitor="Prince Vale")
+    assert tr.plan(conn, m, "ghoul", domitor="Prince Vale")["errors"]      # needs a clan, Discipline and power
+    bad = tr.plan(conn, m, "ghoul", domitor="Prince Vale", domitor_clan="brujah", discipline="disc_auspex", power="Heightened Senses")
+    assert bad["errors"]                                                    # Brujah don't have Auspex
+    lvl1 = next(x["name"] for x in v.DISCIPLINE_POWERS["disc_potence"] if x["level"] == 1)
+    p = tr.plan(conn, m, "ghoul", domitor="Prince Vale", domitor_clan="brujah", discipline="disc_potence", power=lvl1)
+    assert not p["errors"]
     rid = tr.request(conn, m, "ghoul", p)
     assert get_character(conn, m["id"])["character_type"] == "mortal"       # nothing changes until the ST approves
     tr.approve(conn, rid, "staff")
     ch = get_character(conn, m["id"])
     assert ch["character_type"] == "ghoul" and ch["ghoul_regnant"] == "Prince Vale"
+    assert ch["domitor_clan"] == "brujah" and ch["sheet_json"]["disc_potence"] == 1
+    assert {"discipline": "disc_potence", "name": lvl1, "level": 1} in ch["sheet_json"]["powers"]
 
 
 def test_mortal_embrace_follows_the_sire_and_loses_a_humanity(conn):
@@ -47,6 +55,7 @@ def test_mortal_embrace_follows_the_sire_and_loses_a_humanity(conn):
     ch = get_character(conn, m["id"])
     assert ch["character_type"] == "kindred" and ch["clan"] == "tremere" and ch["sire"] == "Sire2"
     assert ch["sheet_json"]["generation"] == 11 and ch["sheet_json"]["humanity"] == 6 and ch["sheet_json"]["blood_potency"] == 1
+    assert ch["predator_available_at"] and ch["predator_available_at"] > "2026"      # delay (default 60 days) before choosing a Predator Type
 
 
 def test_ghoul_embrace_keeps_humanity_drops_ghoul_traits_and_refunds(conn):
@@ -80,3 +89,10 @@ def test_pages_render(client_factory):
     assert "Be Embraced" in player.get(f"/characters/{m['id']}/transition").text
     staff = client_factory("staff")
     assert staff.get("/staff/transitions").status_code == 200
+
+
+def test_embrace_banner_and_delay_setting(client_factory):
+    from tests.conftest import csrf
+    c = client_factory("staff")
+    r = c.post("/staff/transitions/delay", data={"predator_delay_days": "30", "_csrf": csrf(c)}, follow_redirects=True)
+    assert r.status_code == 200 and "30 days" in r.text

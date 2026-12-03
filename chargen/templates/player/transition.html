@@ -13,7 +13,20 @@
       <label><input type="radio" name="kind" value="embrace" x-model="kind"> Be Embraced</label></div>
 
     <div x-show="kind==='ghoul'"><label class="block"><span class="font-garamond text-sm text-bone-400">Who is your domitor? (the Kindred whose blood sustains you — the Storyteller checks they're on the server)</span>
-      <input name="domitor" class="w-full text-sm" maxlength="80" :disabled="kind!=='ghoul'"></label></div>
+      <input name="domitor" class="w-full text-sm" maxlength="80" :disabled="kind!=='ghoul'"></label>
+      <div class="grid sm:grid-cols-3 gap-2 mt-2" x-data="{dc:'', di:''}">
+        <label class="block"><span class="font-garamond text-sm text-bone-400">Domitor's clan</span>
+          <select name="domitor_clan" class="w-full text-sm" x-model="dc" @change="di=''" :disabled="kind!=='ghoul'">
+            <option value="">— choose —</option>{% for k, n in clans %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select></label>
+        <label class="block"><span class="font-garamond text-sm text-bone-400">Discipline (one your domitor has)</span>
+          <select name="discipline" class="w-full text-sm" x-model="di" :disabled="kind!=='ghoul'">
+            <option value="">— choose —</option>
+            <template x-for="d in (CLAN_DISCS[dc]||[])" :key="d.key"><option :value="d.key" x-text="d.label"></option></template></select></label>
+        <label class="block"><span class="font-garamond text-sm text-bone-400">Level 1 power</span>
+          <select name="power" class="w-full text-sm" :disabled="kind!=='ghoul'">
+            <option value="">— choose —</option>
+            <template x-for="n in (LVL1[di]||[])" :key="n"><option :value="n" x-text="n"></option></template></select></label>
+      </div></div>
 
     <div x-show="kind==='embrace'" class="space-y-2">
       <label class="block"><span class="font-garamond text-sm text-bone-400">Who Embraced you? (a Kindred character on this server — your clan and generation come from them)</span>
@@ -48,6 +61,7 @@
       {% if r.status == 'pending' %}<form method="post" action="/characters/{{ c.id }}/transition/{{ r.id }}/cancel"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn-ghost text-xs">Cancel</button></form>{% endif %}</div>{% endfor %}</div>{% endif %}
 </div>
 <script>
+const CLAN_DISCS = {{ clan_discs | tojson }}, LVL1 = {{ lvl1 | tojson }};
 function transition(cid, tok) {
   return { kind: '', sire: '', p: null,
     async refresh() {

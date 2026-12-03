@@ -8,6 +8,10 @@
       <p class="font-garamond text-bone-500 italic">{{ clan_names.get(c.clan, c.clan or '—') }} · {{ c.character_type | title }}{% if c.character_type == 'kindred' %} · {{ c.character_tier | title }}{% endif %}{% if c.predator_type %} · {{ c.predator_type }}{% endif %}</p></div>
     {% include "partials/status_chip.html" %}
   </div>
+  {% if c.character_type == 'kindred' and c.predator_available_at and not c.predator_type %}
+  <div class="gilded-inset border-l-2 border-gold p-3 mb-4"><p class="label-gold">Newly Embraced</p>
+    <p class="font-garamond text-bone-300">You can pick your Predator Type from <strong>{{ c.predator_available_at }}</strong> (after one Downtime period); ask staff when it's time.{% if clan_bane %} Your clan Bane applies from the Embrace: {{ clan_bane }}{% endif %}</p></div>
+  {% endif %}
   {% if state == 'returned' %}<div class="gilded-inset border-l-2 border-blood-bright p-3 mb-4"><p class="label-gold">Returned by staff</p><p class="font-garamond text-bone-300">{{ c.rejection_reason }}</p></div>{% endif %}
   <div class="flex gap-2 mb-5">
     {% if state in ('draft','returned') %}<a class="btn-send text-xs" href="/characters/{{ c.id }}/resume-draft">Edit in wizard</a>{% endif %}

@@ -25,6 +25,7 @@ router = APIRouter(tags=["player"])
 # for the current request only (never persisted).
 _preview: contextvars.ContextVar[dict | None] = contextvars.ContextVar("preview", default=None)
 
+from .. import v5_traits as _v5
 from ..v5_traits import (
     V5_ATTRIBUTES   as _V5_ATTRIBUTES,
     V5_SKILLS       as _V5_SKILLS,
@@ -1492,7 +1493,8 @@ async def character_detail(request: Request, character_id: int,
     if not char:
         raise HTTPException(status_code=404)
     return templates.TemplateResponse(request, "player/character_detail.html", _ctx(
-        request, c=char, state=char_state(char), sheet=char.get("sheet_json") or {}))
+        request, c=char, state=char_state(char), sheet=char.get("sheet_json") or {},
+        clan_bane=(_v5.V5_CLAN_INFO.get(_v5.clan_slug(char.get("clan") or "")) or {}).get("bane")))
 
 
 # ── After creation: narrative edits only (stats move via approved XP spends) ──
