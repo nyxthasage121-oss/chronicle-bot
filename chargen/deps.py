@@ -9,10 +9,20 @@ class LoginRequired(Exception):
         self.next_url = next_url
 
 
-def require_auth(request: Request) -> dict:
+def require_real_auth(request: Request) -> dict:
+    """The signed-in person themselves, ignoring any 'view as player' preview. Staff guards use this."""
     user = request.session.get("user")
     if not user:
         raise LoginRequired(next_url=str(request.url.path))
+    return user
+
+
+def require_auth(request: Request) -> dict:
+    """The signed-in person, or the player staff are previewing (read-only) when 'view as' is on."""
+    user = require_real_auth(request)
+    va = request.session.get("view_as")
+    if va:
+        return {"id": va["id"], "username": va["username"], "avatar_url": None}
     return user
 
 
@@ -71,7 +81,7 @@ def permissions_of(request: Request) -> set[str]:
     return perms
 
 
-def require_staff(request: Request, user: dict = Depends(require_auth)) -> dict:
+def require_staff(request: Request, user: dict = Depends(require_real_auth)) -> dict:
     """Any staff member (helper, staff, admin). Dev-site members count as admin."""
     if staff_role(request) is None:
         raise HTTPException(status_code=403, detail="Staff access required")
@@ -87,7 +97,7 @@ def require_permission(permission: str):
     return _check
 
 
-def require_dev(request: Request, user: dict = Depends(require_auth)) -> dict:
+def require_dev(request: Request, user: dict = Depends(require_real_auth)) -> dict:
     """Dev site — the owner and anyone the owner has invited."""
     _refresh_dev(request)
     if not request.session.get("is_dev"):
@@ -95,7 +105,7 @@ def require_dev(request: Request, user: dict = Depends(require_auth)) -> dict:
     return user
 
 
-def require_owner(request: Request, user: dict = Depends(require_auth)) -> dict:
+def require_owner(request: Request, user: dict = Depends(require_real_auth)) -> dict:
     if not request.session.get("is_owner"):
         raise HTTPException(status_code=403, detail="Owner access required")
     return user
@@ -104,6 +114,8 @@ def require_owner(request: Request, user: dict = Depends(require_auth)) -> dict:
 async def csrf_protect(request: Request) -> None:
     if request.method in ("GET", "HEAD", "OPTIONS"):
         return
+    if request.session.get("view_as") and not request.url.path.startswith("/staff/view-as"):
+        raise HTTPException(status_code=403, detail="You're viewing as a player. This is read-only. Exit the preview first.")
     expected = request.session.get("_csrf")
     if not expected:
         raise HTTPException(status_code=403, detail="No CSRF token in session")

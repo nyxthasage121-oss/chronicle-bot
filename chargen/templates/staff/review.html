@@ -57,5 +57,29 @@
       <textarea name="reason" required rows="3" placeholder="What needs to change? Shown to the player" class="w-full bg-ink-900 border border-ink-700 text-bone-300 p-2 text-sm mb-2"></textarea>
       <button class="btn-ghost text-xs">Return to player</button></form>
   </div>{% endif %}
+  {% if 'view_as' in perms %}<form method="post" action="/staff/view-as" class="mt-4"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="discord_id" value="{{ c.discord_id }}"><button class="btn-ghost text-xs">View as {{ owner or 'this player' }} (read only)</button></form>{% endif %}
+  {% if 'staff_notes' in perms %}
+  <form method="post" action="/staff/characters/{{ c.id }}/notes" class="gilded-inset p-3 mt-6">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <p class="label-gold mb-1">Staff notes <span class="text-bone-600 normal-case">(never shown to the player)</span></p>
+    <textarea name="st_notes" rows="4" class="w-full bg-ink-900 border border-ink-700 text-bone-300 p-2 text-sm mb-2">{{ c.st_notes or '' }}</textarea>
+    <button class="btn-ghost text-xs">Save notes</button></form>{% endif %}
+  {% if 'character_status' in perms %}
+  <details class="gilded-inset p-3 mt-4"><summary class="label-gold cursor-pointer">Status, transfer and delete</summary>
+    <div class="grid md:grid-cols-3 gap-4 mt-3 font-garamond text-sm text-bone-300">
+      {% if c.is_approved %}<form method="post" action="/staff/characters/{{ c.id }}/status"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+        <p class="label-gold mb-1">Status (now {{ c.status }})</p>
+        <select name="status" class="w-full bg-ink-900 border border-ink-700 p-1 mb-2 text-xs">{% for st in ['active','retired','dead'] %}<option value="{{ st }}" {{ 'selected' if c.status == st }}>{{ st | title }}</option>{% endfor %}</select>
+        <input name="note" placeholder="Why (kept in the audit trail)" class="w-full bg-ink-900 border border-ink-700 p-1 mb-2 text-xs">
+        <button class="btn-ghost text-xs">Set</button></form>{% endif %}
+      <form method="post" action="/staff/characters/{{ c.id }}/transfer"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+        <p class="label-gold mb-1">Give to another player</p>
+        <input name="discord_id" required placeholder="Their Discord user ID" class="w-full bg-ink-900 border border-ink-700 p-1 mb-2 text-xs">
+        <button class="btn-ghost text-xs">Transfer</button></form>
+      <form method="post" action="/staff/characters/{{ c.id }}/delete"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+        <p class="label-gold mb-1 text-blood-400">Delete</p>
+        <input name="confirm" placeholder="Type the character's name" class="w-full bg-ink-900 border border-ink-700 p-1 mb-2 text-xs">
+        <button class="btn-ghost text-xs text-blood-400">Delete for good</button></form>
+    </div></details>{% endif %}
 </div>
 {% endblock %}

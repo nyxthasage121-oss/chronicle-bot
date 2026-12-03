@@ -41,3 +41,39 @@ def test_add_remove_staff_and_no_self_change(client_factory):
     assert "777777777777777777" not in admin.get("/staff/access").text
     r = admin.post("/staff/access/set", data={"_csrf": csrf(admin), "discord_id": "555555555555555555", "role": "helper"}, follow_redirects=True)
     assert "change your own role" in r.text
+
+
+def test_notes_status_transfer_delete(client_factory):
+    from tests.test_xp import make_char
+    st, player = client_factory("staff"), client_factory("player")
+    from chargen.db import get_db, get_character
+    with get_db() as conn:
+        ch = make_char(conn, approved=1, discord_id="111111111111111111")
+    cid = ch["id"]
+    assert st.post(f"/staff/characters/{cid}/notes", data={"_csrf": csrf(st), "st_notes": "SECRETNOTE"}).status_code in (200, 303)
+    for url in ("/characters", f"/characters/{cid}"):
+        assert "SECRETNOTE" not in player.get(url).text
+    assert "SECRETNOTE" in st.get(f"/staff/characters/{cid}").text
+    st.post(f"/staff/characters/{cid}/status", data={"_csrf": csrf(st), "status": "retired"})
+    with get_db() as conn:
+        assert get_character(conn, cid)["status"] == "retired"
+    bad = st.post(f"/staff/characters/{cid}/delete", data={"_csrf": csrf(st), "confirm": "nope"})
+    with get_db() as conn:
+        assert get_character(conn, cid)
+    st.post(f"/staff/characters/{cid}/delete", data={"_csrf": csrf(st), "confirm": ch["name"]})
+    with get_db() as conn:
+        assert get_character(conn, cid) is None
+    assert client_factory("helper").post(f"/staff/characters/{cid}/notes", data={"_csrf": csrf(client_factory("helper")), "st_notes": "x"}).status_code == 403
+
+
+def test_view_as_player_is_read_only(client_factory):
+    st = client_factory("staff")
+    client_factory("player")  # make sure the player profile exists
+    r = st.post("/staff/view-as", data={"_csrf": csrf(st), "discord_id": "111111111111111111"}, follow_redirects=True)
+    assert "Viewing as" in r.text and "TestPlayer" in r.text
+    # writes are blocked while previewing
+    assert st.post("/characters/999/withdraw", data={"_csrf": csrf(st)}).status_code == 403
+    # staff pages still resolve to the real staff member
+    assert st.get("/staff").status_code == 200
+    st.post("/staff/view-as/exit", data={"_csrf": csrf(st)})
+    assert "Viewing as" not in st.get("/characters").text

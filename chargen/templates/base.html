@@ -211,6 +211,9 @@
       <div class="flex-1 page-enter">
 
       {# Flash messages (server-side redirect flow) #}
+      {% if view_as %}<div class="gilded-inset border-l-2 border-gold-500 p-3 mb-4 flex flex-wrap items-center gap-3 font-garamond text-sm text-bone-300">
+        <span>Viewing as <b>{{ view_as.username }}</b> — read only.</span>
+        <form method="post" action="/staff/view-as/exit" class="ml-auto"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn-ghost text-xs">Exit preview</button></form></div>{% endif %}
       {% if flash_messages %}
       <div class="mb-5 space-y-2">
         {% for msg in flash_messages %}

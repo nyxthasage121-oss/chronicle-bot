@@ -97,7 +97,8 @@ def _ctx(request: Request, **extra) -> dict:
         cs = {}
     s = request.session
     from .deps import staff_role, permissions_of
-    role = staff_role(request) if s.get("user") else None
+    va = s.get("view_as")
+    role = staff_role(request) if s.get("user") and not va else None
     perms = permissions_of(request) if role else set()
     badges: dict = {}
     if s.get("user"):
@@ -106,7 +107,7 @@ def _ctx(request: Request, **extra) -> dict:
                 if role:
                     from .staff_tools import nav_counts
                     badges = nav_counts(conn)
-                uid = str((s.get("user") or {}).get("id") or "")
+                uid = str((va or s.get("user") or {}).get("id") or "")
                 if uid:
                     from . import boons as _boons
                     badges["my_boons"] = len(_boons.for_player(conn, uid)["proposed_to_me"])
@@ -117,7 +118,8 @@ def _ctx(request: Request, **extra) -> dict:
     return {
         "badges": badges,
         "request": request,
-        "current_user": s.get("user"),
+        "current_user": ({"id": va["id"], "username": va["username"], "avatar_url": None} if va else s.get("user")),
+        "view_as": va,
         "is_staff": role is not None,
         "staff_role": role,
         "perms": perms,
@@ -171,7 +173,7 @@ async def landing(request: Request):
     return templates.TemplateResponse(request, "landing.html", _ctx(request))
 
 
-from .routes import access_routes, auth, bot_api, boon_routes, companion_routes, coterie_routes, staff_tools_routes, dev, player, staff, transition_routes, xp_routes  # noqa: E402
+from .routes import access_routes, auth, character_admin, bot_api, boon_routes, companion_routes, coterie_routes, staff_tools_routes, dev, player, staff, transition_routes, xp_routes  # noqa: E402
 
 app.include_router(auth.router)
 app.include_router(bot_api.router)
@@ -190,6 +192,8 @@ app.include_router(transition_routes.staff_router)
 app.include_router(transition_routes.player_router)
 app.include_router(xp_routes.player_router)
 app.include_router(access_routes.router)
+app.include_router(character_admin.router)
+app.include_router(character_admin.view_router)
 app.include_router(dev.router)
 
 if settings.DEV_LOGIN:
