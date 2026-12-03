@@ -204,6 +204,7 @@ _S = {
     "trait": lambda c, f, u: (co.staff_set_trait_status(c, _int(f.get("trait_id")), f.get("status") or "", u), "Updated.")[1],
     "grant": lambda c, f, u: (co.staff_grant(c, _int(f.get("coterie_id")), f.get("kind") or "", f.get("name"), _int(f.get("dots"), 1), u, f.get("note") or ""), "Granted.")[1],
     "remove-member": lambda c, f, u: (co.leave(c, _int(f.get("coterie_id")), _int(f.get("character_id")), u), "Member removed.")[1],
+    "rename": lambda c, f, u: (co.update_details(c, _int(f.get("coterie_id")), f.get("name"), f.get("concept"), f.get("description")), "Coterie updated.")[1],
     "disband": lambda c, f, u: (co.disband(c, _int(f.get("coterie_id")), u), "Coterie disbanded.")[1],
     "advance": lambda c, f, u: (co.decide_advance(c, _int(f.get("advance_id")), u, f.get("decision") == "approve",
                                                   f.get("project_done") == "on", f.get("reason") or ""), "Done.")[1],

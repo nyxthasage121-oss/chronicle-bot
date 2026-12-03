@@ -70,6 +70,8 @@
         <form method="post" action="/staff/coteries/grant" class="flex flex-wrap gap-1 pt-2">{{ hid('_csrf', csrf_token) }}{{ hid('coterie_id', c.id) }}
           <select name="kind" class="text-xs"><option>chasse</option><option>lien</option><option>portillon</option><option>merit</option><option>background</option><option>flaw</option></select>
           <input name="name" placeholder="Name" class="text-xs w-40"><input type="number" name="dots" value="1" min="1" max="5" class="text-xs w-14"><input name="note" placeholder="Note" class="text-xs w-40"><button class="btn-send text-xs">Grant</button></form>
+        <form method="post" action="/staff/coteries/rename" class="flex flex-wrap gap-1 pt-2">{{ hid('_csrf', csrf_token) }}{{ hid('coterie_id', c.id) }}
+          <input name="name" value="{{ c.name }}" maxlength="80" class="text-xs w-48"><input name="concept" value="{{ c.concept or '' }}" placeholder="Concept" class="text-xs w-56"><input type="hidden" name="description" value="{{ c.description or '' }}"><button class="btn-ghost text-xs">Rename / edit</button></form>
         <form method="post" action="/staff/coteries/disband" onsubmit="return confirm('Disband {{ c.name }}?')">{{ hid('_csrf', csrf_token) }}{{ hid('coterie_id', c.id) }}<button class="btn-ghost text-xs">Disband</button></form>
       </div></details>{% else %}<p class="font-garamond text-bone-600 italic">No coteries yet.</p>{% endfor %}</div>
 </div>

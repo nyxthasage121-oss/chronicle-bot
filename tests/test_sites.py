@@ -150,3 +150,20 @@ def test_coterie_names_are_unique(client_factory, rules):
         conn.execute("UPDATE coteries SET status='disbanded' WHERE id=?", (first["id"],))
         co.create(conn, dict(get_character(conn, b["id"])), "Unique Name", "", "", True)   # a disbanded name can be reused
         conn.execute("UPDATE coteries SET status='disbanded' WHERE name='Unique Name'")
+
+
+def test_staff_rename_and_retire_notice(client_factory, rules):
+    from chargen import coterie as co, legacy
+    from chargen.db import get_db, get_character
+    st = client_factory("staff")
+    with get_db() as conn:
+        a, b = make_char(conn, approved=1, xp_total=0), make_char(conn, approved=1, xp_total=0)
+        c1 = co.create(conn, dict(get_character(conn, a["id"])), "Renamable One", "", "", True)
+        c2 = co.create(conn, dict(get_character(conn, b["id"])), "Renamable Two", "", "", True)
+    r = st.post("/staff/coteries/rename", data={"_csrf": csrf(st), "coterie_id": c1["id"], "name": "Renamable Two"}, follow_redirects=True)
+    assert "already a coterie" in r.text
+    r = st.post("/staff/coteries/rename", data={"_csrf": csrf(st), "coterie_id": c1["id"], "name": "Renamed One"}, follow_redirects=True)
+    assert "Coterie updated" in r.text
+    with get_db() as conn:
+        conn.execute("UPDATE coteries SET status='disbanded' WHERE id IN (?,?)", (c1["id"], c2["id"]))
+        legacy.end_career(conn, dict(get_character(conn, a["id"])), "retired", "someone-else", "Staff retired them")   # must not raise

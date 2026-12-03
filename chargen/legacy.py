@@ -61,9 +61,12 @@ def end_career(conn, char: dict, new_status: str, actor: str, note: str = "") ->
     assert new_status in ("retired", "dead")
     update_character(conn, char["id"], status=new_status, retired_at=_now())
     write_audit(conn, actor, f"character_{new_status}", "character", char["id"], before={"status": char.get("status")}, after={"status": new_status, "note": note[:300]})
-    if conn.execute("SELECT 1 FROM legacy_bonuses WHERE source_character_id=? AND status IN ('available','reserved','used')", (char["id"],)).fetchone():
-        return None
-    amount = compute(conn, char)
+    from . import notify
+    existing = conn.execute("SELECT 1 FROM legacy_bonuses WHERE source_character_id=? AND status IN ('available','reserved','used')", (char["id"],)).fetchone()
+    amount = 0 if existing else compute(conn, char)
+    if str(actor) != str(char.get("discord_id")):   # the player did it themselves: no need to tell them
+        extra = f" They left a {amount} XP retirement bonus for your next character." if amount > 0 else ""
+        notify.tell_owner(conn, char["id"], f"{char['name']} is now {new_status}", (note or "A staff member updated their status.")[:200] + extra, f"/characters/{char['id']}")
     if amount <= 0:
         return None
     bid = conn.execute("INSERT INTO legacy_bonuses (discord_id, source_character_id, source_name, amount) VALUES (?,?,?,?)",

@@ -7,10 +7,13 @@ Things we want but haven't built. Roughly in the order we plan to tackle them.
 - Player **XP wishlist** (private plan of future spends; saved on the server, priced live, "Send" turns an item into a spend request).
 - **Coterie v1** (rules from the Corebook p.195-196 and Players Guide ch.5): founding, invitations (the invited player accepts), pool of 1 free dot per player + Flaw dots, books' lists of Backgrounds/Merits/Domain Merits/clan Merits/Flaws, every member must agree before sign-off, staff sign-off, member requests for active coteries, Background donations (1 dot each by default). Staff toggles: 2 dots for small groups, strong-coterie bonus, Flaw cap, Domain cap, personal Advantage dots, donation cap, member limit.
 
-## Decide before building
-- **Retirement:** manual status (active / retired / dead) is in; the automatic window after the XP cap and anything it blocks needs a review first.
-- **Hunting sites:** wanted, Admin-managed. Needs a design chat (what a site is, who can use it, what it gives) before any code.
-- **Projects:** big; later.
+## Decided and built
+- **Night cycles** (Admin): schedules that open play periods on their own; nights played per character.
+- **Retirement and Legacy XP:** players can retire (staff can undo until the bonus is used); death counts too. Admin sets forced retirement after the XP cap and the bonus rule (percent, flat, flat at cap, flat after N nights, or per night with a limit plus a milestone). The player is offered the bonus when starting a new character; it is spent at approval.
+- **Hunting sites** (Admin): Force/Stealth/Seduction DCs, Predator Type to style mapping, Domain Merit tags (+1 die), single-owner or shared-Chasse mode, optional Rack, coterie site claims with area warnings. No resonance, dice, hunt logging or map.
+
+## Still undecided
+- Projects: big; later.
 - Sending an XP claim back for revision (instead of rejecting) was suggested from Enoch; not wanted unless a need appears.
 
 ## Next up

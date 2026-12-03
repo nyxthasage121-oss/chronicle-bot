@@ -62,7 +62,7 @@ def _action(fn):
 
 
 def _save(conn, actor, f):
-    sid = sites.save_site(conn, actor, _int(f.get("site_id")) or None, f)
+    sites.save_site(conn, actor, _int(f.get("site_id")) or None, f)
     return f"Saved {f.get('name')}."
 
 
