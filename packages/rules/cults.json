@@ -1,14 +1,23 @@
 {
-  "_note": "Cults and religions a character can belong to. Cult merits/flaws carry a 'cult' list in merits_flaws.json: named cults only, or 'any' for any cult member. Mapping of the generic entries is provisional - confirm against Cults of the Blood Gods.",
+  "_note": "Cults and religions a character can belong to. Cult merits/flaws carry a 'cult' list in merits_flaws.json (named cults, or 'any' for any cult member). Mapping follows the VTM Wiki 'Cults' merits table; entries under the generic 'Cults' heading are open to any cult.",
   "cults": [
+    "Ashfinders",
     "The Bahari",
-    "Cult of Shalim",
-    "Cult of Mithras",
+    "Church of Caine",
     "Church of Set",
-    "Children of Angel Michael",
-    "Cult of Lilith",
-    "The Gorgons (Lamiae)",
-    "Gehenna Cults",
+    "Cult of Shalim",
+    "Mithraic Mysteries",
+    "Nephilim (Children of the Angel)",
+    "Amaranthans",
+    "Cleopatrans",
+    "Cult of Isis",
+    "Eyes of Malakai",
+    "Gorgo's Nest",
+    "Los Hijos de Si",
+    "Sons and Daughters of Helena",
+    "The Meneleans",
+    "The One True Way",
+    "Servitors of Irad",
     "Other cult or religion"
   ]
 }

@@ -607,3 +607,15 @@ def test_loresheet_flaw_choice_survives_a_save_and_reload(client_factory):
                     loresheets=j.dumps([{"id": "minneapolis", "name": "Minneapolis", "levels": [1]}])).json()["ok"]
     saved = char_by_name("Gkey Test")["sheet_json"]["flaws"][0]
     assert saved["gkey"] == "ls:minneapolis:1"
+
+
+def test_cult_merits_follow_the_wiki_table():
+    from chargen.v5_traits import MERIT_CATALOG, FLAW_CATALOG, CULTS, validate_cult_traits
+    by = {e["name"]: e for e in MERIT_CATALOG + FLAW_CATALOG}
+    assert by["Vigilant"]["cult"] == ["Church of Set"] and by["Bull-Slayer"]["cult"] == ["Mithraic Mysteries"]
+    assert by["Streamer"]["cult"] == ["Ashfinders"] and by["Apocryphal Texts"]["cult"] == ["any"]
+    for e in by.values():
+        for c in e.get("cult") or []:
+            assert c == "any" or c in CULTS, (e["name"], c)
+    assert validate_cult_traits({"merits": [{"name": "Vigilant", "dots": 2}], "cult": "Church of Set"}) == []
+    assert validate_cult_traits({"merits": [{"name": "Vigilant", "dots": 2}], "cult": "Ashfinders"})

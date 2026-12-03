@@ -67,7 +67,7 @@
       "category": "Cult",
       "advanced": true,
       "cult": [
-        "Children of Angel Michael"
+        "Nephilim (Children of the Angel)"
       ]
     },
     {
@@ -91,7 +91,7 @@
       "category": "Cult",
       "advanced": true,
       "cult": [
-        "any"
+        "Mithraic Mysteries"
       ]
     },
     {
@@ -159,7 +159,7 @@
       "category": "Cult",
       "advanced": true,
       "cult": [
-        "Cult of Mithras"
+        "Mithraic Mysteries"
       ]
     },
     {
@@ -291,7 +291,7 @@
       "category": "Cult",
       "advanced": true,
       "cult": [
-        "Cult of Lilith"
+        "The Bahari"
       ]
     },
     {
@@ -420,7 +420,7 @@
       "category": "Cult",
       "advanced": true,
       "cult": [
-        "any"
+        "Church of Caine"
       ]
     },
     {
@@ -432,7 +432,7 @@
       "category": "Cult",
       "advanced": true,
       "cult": [
-        "any"
+        "Church of Set"
       ]
     },
     {
@@ -486,7 +486,7 @@
       "category": "Cult",
       "advanced": true,
       "cult": [
-        "any"
+        "Church of Set"
       ]
     },
     {
@@ -591,7 +591,7 @@
       "category": "Cult",
       "advanced": true,
       "cult": [
-        "any"
+        "Cult of Shalim"
       ]
     },
     {
@@ -797,7 +797,10 @@
       "summary": "Ashe visions make some Blood Alchemy rolls critically stronger",
       "category": "Thin-blood specific",
       "advanced": true,
-      "restriction": "thinblood"
+      "restriction": "thinblood",
+      "cult": [
+        "Ashfinders"
+      ]
     },
     {
       "name": "Minor Boon",
@@ -1104,7 +1107,10 @@
       ],
       "summary": "once per story, mobilize online followers for a simple nonviolent action",
       "category": "Fame",
-      "advanced": true
+      "advanced": true,
+      "cult": [
+        "Ashfinders"
+      ]
     },
     {
       "name": "Stunning",
@@ -1280,7 +1286,7 @@
       "category": "Cult",
       "advanced": true,
       "cult": [
-        "any"
+        "Church of Set"
       ]
     },
     {
@@ -1430,7 +1436,10 @@
       "summary": "failed Ashe-related alchemy leaves you distracted for the session",
       "category": "Thin-blood specific",
       "advanced": true,
-      "restriction": "thinblood"
+      "restriction": "thinblood",
+      "cult": [
+        "Ashfinders"
+      ]
     },
     {
       "name": "Baby Teeth",
@@ -1712,7 +1721,7 @@
       "category": "Cult",
       "advanced": true,
       "cult": [
-        "any"
+        "Cult of Shalim"
       ]
     },
     {
@@ -1748,7 +1757,7 @@
       "category": "Cult",
       "advanced": true,
       "cult": [
-        "any"
+        "Mithraic Mysteries"
       ]
     },
     {
@@ -1772,7 +1781,7 @@
       "category": "Cult",
       "advanced": true,
       "cult": [
-        "any"
+        "Church of Set"
       ]
     },
     {
@@ -2236,7 +2245,7 @@
       "category": "Cult",
       "advanced": true,
       "cult": [
-        "any"
+        "Church of Caine"
       ]
     },
     {
@@ -2546,7 +2555,7 @@
       "category": "Cult",
       "advanced": true,
       "cult": [
-        "any"
+        "Nephilim (Children of the Angel)"
       ]
     }
   ]
