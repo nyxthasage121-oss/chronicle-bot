@@ -1,0 +1,2 @@
+{% set _s = state %}
+<span class="chip text-[0.55rem] {% if _s == 'approved' %}text-gold-400 border-gold-700{% elif _s == 'returned' %}text-blood-400 border-blood-900{% elif _s in ('submitted','in_review') %}text-mauve-400 border-mauve-700{% else %}text-bone-600 border-ink-700{% endif %}">{{ state_labels[_s] }}</span>

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}My Characters — Chargen{% endblock %}
+{% block content %}
+<div class="max-w-5xl">
+  <div class="flex items-end justify-between mb-5">
+    <div><p class="label-gold mb-1">Dossier</p><h1 class="font-cinzel text-3xl text-bone-200 tracking-wide">My Characters</h1></div>
+    {% if at_cap %}<span class="chip text-bone-600 border-ink-700">Character limit reached ({{ slots_used }}/{{ slot_cap }})</span>
+    {% else %}<a href="/characters/new" class="btn-send font-cinzel tracking-widest text-xs">+ New Character</a>{% endif %}
+  </div>
+
+  <div class="gilded-inset p-4 mb-6 flex flex-wrap gap-x-8 gap-y-2 text-sm font-garamond text-bone-400">
+    <span><span class="label-gold">Creation</span> {{ 'Guided wizard' if chronicle.get('creation_mode','guided') == 'guided' else 'Open entry' }}</span>
+    <span><span class="label-gold">Ruleset</span> {{ (chronicle.get('active_ruleset') or 'standard') | title }}</span>
+    <span><span class="label-gold">In Memoriam</span> {{ 'Available for Ancilla' if chronicle.get('in_memoriam_enabled') else 'Off' }}</span>
+    <span><span class="label-gold">Slots</span> {{ slots_used }}{% if slot_cap %} / {{ slot_cap }}{% endif %}</span>
+  </div>
+
+  {% if not characters %}
+  <div class="gilded p-10 text-center"><p class="font-garamond text-bone-500 mb-4">No characters yet. The wizard saves as you go, so you can leave and come back.</p>
+    <a href="/characters/new" class="btn-send font-cinzel tracking-widest text-xs">Begin a character</a></div>
+  {% endif %}
+
+  {% for key in ['returned','draft','filling_sheet','submitted','in_review','approved'] %}
+    {% if groups[key] %}
+    <p class="label-gold mt-6 mb-2">{{ state_labels[key] }} <span class="text-bone-600 ml-1">{{ groups[key]|length }}</span></p>
+    <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      {% for ch in groups[key] %}
+      {% set dest = ('/characters/' ~ ch.id ~ '/resume-draft') if key == 'draft' else ('/characters/' ~ ch.id) %}
+      <a href="{{ dest }}" class="gilded-inset p-4 block border border-ink-700 hover:border-gold-800 transition-colors">
+        <div class="flex justify-between gap-2 mb-1"><p class="font-cinzel text-sm text-bone-300 truncate">{{ ch.name or 'Unnamed' }}</p>
+          {% with state=key %}{% include "partials/status_chip.html" %}{% endwith %}</div>
+        <p class="font-garamond text-xs text-bone-600 italic">{{ clan_names.get(ch.clan, ch.clan or '—') }} · {{ ch.character_type | title }}{% if ch.character_type == 'kindred' %} · {{ ch.character_tier | title }}{% endif %}{% if ch.ancilla_mode == 'in_memoriam' %} · In Memoriam{% endif %}</p>
+        {% if key == 'returned' and ch.rejection_reason %}<p class="text-xs text-blood-400 mt-2">“{{ ch.rejection_reason }}”</p>{% endif %}
+      </a>
+      {% endfor %}
+    </div>
+    {% endif %}
+  {% endfor %}
+</div>
+{% endblock %}

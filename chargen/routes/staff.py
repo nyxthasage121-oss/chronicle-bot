@@ -1,0 +1,99 @@
+"""staff.py — staff site: dashboard, review queue, character review, creation toggles."""
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import HTMLResponse, RedirectResponse
+
+from ..db import (
+    approve_character, chargen_stats, get_character, get_db, get_settings,
+    list_characters, reject_character, start_review, tier_budget, upsert_settings,
+)
+from ..deps import csrf_protect, require_staff
+from ..main import _ctx, templates
+from .player import STATE_LABELS, char_state
+
+router = APIRouter(prefix="/staff", tags=["staff"])
+
+TIERS = ("mortal", "ghoul", "revenant", "fledgling", "thinblood", "neonate", "ancilla")
+
+
+def _flash(request: Request, message: str, kind: str = "success") -> None:
+    request.session["flash"] = [{"kind": kind, "message": message}]
+
+
+@router.get("", response_class=HTMLResponse)
+async def dashboard(request: Request, user: dict = Depends(require_staff)):
+    with get_db() as conn:
+        stats = chargen_stats(conn)
+        cs = dict(get_settings(conn) or {})
+        pending = list_characters(conn, queue="pending")[:8]
+        budgets = {t: tier_budget(cs, t) for t in TIERS}
+    return templates.TemplateResponse(request, "staff/dashboard.html", _ctx(
+        request, stats=stats, pending=pending, budgets=budgets, tiers=TIERS))
+
+
+@router.post("/settings")
+async def save_settings(request: Request, user: dict = Depends(require_staff),
+                        _: None = Depends(csrf_protect)):
+    """Staff-level creation toggles: In Memoriam, creation mode, character cap.
+    (Ruleset, sheet requirement, revenants and budgets live on the dev site.)"""
+    form = await request.form()
+    try:
+        cap = max(0, min(20, int(form.get("max_chars_per_player") or 0)))
+    except ValueError:
+        cap = 2
+    with get_db() as conn:
+        upsert_settings(conn, actor_id=str(user["id"]),
+                        in_memoriam_enabled=1 if form.get("in_memoriam_enabled") == "on" else 0,
+                        creation_mode=form.get("creation_mode") or "guided",
+                        max_chars_per_player=cap)
+    _flash(request, "Creation settings saved.")
+    return RedirectResponse(url="/staff", status_code=303)
+
+
+@router.get("/characters", response_class=HTMLResponse)
+async def character_queue(request: Request, queue: str = "pending",
+                          user: dict = Depends(require_staff)):
+    if queue not in ("pending", "drafts", "approved", "all"):
+        queue = "pending"
+    with get_db() as conn:
+        chars = list_characters(conn, queue=None if queue == "all" else queue)
+    return templates.TemplateResponse(request, "staff/characters.html", _ctx(
+        request, chars=chars, queue=queue))
+
+
+@router.get("/characters/{character_id}", response_class=HTMLResponse)
+async def review(request: Request, character_id: int, user: dict = Depends(require_staff)):
+    with get_db() as conn:
+        c = get_character(conn, character_id)
+        if not c:
+            raise HTTPException(status_code=404)
+        owner = conn.execute("SELECT username FROM player_profiles WHERE discord_id=?",
+                             (c["discord_id"],)).fetchone()
+        if not c.get("is_approved") and not c.get("is_draft"):
+            start_review(conn, character_id, str(user["id"]))
+            c = get_character(conn, character_id)
+    return templates.TemplateResponse(request, "staff/review.html", _ctx(
+        request, c=c, owner=(owner or {}).get("username"), state=char_state(c),
+        sheet=c.get("sheet_json") or {}))
+
+
+@router.post("/characters/{character_id}/approve")
+async def approve(request: Request, character_id: int, user: dict = Depends(require_staff),
+                  _: None = Depends(csrf_protect)):
+    with get_db() as conn:
+        c = approve_character(conn, character_id, str(user["id"]))
+    _flash(request, f"{c['name']} approved.")
+    return RedirectResponse(url="/staff/characters?queue=pending", status_code=303)
+
+
+@router.post("/characters/{character_id}/reject")
+async def reject(request: Request, character_id: int, user: dict = Depends(require_staff),
+                 _: None = Depends(csrf_protect)):
+    form = await request.form()
+    reason = (form.get("reason") or "").strip()
+    if not reason:
+        _flash(request, "Give the player a reason when returning a character.", "error")
+        return RedirectResponse(url=f"/staff/characters/{character_id}", status_code=303)
+    with get_db() as conn:
+        c = reject_character(conn, character_id, str(user["id"]), reason)
+    _flash(request, f"{c['name']} returned to the player.", "info")
+    return RedirectResponse(url="/staff/characters?queue=pending", status_code=303)

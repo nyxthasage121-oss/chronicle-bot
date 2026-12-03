@@ -1,0 +1,13 @@
+{# In Memoriam / creation mode / cap — shared by staff + dev. Needs `cs`. #}
+<label class="flex items-start gap-3 mb-3 cursor-pointer">
+  <input type="checkbox" name="in_memoriam_enabled" {{ 'checked' if cs.get('in_memoriam_enabled') }} class="accent-[#8B1A1A] mt-1">
+  <span><span class="font-cinzel text-sm text-bone-200">In Memoriam (Era Builder)</span><br>
+  <span class="font-garamond text-xs text-bone-500">When on, Ancilla players may choose Standard or In Memoriam in the wizard (adds the Memoriam step). When off, the step is hidden.</span></span>
+</label>
+<label class="block mb-3"><span class="label-gold">Creation mode</span>
+  <select name="creation_mode" class="w-full mt-1 bg-ink-900 border border-ink-700 text-bone-300 p-2 text-sm">
+    <option value="guided" {{ 'selected' if cs.get('creation_mode','guided') == 'guided' }}>Guided — wizard enforces the rules</option>
+    <option value="open" {{ 'selected' if cs.get('creation_mode') == 'open' }}>Open — players just enter their sheet</option>
+  </select></label>
+<label class="block mb-3"><span class="label-gold">Characters per player (0 = unlimited)</span>
+  <input type="number" min="0" max="20" name="max_chars_per_player" value="{{ cs.get('max_chars_per_player', 2) }}" class="w-24 mt-1 bg-ink-900 border border-ink-700 text-bone-300 p-2 text-sm"></label>

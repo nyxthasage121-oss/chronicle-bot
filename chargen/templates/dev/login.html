@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-sm mx-auto mt-16 gilded p-8 text-center">
+  <p class="label-gold mb-1">Local only · CHARGEN_DEV_LOGIN=1</p>
+  <h1 class="font-cinzel text-2xl text-bone-200 mb-5">Dev Login</h1>
+  <div class="space-y-2">
+    <a class="btn-ghost w-full flex justify-center text-xs py-2" href="/_dev/as/player">Player 1</a>
+    <a class="btn-ghost w-full flex justify-center text-xs py-2" href="/_dev/as/player2">Player 2</a>
+    <a class="btn-ghost w-full flex justify-center text-xs py-2" href="/_dev/as/staff">Staff</a>
+    <a class="btn-send w-full flex justify-center text-xs py-2" href="/_dev/as/dev">Dev / Owner</a>
+  </div>
+</div>
+{% endblock %}

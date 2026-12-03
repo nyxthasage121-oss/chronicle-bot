@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Review {{ c.name }} — Staff{% endblock %}
+{% block content %}
+<div class="max-w-6xl">
+  <a href="/staff/characters?queue=pending" class="text-xs text-bone-600 hover:text-bone-300 font-cinzel tracking-widest">← Queue</a>
+  <div class="flex items-end justify-between mt-2 mb-4">
+    <div><h1 class="font-cinzel text-3xl text-bone-200">{{ c.name }}</h1>
+      <p class="font-garamond text-bone-500 italic">{{ owner }} · {{ clan_names.get(c.clan, c.clan or '—') }} · {{ c.character_type | title }}{% if c.character_type == 'kindred' %} · {{ c.character_tier | title }}{% endif %}{% if c.predator_type %} · {{ c.predator_type }}{% endif %}{% if c.ancilla_mode == 'in_memoriam' %} · <strong>In Memoriam</strong>{% endif %}</p></div>
+    {% include "partials/status_chip.html" %}
+  </div>
+  {% if c.concept or c.backstory or c.submission_notes %}<div class="gilded-inset p-3 mb-4 font-garamond text-sm text-bone-400 space-y-1">
+    {% if c.concept %}<p><span class="label-gold">Concept</span> {{ c.concept }}</p>{% endif %}
+    {% if c.submission_notes %}<p><span class="label-gold">Notes to staff</span> {{ c.submission_notes }}</p>{% endif %}
+    {% if c.backstory %}<p><span class="label-gold">Backstory</span> {{ c.backstory }}</p>{% endif %}</div>{% endif %}
+  {% include "partials/sheet_summary.html" %}
+  {% if not c.is_approved and not c.is_draft %}
+  <div class="grid md:grid-cols-2 gap-4 mt-6">
+    <form method="post" action="/staff/characters/{{ c.id }}/approve" class="gilded p-4">
+      <input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn-send text-xs">Approve</button></form>
+    <form method="post" action="/staff/characters/{{ c.id }}/reject" class="gilded p-4">
+      <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+      <textarea name="reason" required rows="2" placeholder="Reason shown to the player" class="w-full bg-ink-900 border border-ink-700 text-bone-300 p-2 text-sm mb-2"></textarea>
+      <button class="btn-ghost text-xs">Return to player</button></form>
+  </div>{% endif %}
+</div>
+{% endblock %}

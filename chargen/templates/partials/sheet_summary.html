@@ -1,0 +1,40 @@
+{# Read-only sheet summary. Needs `c` (character) and `sheet`. #}
+<div class="grid md:grid-cols-3 gap-4">
+  {% for cat, traits in v5_attributes %}
+  <div class="gilded-inset p-3"><p class="label-gold mb-1">{{ cat }}</p>
+    {% for k, lbl in traits %}<div class="flex justify-between text-sm font-garamond text-bone-300"><span>{{ lbl }}</span><span>{{ sheet.get(k, 0) }}</span></div>{% endfor %}
+  </div>
+  {% endfor %}
+</div>
+<div class="grid md:grid-cols-3 gap-4 mt-4">
+  {% for cat, traits in v5_skills %}
+  <div class="gilded-inset p-3"><p class="label-gold mb-1">{{ cat }}</p>
+    {% for k, lbl in traits %}{% if sheet.get(k) %}<div class="flex justify-between text-sm font-garamond text-bone-300"><span>{{ lbl }}</span><span>{{ sheet.get(k) }}</span></div>{% endif %}{% endfor %}
+  </div>
+  {% endfor %}
+</div>
+<div class="grid md:grid-cols-3 gap-4 mt-4">
+  <div class="gilded-inset p-3"><p class="label-gold mb-1">Disciplines</p>
+    {% set ns = namespace(n=0) %}
+    {% for k, lbl in v5_disciplines %}{% if sheet.get(k) %}{% set ns.n = ns.n + 1 %}<div class="flex justify-between text-sm font-garamond text-bone-300"><span>{{ lbl }}</span><span>{{ sheet.get(k) }}</span></div>{% endif %}{% endfor %}
+    {% if not ns.n %}<p class="text-bone-700 text-sm italic">None yet</p>{% endif %}
+  </div>
+  <div class="gilded-inset p-3"><p class="label-gold mb-1">Vitals</p>
+    {% for k, lbl in [('humanity','Humanity'),('blood_potency','Blood Potency'),('hunger','Hunger')] %}{% if sheet.get(k) is not none %}<div class="flex justify-between text-sm font-garamond text-bone-300"><span>{{ lbl }}</span><span>{{ sheet.get(k) }}</span></div>{% endif %}{% endfor %}
+    {% if sheet.get('starting_xp_pool') %}<div class="flex justify-between text-sm font-garamond text-bone-300"><span>Starting XP</span><span>{{ sheet.get('xp_spent', 0) }} / {{ sheet.get('starting_xp_pool') }}</span></div>{% endif %}
+  </div>
+  <div class="gilded-inset p-3"><p class="label-gold mb-1">Merits &amp; Flaws</p>
+    {% for key in ('merits','advantages','backgrounds','flaws') %}{% for m in sheet.get(key, []) %}<div class="flex justify-between text-sm font-garamond text-bone-300"><span>{{ m.name }}{% if key == 'flaws' %} <em class="text-blood-400">(flaw)</em>{% endif %}</span><span>{{ m.dots }}</span></div>{% endfor %}{% endfor %}
+  </div>
+</div>
+{% if sheet.get('touchstones') %}
+<div class="gilded-inset p-3 mt-4"><p class="label-gold mb-1">Touchstones</p>
+  {% for t in sheet.get('touchstones') %}<p class="text-sm font-garamond text-bone-300">{{ t.name if t is mapping else t }}{% if t is mapping and t.conviction %} — <em>{{ t.conviction }}</em>{% endif %}</p>{% endfor %}
+</div>
+{% endif %}
+{% if c.ancilla_mode == 'in_memoriam' %}
+<div class="gilded-inset p-3 mt-4"><p class="label-gold mb-1">In Memoriam (Era Builder)</p>
+  <p class="text-sm font-garamond text-bone-300">Generation: {{ c.im_generation or '—' }} · Discipline spread: {{ c.im_discipline_spread or '—' }}</p>
+  <pre class="text-xs text-bone-600 whitespace-pre-wrap mt-1">{{ c.in_memoriam | tojson(indent=1) }}</pre>
+</div>
+{% endif %}

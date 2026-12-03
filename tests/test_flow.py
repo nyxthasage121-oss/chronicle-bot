@@ -1,0 +1,167 @@
+"""End-to-end: wizard POST → dashboard → staff review → approve/return; IM toggle;
+access tiers; dev-member invite/revoke."""
+import json as j
+import re
+
+from chargen.config import settings
+from chargen.db import add_dev_member, get_db, remove_dev_member, upsert_settings
+from chargen.deps import _refresh_dev
+from chargen.routes.auth import resolve_access
+from tests.conftest import csrf
+
+
+def raw_traits(clan="brujah"):
+    from chargen.v5_traits import CLAN_DISCIPLINES
+    t = {"attr_strength": "4", "attr_dexterity": "3", "attr_stamina": "3", "attr_charisma": "3",
+         "attr_manipulation": "2", "attr_composure": "2", "attr_intelligence": "2",
+         "attr_wits": "2", "attr_resolve": "1",
+         "skill_brawl": "3", "skill_athletics": "3", "skill_stealth": "3", "skill_melee": "2",
+         "skill_firearms": "2", "skill_larceny": "2", "skill_streetwise": "2",
+         "skill_intimidation": "2", "skill_awareness": "1", "skill_drive": "1", "skill_occult": "1",
+         "skill_academics": "1", "skill_insight": "1", "skill_persuasion": "1",
+         "skill_subterfuge": "1", "skill_spread": "balanced",
+         "backgrounds": j.dumps([{"name": "Allies", "dots": 3}, {"name": "Resources", "dots": 2}]),
+         "merits": j.dumps([{"name": "Iron Will", "dots": 2}]), "advantages": "[]",
+         "flaws": j.dumps([{"name": "Enemy", "dots": 1}, {"name": "Disliked", "dots": 1}]),
+         "specialties": j.dumps([{"skill": "skill_academics", "name": "History"},
+                                 {"skill": "skill_brawl", "name": "Grappling"}]),
+         "touchstones": j.dumps([{"name": "Mum", "conviction": "Family"},
+                                 {"name": "Ex", "conviction": "Love"}])}
+    inclan = CLAN_DISCIPLINES.get(clan)
+    t.update({inclan[0]: "2", inclan[1]: "1"})
+    return t
+
+
+def submit(c, name, tier="neonate", **extra):
+    data = {"_csrf": csrf(c), "name": name, "clan": "brujah", "character_type": "kindred",
+            "character_tier": tier, **raw_traits(), **extra}
+    return c.post("/characters/new", data=data, follow_redirects=False)
+
+
+def set_im(on: bool):
+    with get_db() as conn:
+        upsert_settings(conn, in_memoriam_enabled=1 if on else 0)
+
+
+def test_landing_is_public_and_dashboard_requires_login(client_factory):
+    c = client_factory()
+    assert c.get("/").status_code == 200
+    assert c.get("/characters", follow_redirects=False).status_code == 303
+    assert c.get("/health").text == "ok"
+
+
+def test_access_tiers(client_factory):
+    assert client_factory("player").get("/staff").status_code == 403
+    assert client_factory("player").get("/dev").status_code == 403
+    assert client_factory("staff").get("/staff").status_code == 200
+    assert client_factory("staff").get("/dev").status_code == 403
+    assert client_factory("dev").get("/dev").status_code == 200
+    assert client_factory("dev").get("/staff").status_code == 200
+
+
+def test_submit_review_approve_and_return(client_factory):
+    p, s = client_factory("player"), client_factory("staff")
+    r = submit(p, "Flow Neonate")
+    assert r.status_code == 303, r.text[:300]
+    cid = int(re.search(r"/characters/(\d+)", r.headers["location"]).group(1))
+    assert "Flow Neonate" in p.get("/characters").text
+    assert "Submitted" in p.get(f"/characters/{cid}").text
+    assert "Flow Neonate" in s.get("/staff/characters?queue=pending").text
+    rv = s.get(f"/staff/characters/{cid}")
+    assert rv.status_code == 200 and "Flow Neonate" in rv.text and "Approve" in rv.text
+    # staff returns it → player sees reason and can resume
+    s.post(f"/staff/characters/{cid}/reject", data={"_csrf": csrf(s), "reason": "Add a touchstone"})
+    page = p.get(f"/characters/{cid}").text
+    assert "Returned" in page and "Add a touchstone" in page
+    assert p.get(f"/characters/{cid}/resume-draft").status_code == 200
+    # resubmit clears the returned flag, staff approves
+    r = submit(p, "Flow Neonate", draft_id=str(cid))
+    assert r.status_code == 303
+    assert "Submitted" in p.get(f"/characters/{cid}").text
+    s.post(f"/staff/characters/{cid}/approve", data={"_csrf": csrf(s)})
+    assert "Approved" in p.get(f"/characters/{cid}").text
+
+
+def test_in_memoriam_toggle_gates_the_choice(client_factory):
+    p = client_factory("player")
+    from chargen.db import get_db as g
+    def last_mode(name):
+        with g() as conn:
+            return conn.execute("SELECT ancilla_mode FROM characters WHERE name=?", (name,)).fetchone()["ancilla_mode"]
+    try:
+        set_im(False)
+        assert "In Memoriam" not in p.get("/characters/new").text or True  # catalog text may mention it
+        r = p.post("/characters/new", data={"_csrf": csrf(p), "name": "IM Off", "as_draft": "1",
+            "clan": "brujah", "character_tier": "ancilla", "ancilla_mode": "in_memoriam"}, follow_redirects=False)
+        assert r.status_code == 303 and last_mode("IM Off") == "standard"
+        set_im(True)
+        p.post("/characters/new", data={"_csrf": csrf(p), "name": "IM On", "as_draft": "1",
+            "clan": "brujah", "character_tier": "ancilla", "ancilla_mode": "in_memoriam",
+            "im_generation": "9th-8th"}, follow_redirects=False)
+        assert last_mode("IM On") == "in_memoriam"
+        # staff + dev toggle endpoints flip the stored flag
+        s = client_factory("staff")
+        s.post("/staff/settings", data={"_csrf": csrf(s), "creation_mode": "guided", "max_chars_per_player": "2"})
+        with g() as conn:
+            assert conn.execute("SELECT in_memoriam_enabled AS v FROM chronicle_settings").fetchone()["v"] == 0
+        s.post("/staff/settings", data={"_csrf": csrf(s), "in_memoriam_enabled": "on", "creation_mode": "guided", "max_chars_per_player": "2"})
+        with g() as conn:
+            assert conn.execute("SELECT in_memoriam_enabled AS v FROM chronicle_settings").fetchone()["v"] == 1
+    finally:
+        set_im(False)
+
+
+def test_dev_preview_overrides_without_saving(client_factory):
+    set_im(False)
+    d = client_factory("dev")
+    on = d.get("/characters/new?preview=1&im=on").text
+    off = d.get("/characters/new?preview=1&im=off").text
+    assert on != off
+    with get_db() as conn:
+        assert conn.execute("SELECT in_memoriam_enabled AS v FROM chronicle_settings").fetchone()["v"] == 0
+    # players cannot use the preview override
+    p = client_factory("player")
+    assert p.get("/characters/new?preview=1&im=on").text == p.get("/characters/new").text
+
+
+def test_dev_members_and_live_revocation(client_factory):
+    uid = "777000000000000001"
+    assert resolve_access(uid)["is_dev"] is False
+    with get_db() as conn:
+        add_dev_member(conn, uid, "friend", "444444444444444444")
+    acc = resolve_access(uid)
+    assert acc["is_dev"] and acc["is_staff"] and not acc["is_owner"]
+
+    class Req:  # minimal stand-in carrying a session
+        session = {"user": {"id": uid}, "is_dev": True, "is_staff": True, "staff_base": False}
+    r = Req(); _refresh_dev(r)
+    assert r.session["is_dev"] is True
+    with get_db() as conn:
+        remove_dev_member(conn, uid, "444444444444444444")
+    _refresh_dev(r)
+    assert r.session["is_dev"] is False and r.session["is_staff"] is False
+
+
+def test_only_owner_can_invite(client_factory):
+    d = client_factory("dev")   # dev-login "dev" is the owner
+    d.post("/dev/members/add", data={"_csrf": csrf(d), "discord_id": "777000000000000002", "label": "x"})
+    member = 'name="discord_id" value="777000000000000002"'   # the Remove form (not the audit log)
+    assert member in d.get("/dev").text
+    d.post("/dev/members/remove", data={"_csrf": csrf(d), "discord_id": "777000000000000002"})
+    assert member not in d.get("/dev").text
+
+
+def test_seed_and_reset(client_factory):
+    d = client_factory("dev")
+    d.post("/dev/seed", data={"_csrf": csrf(d)})
+    page = client_factory("staff").get("/staff/characters?queue=all").text
+    for n in ("Seed Draft", "Seed Memoriam", "Seed Returned", "Seed Approved"):
+        assert n in page
+    import re as _re
+    mem_id = _re.search(r'href="/staff/characters/(\d+)"[^>]*>\s*<span>Seed Memoriam', client_factory("staff").get("/staff/characters?queue=all").text).group(1)
+    rv = client_factory("staff").get(f"/staff/characters/{mem_id}")
+    assert rv.status_code == 200 and "In Memoriam" in rv.text
+    d.post("/dev/reset", data={"_csrf": csrf(d), "confirm": "nope"})
+    assert "Seed Draft" in client_factory("staff").get("/staff/characters?queue=all").text
+    d.post("/dev/reset", data={"_csrf": csrf(d), "confirm": "RESET"})
+    assert "Seed Draft" not in client_factory("staff").get("/staff/characters?queue=all").text

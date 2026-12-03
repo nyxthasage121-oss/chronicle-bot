@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ c.name }} — Chargen{% endblock %}
+{% block content %}
+<div class="max-w-5xl">
+  <a href="/characters" class="text-xs text-bone-600 hover:text-bone-300 font-cinzel tracking-widest">← My Characters</a>
+  <div class="flex items-end justify-between mt-2 mb-4">
+    <div><h1 class="font-cinzel text-3xl text-bone-200">{{ c.name }}</h1>
+      <p class="font-garamond text-bone-500 italic">{{ clan_names.get(c.clan, c.clan or '—') }} · {{ c.character_type | title }}{% if c.character_type == 'kindred' %} · {{ c.character_tier | title }}{% endif %}{% if c.predator_type %} · {{ c.predator_type }}{% endif %}</p></div>
+    {% include "partials/status_chip.html" %}
+  </div>
+  {% if state == 'returned' %}<div class="gilded-inset border-l-2 border-blood-bright p-3 mb-4"><p class="label-gold">Returned by staff</p><p class="font-garamond text-bone-300">{{ c.rejection_reason }}</p></div>{% endif %}
+  <div class="flex gap-2 mb-5">
+    {% if state in ('draft','returned') %}<a class="btn-send text-xs" href="/characters/{{ c.id }}/resume-draft">Edit in wizard</a>{% endif %}
+    {% if state == 'filling_sheet' %}
+    <form method="post" action="/characters/{{ c.id }}/submit-for-review">
+      <input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn-send text-xs">Submit for review</button></form>{% endif %}
+    {% if not c.is_approved %}
+    <form method="post" action="/characters/{{ c.id }}/withdraw" onsubmit="return confirm('Withdraw and delete this character?')">
+      <input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn-ghost text-xs">Withdraw</button></form>{% endif %}
+  </div>
+  {% include "partials/sheet_summary.html" %}
+</div>
+{% endblock %}

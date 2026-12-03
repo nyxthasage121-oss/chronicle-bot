@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Staff — Chargen{% endblock %}
+{% block content %}
+<div class="max-w-6xl">
+  <p class="label-gold mb-1">Staff</p><h1 class="font-cinzel text-3xl text-bone-200 mb-5">Dashboard</h1>
+  <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6">
+    {% for label, n, href in [('Awaiting review', stats.pending, '/staff/characters?queue=pending'), ('Returned', stats.returned, '/staff/characters?queue=all'), ('Drafts', stats.drafts, '/staff/characters?queue=drafts'), ('Approved', stats.approved, '/staff/characters?queue=approved'), ('In Memoriam', stats.im_characters, '/staff/characters?queue=all')] %}
+    <a href="{{ href }}" class="gilded p-4 block hover:border-gold-800 {{ 'pending-pulse' if label == 'Awaiting review' and n > 0 }}">
+      <p class="label-gold">{{ label }}</p><p class="font-cinzel text-3xl text-bone-200">{{ n }}</p></a>
+    {% endfor %}
+  </div>
+  <div class="grid md:grid-cols-2 gap-6">
+    <div class="gilded p-5">
+      <p class="label-gold mb-3">Review queue</p>
+      {% for c in pending %}
+      <a href="/staff/characters/{{ c.id }}" class="flex justify-between py-2 border-b border-ink-800 hover:text-gold-400 text-bone-300 font-garamond">
+        <span>{{ c.name }} <span class="text-bone-600 text-xs">· {{ c.player_username }}</span></span>
+        <span class="text-xs text-bone-600">{{ c.character_tier | title }}{% if c.ancilla_mode == 'in_memoriam' %} · IM{% endif %}</span></a>
+      {% else %}<p class="text-bone-600 italic font-garamond">Nothing waiting.</p>{% endfor %}
+    </div>
+    <form method="post" action="/staff/settings" class="gilded p-5">
+      <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+      <p class="label-gold mb-3">Creation settings</p>
+      {% set cs = chronicle %}{% include "partials/settings_fields.html" %}
+      <button class="btn-send text-xs mt-2">Save</button>
+      <p class="text-xs text-bone-700 mt-3">Ruleset, sheet requirement, revenants and tier budgets are on the dev site.</p>
+    </form>
+  </div>
+  <div class="gilded p-5 mt-6"><p class="label-gold mb-2">Active budgets ({{ (chronicle.get('active_ruleset') or 'standard') | title }})</p>
+    <table class="w-full text-sm font-garamond text-bone-400"><tr class="text-bone-600 text-xs"><th class="text-left">Tier</th><th>XP</th><th>Merits</th><th>Adv.</th><th>Bkg.</th><th>Flaws</th><th>Characters</th></tr>
+    {% for t in tiers %}<tr class="border-t border-ink-800 text-center"><td class="text-left">{{ t | title }}</td><td>{{ budgets[t].xp }}</td><td>{{ budgets[t].merits }}</td><td>{{ budgets[t].advantages }}</td><td>{{ budgets[t].backgrounds }}</td><td>{{ budgets[t].flaw_cap }}</td><td>{{ stats.by_tier.get(t, 0) }}</td></tr>{% endfor %}</table></div>
+</div>
+{% endblock %}

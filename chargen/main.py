@@ -1,0 +1,123 @@
+"""main.py — FastAPI entry point: landing, player dashboard, staff site, dev site."""
+import hashlib
+import logging
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import FastAPI, Request
+from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+from starlette.middleware.sessions import SessionMiddleware
+
+from .config import settings
+from .db import get_db, get_settings, run_migrations
+from .deps import LoginRequired
+
+log = logging.getLogger(__name__)
+logging.basicConfig(level=logging.INFO, format="%(levelname)s  %(name)s  %(message)s")
+BASE_DIR = Path(__file__).parent
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    run_migrations()
+    yield
+
+
+app = FastAPI(title="Chargen — NYbN character creation", lifespan=lifespan,
+              docs_url=None, redoc_url=None)
+app.add_middleware(SessionMiddleware, secret_key=settings.SESSION_SECRET,
+                   session_cookie="chargen_session", max_age=60 * 60 * 24 * 14,
+                   same_site="lax", https_only=settings.HTTPS_ONLY)
+app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
+templates = Jinja2Templates(directory=BASE_DIR / "templates")
+
+_ASSET_HASHES: dict[tuple[str, float], str] = {}
+
+
+def static_url(rel_path: str) -> str:
+    """`/static/<path>` + content-hash cache-buster."""
+    full = BASE_DIR / "static" / rel_path
+    try:
+        mtime = full.stat().st_mtime
+    except OSError:
+        return f"/static/{rel_path}"
+    key = (rel_path, mtime)
+    if key not in _ASSET_HASHES:
+        _ASSET_HASHES[key] = hashlib.md5(full.read_bytes()).hexdigest()[:10]
+    return f"/static/{rel_path}?v={_ASSET_HASHES[key]}"
+
+
+def _ctx(request: Request, **extra) -> dict:
+    """Base template context injected into every render."""
+    try:
+        with get_db() as conn:
+            cs = dict(get_settings(conn) or {})
+    except Exception:
+        cs = {}
+    s = request.session
+    return {
+        "request": request,
+        "current_user": s.get("user"),
+        "is_staff": bool(s.get("is_staff") or s.get("is_dev")),
+        "is_dev": bool(s.get("is_dev")),
+        "is_owner": bool(s.get("is_owner")),
+        "csrf_token": s.get("_csrf", ""),
+        "flash_messages": s.pop("flash", []),
+        "static_url": static_url,
+        "chronicle": cs,
+        "dev_login": settings.DEV_LOGIN,
+        **extra,
+    }
+
+
+@app.exception_handler(LoginRequired)
+async def handle_login_required(request: Request, exc: LoginRequired):
+    from fastapi.responses import Response
+    request.session["login_next"] = exc.next_url
+    if request.headers.get("HX-Request"):
+        return Response(status_code=200, headers={"HX-Redirect": "/auth/login"})
+    return RedirectResponse(url="/auth/login", status_code=303)
+
+
+@app.exception_handler(403)
+async def forbidden(request: Request, exc):
+    return templates.TemplateResponse(request, "errors/403.html", _ctx(request), status_code=403)
+
+
+@app.exception_handler(404)
+async def not_found(request: Request, exc):
+    return templates.TemplateResponse(request, "errors/404.html", _ctx(request), status_code=404)
+
+
+@app.exception_handler(500)
+async def server_error(request: Request, exc):
+    log.exception("Unhandled server error")
+    return templates.TemplateResponse(request, "errors/500.html", _ctx(request), status_code=500)
+
+
+@app.get("/health", response_class=PlainTextResponse)
+async def health():
+    return "ok"
+
+
+@app.get("/", response_class=HTMLResponse)
+async def landing(request: Request):
+    """Landing page — the URL the Discord bot hands out. Signed-in users go
+    straight to their dashboard."""
+    if request.session.get("user"):
+        return RedirectResponse(url="/characters", status_code=303)
+    return templates.TemplateResponse(request, "landing.html", _ctx(request))
+
+
+from .routes import auth, dev, player, staff  # noqa: E402
+
+app.include_router(auth.router)
+app.include_router(player.router)
+app.include_router(staff.router)
+app.include_router(dev.router)
+
+if settings.DEV_LOGIN:
+    auth.register_dev_login(app)
+    log.warning("CHARGEN_DEV_LOGIN=1 — login bypass active. Never use in production.")
