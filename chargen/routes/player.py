@@ -143,15 +143,16 @@ def _available_predator_types() -> list[str]:
 _COVENANTS = ["Camarilla", "Anarch Movement", "Hecata Clan", "Autarkis", "None / Unknown"]
 
 # Lore guidance only — the choice stays open to the player whatever their clan.
+# Source: Courts of the Damned (Camarilla, Anarch and Outside the Gates chapters).
 _SECT_GUIDE = {
-    "Camarilla": {"clans": "Ventrue, Toreador, Nosferatu, Malkavian, Tremere, Banu Haqim",
-                  "blurb": "The old order of the Masquerade: Princes, Primogen and strict Traditions. Most of the clans above keep a seat in its courts; Tremere and Banu Haqim joined or were folded in during the modern nights."},
-    "Anarch Movement": {"clans": "Brujah, Gangrel, plus most Caitiff and thin-bloods",
-                        "blurb": "Kindred who reject elder rule — free cities, Barons and revolt. Brujah and Gangrel walked away from the Camarilla; the clanless and thin-blooded often find a welcome here."},
-    "Hecata Clan": {"clans": "Hecata",
-                    "blurb": "The Hecata keep to themselves as a family of necromancers and death-brokers, standing apart from both the Camarilla and the Anarchs."},
-    "Autarkis": {"clans": "Ravnos, Salubri, the Ministry, and anyone who answers to no sect",
-                 "blurb": "Independents: Kindred who belong to no sect, or whose clan never took a side. Lasombra and Tzimisce who left the Sabbat's remains often count here too."},
+    "Camarilla": {"clans": "Malkavian, Nosferatu, Toreador, Tremere, Ventrue, Banu Haqim, and individual Lasombra",
+                  "blurb": "Founded by seven clans: Brujah, Gangrel, Malkavian, Nosferatu, Toreador, Tremere and Ventrue. Brujah and Gangrel left after the 2012 Conclave of Prague; the Banu Haqim joined after the 2017 Vermilion Wedding, and Lasombra individuals were allowed in from 2019. Any clan can appear in a Camarilla court."},
+    "Anarch Movement": {"clans": "Brujah, Gangrel and the Ministry, with Caitiff, thin-bloods and others welcome",
+                        "blurb": "Three clans dominate the Movement: Brujah (its heart), Gangrel and the Ministry. Everyone is invited to the revolution, though you must prove yourself, especially if you come from Camarilla culture."},
+    "Hecata Clan": {"clans": "Hecata and their bloodlines",
+                    "blurb": "Once the independent Giovanni. Individual Hecata live in Camarilla and Anarch cities, but many keep their own family-run domains apart from the sects (Venice is the famous example)."},
+    "Autarkis": {"clans": "Ravnos, Salubri, independent Gangrel and Tzimisce, and any Kindred who answers to no sect",
+                 "blurb": "Hermits, nomads, settlers in sect domains and citizens of autarkies. Autarkis range from the exiled and forgotten to absolute rulers of their own cities. Caitiff and Duskborn often go it alone too, though many end up joining the Anarchs."},
 }
 templates.env.globals["sect_guide"] = _SECT_GUIDE
 
