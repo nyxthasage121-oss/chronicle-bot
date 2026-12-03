@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from ..db import (
-    apply_predator_unlocks, approve_character, chargen_stats, predator_locks, get_character, get_db, get_settings,
+    apply_predator_unlocks, low_clans_from_form, approve_character, chargen_stats, predator_locks, get_character, get_db, get_settings,
     list_characters, reject_character, start_review, tier_budget, upsert_settings,
 )
 from ..deps import csrf_protect, require_staff
@@ -52,7 +52,8 @@ async def save_settings(request: Request, user: dict = Depends(require_staff),
                         in_memoriam_enabled=1 if form.get("in_memoriam_enabled") == "on" else 0,
                         creation_mode=form.get("creation_mode") or "guided",
                         max_chars_per_player=cap,
-                        optional_occult_rules=1 if form.get("optional_occult_rules") == "on" else 0)
+                        optional_occult_rules=1 if form.get("optional_occult_rules") == "on" else 0,
+                        **({"low_clans": _lc} if (_lc := low_clans_from_form(form)) is not None else {}))
         apply_predator_unlocks(conn, form, str(user["id"]))
     _flash(request, "Creation settings saved.")
     return RedirectResponse(url="/staff", status_code=303)

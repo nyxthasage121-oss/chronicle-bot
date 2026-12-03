@@ -14,6 +14,7 @@ from ..forms import form_int
 from ..db import (
     count_active_player_characters, create_character, delete_character, get_character_for_player,
     get_db, get_settings, list_player_characters, tier_budget, update_character,
+    low_clans as _db_low_clans,
 )
 from ..main import _ctx, templates
 
@@ -221,6 +222,7 @@ def _wizard_extras() -> dict:
         "active_ruleset":     ruleset,
         "in_memoriam_enabled": bool(s.get("in_memoriam_enabled", 0)),
         "optional_occult_rules": bool(s.get("optional_occult_rules", 0)),
+        "low_clans":          _db_low_clans(s),
         "creation_mode":      (s.get("creation_mode") or "guided").lower(),
         "tier_budgets":       tier_budgets,
         # Default budget shape (neonate) — Alpine swaps in tier_budgets
@@ -557,9 +559,11 @@ async def character_create(
         # (amalgams, one power per lower level, named prerequisites) hold in
         # every mode except Open, including In Memoriam and homebrew.
         if _creation_mode != "open" and character_type == "kindred":
-            from ..v5_traits import (validate_ingrained, validate_loresheets, validate_merit_rules,
+            from ..v5_traits import (validate_discipline_access, validate_ingrained,
+                                     validate_loresheets, validate_merit_rules,
                                      validate_powers, validate_ritual_prereqs)
             rule_errors = (validate_merit_rules(sheet, clan) + validate_loresheets(sheet, clan)
+                           + validate_discipline_access(sheet, clan, _db_low_clans(_settings))
                            + validate_powers(sheet) + validate_ritual_prereqs(sheet)
                            + validate_ingrained(sheet, clan, has_ingrained, ingrained_discipline))
             if not _settings.get("optional_occult_rules") and any(
@@ -862,7 +866,9 @@ def _xp_errors(sheet: dict, *, clan: str, character_type: str, character_tier: s
         return ["Starting XP purchases can't have a negative cost."]
     spent = sum(costs)
     # Per-dot purchases: the n-th bought dot of a trait costs (its new level) x multiplier.
-    inclan = effective_clan_disciplines(clan, trait_names(sheet))
+    from ..v5_traits import loresheet_access
+    inclan = effective_clan_disciplines(clan, trait_names(sheet),
+                                        loresheet_access(sheet, clan, _db_low_clans(settings)))
     def mult(cat, key):
         if cat == "attr":
             return 5
@@ -1207,6 +1213,15 @@ def _parse_sheet_from_form(form, base: dict | None = None) -> dict:
     disc_spread = (form.get("discipline_spread") or "").strip()[:40]
     if disc_spread:
         sheet["discipline_spread"] = disc_spread
+    raw = form.get("discipline_access_picks")
+    if raw:
+        try:
+            ap = json.loads(raw)
+            if isinstance(ap, dict):
+                sheet["discipline_access_picks"] = {
+                    str(k)[:40]: str(v)[:40] for k, v in ap.items() if str(v).startswith("disc_")}
+        except (ValueError, TypeError):
+            pass
     raw = form.get("predator_choices")
     if raw:
         try:

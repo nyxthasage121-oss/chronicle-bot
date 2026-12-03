@@ -28,3 +28,18 @@
   <span><span class="font-cinzel text-sm text-bone-200">Optional occult rules</span><br>
   <span class="font-garamond text-xs text-bone-500">Lets Gangrel, Ministry and Tzimisce take Protean Sorcerer, and Ministry take Oblivion's Corruption (Courts of the Damned p.166), on the Disciplines step.</span></span>
 </label>
+
+{% set _low = cs.get('low_clans') if cs.get('low_clans') is not none else ['gangrel','nosferatu','ministry','banu-haqim','tremere','ravnos','salubri','malkavian'] %}
+<fieldset class="mb-3">
+  <legend class="font-cinzel text-sm text-bone-200">Low Clans in this domain</legend>
+  <p class="font-garamond text-xs text-bone-500 mb-1">Checked clans count as Low; unchecked count as High. Caitiff and thin-bloods are neither. Drives the High Clan / Low Clan loresheets and Trade Among Equals.</p>
+  <input type="hidden" name="low_clans_present" value="1">
+  <div class="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-1">
+  {% for slug, label in [('banu-haqim','Banu Haqim'),('brujah','Brujah'),('gangrel','Gangrel'),('hecata','Hecata'),('lasombra','Lasombra'),('malkavian','Malkavian'),('ministry','The Ministry'),('nosferatu','Nosferatu'),('ravnos','Ravnos'),('salubri','Salubri'),('toreador','Toreador'),('tremere','Tremere'),('tzimisce','Tzimisce'),('ventrue','Ventrue')] %}
+    <label class="flex items-center gap-2 cursor-pointer">
+      <input type="checkbox" name="low_clan_{{ slug }}" {{ 'checked' if slug in _low }} class="accent-[#8B1A1A]">
+      <span class="font-garamond text-sm text-bone-300">{{ label }}</span>
+    </label>
+  {% endfor %}
+  </div>
+</fieldset>

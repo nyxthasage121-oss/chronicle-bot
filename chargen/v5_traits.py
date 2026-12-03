@@ -1256,9 +1256,11 @@ def _merit_flaw_by_name() -> dict[str, dict]:
     return {m["name"].lower(): m for m in MERIT_CATALOG + FLAW_CATALOG}
 
 
-def effective_clan_disciplines(clan: str, names: list[str] | None = None) -> list[str] | None:
+def effective_clan_disciplines(clan: str, names: list[str] | None = None,
+                               access: list[dict] | None = None) -> list[str] | None:
     """In-clan Disciplines for a clan, after any merit that swaps one (Protean
-    Sorcerer / Oblivion's Corruption replace Protean). None for clanless."""
+    Sorcerer / Oblivion's Corruption replace Protean) and any loresheet dot that
+    makes a Discipline in-clan. None for clanless."""
     base = CLAN_DISCIPLINES.get(clan)
     if base is None:
         return None
@@ -1268,7 +1270,111 @@ def effective_clan_disciplines(clan: str, names: list[str] | None = None) -> lis
         swap = (idx.get(n) or {}).get("clan_discipline_swap")
         if swap and swap["remove"] in discs and swap["add"] not in discs:
             discs[discs.index(swap["remove"])] = swap["add"]
+    for a in access or []:
+        if a.get("in_clan") and a.get("discipline") and a["discipline"] not in discs:
+            discs.append(a["discipline"])
     return discs
+
+
+def low_clan_disciplines(clan: str, low_clans: list[str]) -> list[str]:
+    """Disciplines Trade Among Equals may name: those of any Low Clan, minus the
+    character's own in-clan ones, in book order."""
+    own = set(CLAN_DISCIPLINES.get(clan) or [])
+    out: list[str] = []
+    for c in low_clans:
+        for d in CLAN_DISCIPLINES.get(c, []):
+            if d not in own and d not in out:
+                out.append(d)
+    return out
+
+
+def loresheet_access(sheet: dict, clan: str = "", low_clans: list[str] | None = None) -> list[dict]:
+    """Discipline access granted by the loresheet dots a sheet has selected.
+
+    Each entry: {gkey, discipline, options, in_clan, teacher_free}. `discipline`
+    is the single fixed Discipline, or the player's pick (sheet
+    `discipline_access_picks[gkey]`) when the dot offers a choice — None until
+    chosen or when the pick isn't one of the options."""
+    picks = sheet.get("discipline_access_picks") or {}
+    out: list[dict] = []
+    for ls in sheet.get("loresheets") or []:
+        cat = _LORESHEET_BY_ID.get(str((ls or {}).get("id", "")))
+        if not cat:
+            continue
+        for lv in ls.get("levels") or []:
+            d = next((x for x in cat.get("dots", []) if int(x["dot"]) == int(lv)), None)
+            for g in (d or {}).get("grants") or []:
+                if not isinstance(g, dict) or g.get("kind") != "discipline_access":
+                    continue
+                gkey = f"ls:{cat['id']}:{int(lv)}"
+                opts = g.get("options")
+                if opts == "low_clan":
+                    opts = low_clan_disciplines(clan, low_clans if low_clans is not None else [])
+                opts = list(opts or [])
+                pick = picks.get(gkey) if isinstance(picks, dict) else None
+                disc = opts[0] if len(opts) == 1 else (pick if pick in opts else None)
+                out.append({"gkey": gkey, "discipline": disc, "options": opts,
+                            "in_clan": bool(g.get("in_clan")),
+                            "teacher_free": bool(g.get("teacher_free")),
+                            "name": f"{cat['name']} {int(lv)}"})
+    return out
+
+
+def _mawla_dots(sheet: dict) -> int:
+    n = 0
+    for key in ("backgrounds", "merits", "advantages"):
+        for it in sheet.get(key) or []:
+            if isinstance(it, dict) and str(it.get("name", "")).strip().lower() == "mawla":
+                try:
+                    n += int(it.get("dots", 0) or 0)
+                except (TypeError, ValueError):
+                    pass
+    return n
+
+
+def validate_discipline_access(sheet: dict, clan: str, low_clans: list[str]) -> list[str]:
+    """Loresheet Discipline picks, the High/Low Clan loresheets, and the Mawla rule.
+
+    A Kindred who has dots in a Discipline outside their clan needs a teacher —
+    the Mawla background — unless it's the predator type's free Discipline or a
+    loresheet dot waives the teacher. Caitiff and thin-bloods are exempt (they
+    have no clan Disciplines to be outside of)."""
+    import re as _re
+    errors: list[str] = []
+    slug = (clan or "").lower()
+    clanless = slug in ("caitiff", "thin-blood", "")
+    for ls in sheet.get("loresheets") or []:
+        lid = str((ls or {}).get("id", ""))
+        if lid == "low-clan" and (clanless or slug not in low_clans):
+            errors.append("The Low Clan loresheet is only for Low Clan Kindred in this domain.")
+        if lid == "high-clan" and (clanless or slug in low_clans):
+            errors.append("The High Clan loresheet is only for High Clan Kindred in this domain.")
+    access = loresheet_access(sheet, slug, low_clans)
+    for a in access:
+        if len(a["options"]) > 1 and a["discipline"] is None:
+            errors.append(f"{a['name']}: choose which Discipline it applies to.")
+        if a["options"] == [] and a["discipline"] is None:
+            errors.append(f"{a['name']} has no Discipline you can choose.")
+    if clanless:
+        return errors
+    base = set(CLAN_DISCIPLINES.get(slug) or [])
+    inclan = set(effective_clan_disciplines(slug, trait_names(sheet)) or [])
+    free = {a["discipline"] for a in access if a["discipline"] and a["teacher_free"]}
+    pc = sheet.get("predator_choices") or {}
+    free |= {v for k, v in pc.items() if _re.fullmatch(r"d\d+", str(k)) and str(v).startswith("disc_")} \
+        if isinstance(pc, dict) else set()
+    # An access Discipline that is in-clan but needs a teacher (Trade Among Equals).
+    needs_teacher_inclan = {a["discipline"] for a in access
+                            if a["discipline"] and a["in_clan"] and not a["teacher_free"]}
+    has_mawla = _mawla_dots(sheet) > 0
+    for key, _label in V5_DISCIPLINES:
+        if key == "disc_thin_blood_alchemy" or int(sheet.get(key) or 0) <= 0:
+            continue
+        outside = key not in inclan
+        if (outside or key in needs_teacher_inclan) and key not in free and not has_mawla:
+            errors.append(f"{dict(V5_DISCIPLINES)[key]} is outside your clan's Disciplines — "
+                          "take the Mawla background (who taught you) first.")
+    return errors
 
 
 def validate_merit_rules(sheet: dict, clan: str) -> list[str]:

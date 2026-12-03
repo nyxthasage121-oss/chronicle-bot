@@ -24,6 +24,7 @@
        activeRuleset:     {{ (active_ruleset | default('standard')) | tojson | forceescape }},
        inMemoriamEnabled: {{ (in_memoriam_enabled | default(false)) | tojson | forceescape }},
        optionalOccultRules: {{ (optional_occult_rules | default(false)) | tojson | forceescape }},
+       lowClans:          {{ (low_clans | default([])) | tojson | forceescape }},
        clanInfo:          {{ (clan_info | default({})) | tojson | forceescape }},
        predatorInfo:      {{ (predator_info | default({})) | tojson | forceescape }},
        clanBaneFlaws:     {{ (clan_bane_flaws | default({})) | tojson | forceescape }},
@@ -2101,7 +2102,8 @@
       <span class="font-garamond text-sm"
             :class="(sheet['{{ key }}'] || 0) > 0 ? 'text-bone-200' : 'text-bone-400'">{{ label }}{% if cat == 'disc' %}
         <span x-show="isInClan('{{ key }}')" x-cloak class="font-cinzel text-[0.45rem] tracking-[0.2em] text-gold-500 uppercase ml-1">In-Clan</span>
-        <span x-show="!isInClan('{{ key }}')" x-cloak class="font-cinzel text-[0.45rem] tracking-[0.2em] text-mauve-400 uppercase ml-1">Out</span>{% endif %}</span>
+        <span x-show="!isInClan('{{ key }}')" x-cloak class="font-cinzel text-[0.45rem] tracking-[0.2em] text-mauve-400 uppercase ml-1">Out</span>
+        <span x-show="teacherBlock('{{ key }}')" x-cloak class="font-garamond text-[0.65rem] text-blood-400 ml-1" x-text="teacherBlock('{{ key }}')"></span>{% endif %}</span>
       <div class="flex items-center gap-1.5 shrink-0">
         {# Visible dots — base (spread) dots in bone, XP-bought dots highlighted gold. #}
         <div class="flex gap-0.5 mr-0.5">
@@ -2129,6 +2131,17 @@
     {% endmacro %}
 
     <div x-show="step === 12" x-cloak>
+      <template x-for="a in accessEntries().filter(a => a.opts.length > 1)" :key="a.gkey">
+        <div class="gilded-inset px-4 py-3 mb-4">
+          <p class="font-cinzel text-xs text-bone-300 mb-1" x-text="a.name + ' — choose the Discipline it applies to'"></p>
+          <p class="font-garamond text-xs text-bone-500 mb-2"
+             x-text="a.gkey.startsWith('ls:low-clan') ? 'Pick a Discipline from a Low Clan in this domain. You also need the Mawla background — the Kindred who taught you.' : 'This Discipline is bought as in-clan, with no teacher needed.'"></p>
+          <select x-model="accessPicks[a.gkey]" class="w-full bg-ink-900 border border-ink-600 text-bone-200 font-garamond text-sm px-2 py-1">
+            <option value="">Choose…</option>
+            <template x-for="o in a.opts" :key="o"><option :value="o" x-text="accessOptionLabel(a, o)"></option></template>
+          </select>
+        </div>
+      </template>
       <div class="mb-6">
         <h1 class="font-cinzel text-3xl text-bone-200 tracking-wide mb-1">Advancement</h1>
         <p class="font-garamond text-bone-500 text-sm leading-relaxed">
@@ -2479,6 +2492,7 @@
       </p>
 
       <input type="hidden" name="xp_buys"  :value="JSON.stringify(xpBuys)">
+      <input type="hidden" name="discipline_access_picks" :value="JSON.stringify(accessPicks)">
       <input type="hidden" name="xp_spent" :value="xpSpent">
       <input type="hidden" name="xp_pool"  :value="xpPool">
 
@@ -2780,6 +2794,8 @@
       activeRuleset:     opts.activeRuleset || 'standard',
       inMemoriamEnabled: !!opts.inMemoriamEnabled,
       optionalOccultRules: !!opts.optionalOccultRules,
+      lowClans:          Array.isArray(opts.lowClans) ? opts.lowClans : [],
+      accessPicks:       (initial.discipline_access_picks && typeof initial.discipline_access_picks === 'object') ? initial.discipline_access_picks : {},
       xpOverspendNote: false,
       // Draft tracking — when resuming, draft_id is pre-filled so the
       // POST handler updates this row instead of creating a new one.
@@ -2968,6 +2984,8 @@
       // re-pick reverses it cleanly instead of stacking a second dot.
       init() {
         this.$watch('charName.clan', () => this._pruneOccult());
+        this.$watch(() => JSON.stringify(this.accessEntries().map(a => [a.gkey, a.disc, a.in_clan])) + JSON.stringify(this.lowClans) + this.charName.clan,
+                    () => this._repriceDiscBuys());
         this.$watch('charName.has_ingrained_flaw', () => this._pruneIngrained());
         this.$watch('charName.ingrained_discipline', () => this._pruneIngrained());
         const info = this.predatorInfo[this.charName.predator_type];
@@ -3332,6 +3350,7 @@
 
       canBuy(cat, key, max) {
         if ((this.sheet[key] || 0) >= (max || 5)) return false;
+        if (cat === 'disc' && this.teacherBlock(key)) return false;
         // In Memoriam: draw from the trait's category-locked pool. A trait with
         // no pool (Physical/Social Attributes, advantages) can't be bought here.
         if (this.isInMemoriam) {
@@ -3741,7 +3760,66 @@
           const sw = c && c.clan_discipline_swap;
           if (sw && list.includes(sw.remove) && !list.includes(sw.add)) list[list.indexOf(sw.remove)] = sw.add;
         }
+        // Loresheet dots that make a Discipline in-clan (clanless get no benefit,
+        // matching the server's pricing).
+        if (list.length) {
+          for (const a of this.accessEntries()) if (a.in_clan && a.disc && !list.includes(a.disc)) list.push(a.disc);
+        }
         return list.includes(key);
+      },
+      // Discipline access granted by selected loresheet dots (mirrors the
+      // server's loresheet_access): fixed Discipline, or the player's pick.
+      lowClanDisciplines() {
+        const own = new Set(this.clanDisciplines[this.charName.clan] || []);
+        const out = [];
+        for (const c of this.lowClans) for (const d of (this.clanDisciplines[c] || [])) {
+          if (!own.has(d) && !out.includes(d)) out.push(d);
+        }
+        return out;
+      },
+      accessEntries() {
+        const out = [];
+        for (const ls of this.loresheets) for (const lv of (ls.levels || [])) {
+          for (const g of this._loresheetDotGrants(ls.id, lv)) {
+            if (g.kind !== 'discipline_access') continue;
+            const gkey = 'ls:' + ls.id + ':' + lv;
+            const opts = g.options === 'low_clan' ? this.lowClanDisciplines() : (g.options || []);
+            const pick = this.accessPicks[gkey];
+            const disc = opts.length === 1 ? opts[0] : (opts.includes(pick) ? pick : null);
+            out.push({ gkey, disc, opts, in_clan: !!g.in_clan, teacher_free: !!g.teacher_free, name: ls.name + ' (' + lv + ')' });
+          }
+        }
+        return out;
+      },
+      accessOptionLabel(a, o) {
+        if (a.opts.length < 2 || !a.gkey.startsWith('ls:low-clan')) return this.discLabel(o);
+        const from = this.lowClans.filter(c => (this.clanDisciplines[c] || []).includes(o));
+        return this.discLabel(o) + ' — ' + from.map(c => c.replace(/-/g, ' ')).join(' / ');
+      },
+      // Out-of-clan Disciplines need a teacher (the Mawla background) unless the
+      // predator type or a loresheet dot waives it. Caitiff / thin-bloods exempt.
+      teacherBlock(key) {
+        const clan = this.charName.clan;
+        if (this.charName.character_type !== 'kindred' || ['caitiff', 'thin-blood', ''].includes(clan)
+            || this.isInMemoriam || key === 'disc_thin_blood_alchemy') return '';
+        const acc = this.accessEntries();
+        if (key === this._predatorDisc || acc.some(a => a.disc === key && a.teacher_free)) return '';
+        const needs = !this.isInClan(key) || acc.some(a => a.disc === key && a.in_clan && !a.teacher_free);
+        if (!needs) return '';
+        const mawla = [...this.backgrounds, ...this.merits, ...this.advantages]
+          .reduce((n, x) => n + (((x.name || '').trim().toLowerCase() === 'mawla') ? (x.dots || 0) : 0), 0);
+        return mawla > 0 ? '' : 'Needs the Mawla background (your teacher) first';
+      },
+      // When a loresheet makes a Discipline in-clan (or stops doing so), bought
+      // dots are re-priced so the player is refunded (or re-charged) the difference.
+      _repriceDiscBuys() {
+        if (this.isInMemoriam) return;
+        const keys = [...new Set(this.xpBuys.filter(b => b.cat === 'disc').map(b => b.key))];
+        for (const key of keys) {
+          const rows = this.xpBuys.filter(b => b.cat === 'disc' && b.key === key);
+          const base = (this.sheet[key] || 0) - rows.length;
+          rows.forEach((b, i) => { b.cost = (base + i + 1) * this.discCostMult(key); });
+        }
       },
       // Which Disciplines may take BASE dots at creation: in-clan, plus any a
       // predator type can grant. Caitiff = any; thin-bloods = Alchemy only;
@@ -4170,7 +4248,7 @@
       applyLoresheetGrants(id, dot) {
         const gkey = 'ls:' + id + ':' + dot;
         for (const g of this._loresheetDotGrants(id, dot)) {
-          if (g.kind === 'choice') continue;   // player distributes these
+          if (g.kind === 'choice' || g.kind === 'discipline_access') continue;   // player distributes / picks these
           const list = this._grantList(g.kind);
           if (list.some(x => x.gkey === gkey && x.name === g.name)) continue;
           list.push({ name: g.name, dots: g.dots || 1, src: 'loresheet', gkey });
@@ -4227,6 +4305,9 @@
       // Clan limits on loresheets (and on single entries). Thin-Blood counts as a clan.
       loresheetClanBlock(l, dot) {
         const d = dot ? ((l.dots || []).find(x => x.dot === dot) || {}) : {};
+        const clan = this.charName.clan, clanless = ['caitiff', 'thin-blood', ''].includes(clan);
+        if (l.id === 'low-clan' && (clanless || !this.lowClans.includes(clan))) return 'Low Clan is only for Low Clan Kindred in this domain.';
+        if (l.id === 'high-clan' && (clanless || this.lowClans.includes(clan))) return 'High Clan is only for High Clan Kindred in this domain.';
         const slugs = d.clan_slugs || l.clan_slugs;
         if (slugs && slugs.length && !slugs.includes(this.charName.clan)) {
           return (dot ? 'That entry' : l.name) + ' is only for ' + (d.clan_restriction || l.clan_restriction).join(' / ') + '.';

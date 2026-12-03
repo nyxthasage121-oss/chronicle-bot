@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from ..db import (
-    add_dev_member, apply_predator_unlocks, approve_character, predator_locks, chargen_stats, create_character, get_db, get_settings,
+    add_dev_member, apply_predator_unlocks, low_clans_from_form, approve_character, predator_locks, chargen_stats, create_character, get_db, get_settings,
     list_audit, list_dev_members, remove_dev_member, tier_budget, update_character,
     upsert_player, upsert_settings,
 )
@@ -57,7 +57,8 @@ async def dev_settings(request: Request, user: dict = Depends(require_dev),
                 active_ruleset=form.get("active_ruleset") or "standard",
                 require_sheet_on_create=1 if form.get("require_sheet_on_create") == "on" else 0,
                 max_chars_per_player=cap, homebrew_tier_budgets=overrides,
-                optional_occult_rules=1 if form.get("optional_occult_rules") == "on" else 0)
+                optional_occult_rules=1 if form.get("optional_occult_rules") == "on" else 0,
+                        **({"low_clans": _lc} if (_lc := low_clans_from_form(form)) is not None else {}))
             apply_predator_unlocks(conn, form, str(user["id"]))
     except ValueError as exc:
         _flash(request, str(exc), "error")

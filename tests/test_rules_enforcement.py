@@ -292,3 +292,74 @@ def test_staff_review_flags_st_permission_loresheets(client_factory):
         cid = conn.execute("SELECT id FROM characters WHERE name='Lore'").fetchone()["id"]
     page = staff.get(f"/staff/characters/{cid}").text
     assert "needs Storyteller approval" in page and free["name"] in page
+
+
+# ── Loresheet Discipline access, Low/High Clan, Mawla ────────────────────────
+from chargen.db import DEFAULT_LOW_CLANS, low_clans
+from chargen.v5_traits import (effective_clan_disciplines as _eff, loresheet_access,
+                               low_clan_disciplines, validate_discipline_access)
+
+_LOW = list(DEFAULT_LOW_CLANS)
+
+
+def _ls(lid, *levels):
+    return {"id": lid, "levels": list(levels)}
+
+
+def test_default_low_clans_follow_the_chronicle_list():
+    assert "brujah" not in low_clans({}) and "salubri" in low_clans({})
+    assert low_clans({"low_clans": ["brujah"]}) == ["brujah"]
+
+
+def test_out_of_clan_discipline_needs_a_mawla():
+    sheet = {"disc_potence": 1, "backgrounds": []}
+    assert any("Mawla" in e for e in validate_discipline_access(sheet, "toreador", _LOW))
+    sheet["backgrounds"] = [{"name": "Mawla", "dots": 1}]
+    assert validate_discipline_access(sheet, "toreador", _LOW) == []
+    # in-clan, the predator's free dot, and clanless need no teacher
+    assert validate_discipline_access({"disc_auspex": 2}, "toreador", _LOW) == []
+    assert validate_discipline_access({"disc_potence": 1, "predator_choices": {"d0": "disc_potence"}},
+                                      "toreador", _LOW) == []
+    assert validate_discipline_access({"disc_potence": 1}, "caitiff", _LOW) == []
+
+
+def test_in_clan_loresheet_dot_waives_the_teacher_and_the_cost():
+    sheet = {"disc_protean": 2, "loresheets": [_ls("descendant-of-baron-vollgirre", 2)]}
+    assert any("Mawla" in e for e in validate_discipline_access({"disc_protean": 2}, "toreador", _LOW))
+    assert validate_discipline_access(sheet, "toreador", _LOW) == []
+    assert "disc_protean" in _eff("toreador", [], loresheet_access(sheet, "toreador", _LOW))
+
+
+def test_kerwiya_waives_the_teacher_but_not_the_cost():
+    sheet = {"disc_obfuscate": 1, "loresheets": [_ls("descendant-of-kerwiya", 1)]}
+    assert validate_discipline_access(sheet, "gangrel", _LOW) == []
+    assert "disc_obfuscate" not in (_eff("gangrel", [], loresheet_access(sheet, "gangrel", _LOW)) or [])
+
+
+def test_trade_among_equals_needs_a_pick_a_mawla_and_a_low_clan():
+    sheet = {"loresheets": [_ls("low-clan", 4)]}
+    assert any("choose which Discipline" in e for e in validate_discipline_access(sheet, "gangrel", _LOW))
+    opts = low_clan_disciplines("gangrel", _LOW)
+    assert "disc_animalism" not in opts and "disc_potence" in opts       # own Disciplines excluded
+    sheet.update({"discipline_access_picks": {"ls:low-clan:4": "disc_potence"}, "disc_potence": 1})
+    assert any("Mawla" in e for e in validate_discipline_access(sheet, "gangrel", _LOW))
+    sheet["backgrounds"] = [{"name": "Mawla", "dots": 1}]
+    assert validate_discipline_access(sheet, "gangrel", _LOW) == []
+    assert "disc_potence" in _eff("gangrel", [], loresheet_access(sheet, "gangrel", _LOW))
+    # a High Clan or clanless character can't take it
+    assert any("Low Clan" in e for e in validate_discipline_access(sheet, "ventrue", _LOW))
+    assert any("Low Clan" in e for e in validate_discipline_access(sheet, "caitiff", _LOW))
+
+
+def test_high_clan_loresheet_follows_the_staff_list():
+    sheet = {"loresheets": [_ls("high-clan", 1)]}
+    assert validate_discipline_access(sheet, "ventrue", _LOW) == []
+    assert any("High Clan" in e for e in validate_discipline_access(sheet, "nosferatu", _LOW))
+    assert validate_discipline_access(sheet, "brujah", _LOW) == []        # High in this domain
+
+
+def test_clan_limits_added_to_vasantasena_and_dracula():
+    from chargen.v5_traits import validate_loresheets
+    assert validate_loresheets({"loresheets": [_ls("descendant-of-vasantasena", 1)]}, "toreador")
+    assert not validate_loresheets({"loresheets": [_ls("descendant-of-vasantasena", 1)]}, "malkavian")
+    assert validate_loresheets({"loresheets": [_ls("descendant-of-dracula", 1)]}, "ventrue")

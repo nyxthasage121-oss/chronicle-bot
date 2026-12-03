@@ -1101,7 +1101,17 @@
       {
         "dot": 2,
         "name": "Prodigy of Flesh",
-        "description": "Vollgirre's Blood is infused with fleshcrafting. You learn Protean at in-clan costs without needing to drink another Kindred's Blood, and may use Presence in lieu of Dominate or Blood Sorcery when selecting Protean amalgams. Upon learning your second dot of Protean you must select the Vicissitude Power; at your fourth dot you must select a Power with Vicissitude as a prerequisite. You gain Dark Secret (•): Vicissitude upon learning it."
+        "description": "Vollgirre's Blood is infused with fleshcrafting. You learn Protean at in-clan costs without needing to drink another Kindred's Blood, and may use Presence in lieu of Dominate or Blood Sorcery when selecting Protean amalgams. Upon learning your second dot of Protean you must select the Vicissitude Power; at your fourth dot you must select a Power with Vicissitude as a prerequisite. You gain Dark Secret (•): Vicissitude upon learning it.",
+        "grants": [
+          {
+            "kind": "discipline_access",
+            "options": [
+              "disc_protean"
+            ],
+            "in_clan": true,
+            "teacher_free": true
+          }
+        ]
       },
       {
         "dot": 3,
@@ -1154,6 +1164,9 @@
         "name": "Dracula's Chosen",
         "description": "Among the descendants of the Dragon, you're considered the main heir. You gain the grudging respect and jealousy of your bloodline. Once per story, you can call in a favor equivalent to up to a major boon from your relations — though your relatives will expect you to favor them in turn, or at least prove yourself worthy of the title."
       }
+    ],
+    "clan_restriction": [
+      "Tzimisce"
     ]
   },
   {
@@ -1316,7 +1329,17 @@
       {
         "dot": 1,
         "name": "Hidden Predator",
-        "description": "Kerwiya's vitae cloaks you from others. You do not need to drink the Blood of another Kindred who knows Obfuscate to learn it, though it is still counted as a non-clan Discipline for the purpose of experience cost."
+        "description": "Kerwiya's vitae cloaks you from others. You do not need to drink the Blood of another Kindred who knows Obfuscate to learn it, though it is still counted as a non-clan Discipline for the purpose of experience cost.",
+        "grants": [
+          {
+            "kind": "discipline_access",
+            "options": [
+              "disc_obfuscate"
+            ],
+            "in_clan": false,
+            "teacher_free": true
+          }
+        ]
       },
       {
         "dot": 2,
@@ -1558,7 +1581,17 @@
       {
         "dot": 2,
         "name": "Crimson Visionary",
-        "description": "You learn Oblivion at the in-clan rate without needing to drink another Kindred's Blood. However, your first Oblivion power must relate to perception or gaining information (e.g., Oblivion's Sight, Fatal Prediction, Shadow Perspective). You must have two such powers by your third, and three by your fifth. Upon learning your first dot of Oblivion, you gain a one-dot Folkloric Bane or Block Flaw."
+        "description": "You learn Oblivion at the in-clan rate without needing to drink another Kindred's Blood. However, your first Oblivion power must relate to perception or gaining information (e.g., Oblivion's Sight, Fatal Prediction, Shadow Perspective). You must have two such powers by your third, and three by your fifth. Upon learning your first dot of Oblivion, you gain a one-dot Folkloric Bane or Block Flaw.",
+        "grants": [
+          {
+            "kind": "discipline_access",
+            "options": [
+              "disc_oblivion"
+            ],
+            "in_clan": true,
+            "teacher_free": true
+          }
+        ]
       },
       {
         "dot": 3,
@@ -1686,6 +1719,9 @@
           "Malkavian"
         ]
       }
+    ],
+    "clan_restriction": [
+      "Malkavian"
     ]
   },
   {
@@ -2753,7 +2789,15 @@
       {
         "dot": 4,
         "name": "Trade Among Equals",
-        "description": "For all their suffering, the Low Clans benefited from their adversity in one key way – they taught each other their powers. This collaboration may not be true in all domains, but this old tale still holds in yours. You may select one Low Clan's Discipline and buy dots of that Discipline, using experience points as if it was in-clan for you."
+        "description": "For all their suffering, the Low Clans benefited from their adversity in one key way – they taught each other their powers. This collaboration may not be true in all domains, but this old tale still holds in yours. You may select one Low Clan's Discipline and buy dots of that Discipline, using experience points as if it was in-clan for you.",
+        "grants": [
+          {
+            "kind": "discipline_access",
+            "options": "low_clan",
+            "in_clan": true,
+            "teacher_free": false
+          }
+        ]
       },
       {
         "dot": 5,
@@ -2824,7 +2868,18 @@
       {
         "dot": 5,
         "name": "Ultimate Disguise",
-        "description": "Your expertise in Saulot's ways gives you an advantage few others have. You possess traits of both Clans Salubri and Tremere. You may learn Blood Sorcery or Fortitude as if they were a Clan Discipline if they weren't already, but suffer both Clan Banes and Compulsions."
+        "description": "Your expertise in Saulot's ways gives you an advantage few others have. You possess traits of both Clans Salubri and Tremere. You may learn Blood Sorcery or Fortitude as if they were a Clan Discipline if they weren't already, but suffer both Clan Banes and Compulsions.",
+        "grants": [
+          {
+            "kind": "discipline_access",
+            "options": [
+              "disc_blood_sorcery",
+              "disc_fortitude"
+            ],
+            "in_clan": true,
+            "teacher_free": true
+          }
+        ]
       }
     ],
     "clan_restriction": [
@@ -4019,7 +4074,17 @@
       {
         "dot": 4,
         "name": "Perception is Power",
-        "description": "In the hallowed halls of Alamut, the Council of Scrolls dedicated their unlives to the pursuit of academic knowledge. But when Ur-Shulgi awoke and seized the Black Throne, the Council disbanded. You sat on the Council, and under Tegyrius' guidance, learned that one cannot fight what one cannot see. You have access to the Auspex Discipline and may buy dots using experience points as if it was one of your clan Disciplines."
+        "description": "In the hallowed halls of Alamut, the Council of Scrolls dedicated their unlives to the pursuit of academic knowledge. But when Ur-Shulgi awoke and seized the Black Throne, the Council disbanded. You sat on the Council, and under Tegyrius' guidance, learned that one cannot fight what one cannot see. You have access to the Auspex Discipline and may buy dots using experience points as if it was one of your clan Disciplines.",
+        "grants": [
+          {
+            "kind": "discipline_access",
+            "options": [
+              "disc_auspex"
+            ],
+            "in_clan": true,
+            "teacher_free": true
+          }
+        ]
       },
       {
         "dot": 5,

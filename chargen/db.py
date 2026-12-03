@@ -470,10 +470,34 @@ def tier_budget(settings: dict | None, tier: str) -> dict:
     return out
 
 
+# Which clans are "Low" varies by domain (Core, Low Clan loresheet). Caitiff and
+# thin-bloods are clanless and are never High or Low. Staff can change the list.
+DEFAULT_LOW_CLANS = ["gangrel", "nosferatu", "ministry", "banu-haqim",
+                     "tremere", "ravnos", "salubri", "malkavian"]
+LOW_HIGH_CLANS = ["banu-haqim", "brujah", "gangrel", "hecata", "lasombra", "malkavian",
+                  "ministry", "nosferatu", "ravnos", "salubri", "toreador", "tremere",
+                  "tzimisce", "ventrue"]
+
+
+def low_clans(settings: dict | None) -> list[str]:
+    """Slugs of the clans staff count as Low (default list when unset)."""
+    val = (settings or {}).get("low_clans")
+    if isinstance(val, list):
+        return [c for c in val if c in LOW_HIGH_CLANS]
+    return list(DEFAULT_LOW_CLANS)
+
+
+def low_clans_from_form(form) -> list[str] | None:
+    """Read the staff checkbox group; None when the form didn't include it."""
+    if form.get("low_clans_present") != "1":
+        return None
+    return [c for c in LOW_HIGH_CLANS if form.get(f"low_clan_{c}") == "on"]
+
+
 def get_settings(conn) -> dict | None:
     row = conn.execute("SELECT * FROM chronicle_settings WHERE id=1").fetchone()
     return _parse(row, "revenant_families", "homebrew_tier_budgets",
-                  "unlocked_predator_types")
+                  "unlocked_predator_types", "low_clans")
 
 
 def upsert_settings(conn, actor_id: str | None = None, **kwargs) -> dict:
@@ -481,7 +505,7 @@ def upsert_settings(conn, actor_id: str | None = None, **kwargs) -> dict:
         "require_sheet_on_create", "revenants_enabled", "revenant_families",
         "active_ruleset", "homebrew_tier_budgets", "unlocked_predator_types",
         "max_chars_per_player", "in_memoriam_enabled", "creation_mode",
-        "optional_occult_rules",
+        "optional_occult_rules", "low_clans",
     }
     # Back-compat: 'in_memoriam' was a discrete active_ruleset value before
     # migration 040. It's now an orthogonal flag — translate a legacy POST
@@ -501,6 +525,8 @@ def upsert_settings(conn, actor_id: str | None = None, **kwargs) -> dict:
         safe_raw["revenant_families"] = _j(safe_raw["revenant_families"])
     if "homebrew_tier_budgets" in safe_raw and isinstance(safe_raw["homebrew_tier_budgets"], (list, dict)):
         safe_raw["homebrew_tier_budgets"] = _j(safe_raw["homebrew_tier_budgets"])
+    if "low_clans" in safe_raw and isinstance(safe_raw["low_clans"], (list, dict)):
+        safe_raw["low_clans"] = _j(safe_raw["low_clans"])
     if "unlocked_predator_types" in safe_raw and isinstance(safe_raw["unlocked_predator_types"], (list, dict)):
         safe_raw["unlocked_predator_types"] = _j(safe_raw["unlocked_predator_types"])
     kwargs = safe_raw
