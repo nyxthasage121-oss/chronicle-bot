@@ -2,7 +2,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
 
-from ..db import get_character, get_db, update_character, write_audit
+from ..db import get_character, get_db, purge_character, update_character, write_audit
 from ..deps import csrf_protect, require_permission
 
 router = APIRouter(prefix="/staff/characters/{character_id}", tags=["character-admin"])
@@ -70,8 +70,7 @@ async def delete(request: Request, character_id: int, user: dict = Depends(requi
         c = _get(conn, character_id)
         if (form.get("confirm") or "").strip() != (c.get("name") or "").strip():
             return _back(request, character_id, "Type the character's exact name to delete. Nothing was deleted.", "error")
-        conn.execute("DELETE FROM characters WHERE mawla_of_character_id=?", (character_id,))
-        conn.execute("DELETE FROM characters WHERE id=?", (character_id,))
+        purge_character(conn, character_id)
         write_audit(conn, str(user["id"]), "character_deleted", "character", character_id,
                     before={"name": c.get("name"), "discord_id": c.get("discord_id"), "sheet": c.get("sheet_json")})
     return _back(request, character_id, f"{c['name']} was deleted. The sheet is kept in the audit trail.", url="/staff/characters?queue=all")

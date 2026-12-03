@@ -77,3 +77,32 @@ def test_view_as_player_is_read_only(client_factory):
     assert st.get("/staff").status_code == 200
     st.post("/staff/view-as/exit", data={"_csrf": csrf(st)})
     assert "Viewing as" not in st.get("/characters").text
+
+
+def test_xp_history_exports_and_bulk(client_factory):
+    from tests.test_xp import make_char
+    from chargen.db import get_db
+    st, helper = client_factory("staff"), client_factory("helper")
+    with get_db() as conn:
+        ch = make_char(conn, approved=1)
+    assert st.get(f"/staff/characters/{ch['id']}/xp").status_code == 200
+    r = st.get("/staff/export/roster.csv")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/csv") and "name" in r.text.splitlines()[0]
+    assert st.get("/staff/export/xp-ledger.csv").status_code == 200
+    assert helper.get("/staff/export/roster.csv").status_code == 403
+    assert st.post("/staff/xp/bulk-claims", data={"_csrf": csrf(st)}, follow_redirects=False).status_code == 303
+    assert st.post("/staff/xp/bulk-spends", data={"_csrf": csrf(st)}, follow_redirects=False).status_code == 303
+
+
+def test_delete_character_with_history(client_factory):
+    from tests.test_xp import make_char
+    from chargen import xp
+    from chargen.db import get_db, get_character
+    st = client_factory("staff")
+    with get_db() as conn:
+        ch = make_char(conn, approved=1)
+        xp.adjust_xp(conn, ch["id"], 3, "test", "u")
+    st.post(f"/staff/characters/{ch['id']}/delete", data={"_csrf": csrf(st), "confirm": ch["name"]})
+    with get_db() as conn:
+        assert get_character(conn, ch["id"]) is None
+        assert conn.execute("SELECT COUNT(*) AS n FROM ledger_entries WHERE character_id=?", (ch["id"],)).fetchone()["n"] == 0

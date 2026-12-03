@@ -143,6 +143,22 @@ async def wish_send(request: Request, character_id: int, item_id: int, user: dic
 
 # ── Staff ────────────────────────────────────────────────────────────────────
 
+def _stale(conn, spends) -> dict:
+    """Live re-check of pending spends: if the rules or the sheet moved, say so (id -> reason)."""
+    stale = {}
+    for s in spends:
+        ch = get_character(conn, s["character_id"])
+        from ..xp_rules import calculate_cost
+        cost, err = calculate_cost(s["category"], s["current_dots"], s["new_dots"]) if s["verified_cost"] else (0, None)
+        sheet_now = (ch.get("sheet_json") or {}).get(s["trait_key"]) if s["trait_key"] else None
+        if err or (s["verified_cost"] and cost != s["verified_cost"]):
+            stale[s["id"]] = f"Rules now price this at {cost} XP"
+        elif s["trait_key"] and s["kind"] in ("attribute", "skill", "discipline", "blood_potency", "humanity") \
+                and s["category"] != "Ghoul Discipline" and int(sheet_now or 0) != s["current_dots"]:
+            stale[s["id"]] = f"Sheet now shows {int(sheet_now or 0)} dots"
+    return stale
+
+
 @staff_router.get("", response_class=HTMLResponse)
 async def staff_xp(request: Request, user: dict = Depends(require_permission("approve_xp"))):
     with get_db() as conn:
@@ -152,18 +168,7 @@ async def staff_xp(request: Request, user: dict = Depends(require_permission("ap
                    recent_spends=[s for s in xp.list_spends(conn, limit=15) if s["status"] != "pending"],
                    characters=[c for c in list_characters(conn, queue="approved")], cap=dict(zip(("enabled", "amount"), xp.cap_settings(conn))),
                    ls_limit={"enabled": int((get_settings(conn) or {}).get("loresheet_limit_enabled") or 0), "amount": int((get_settings(conn) or {}).get("loresheet_limit") or 3)})
-        # Live re-check of every pending spend: if the rules or the sheet moved, say so.
-        stale = {}
-        for s in ctx["spends"]:
-            ch = get_character(conn, s["character_id"])
-            from ..xp_rules import calculate_cost
-            cost, err = calculate_cost(s["category"], s["current_dots"], s["new_dots"]) if s["verified_cost"] else (0, None)
-            sheet_now = (ch.get("sheet_json") or {}).get(s["trait_key"]) if s["trait_key"] else None
-            if err or (s["verified_cost"] and cost != s["verified_cost"]):
-                stale[s["id"]] = f"Rules now price this at {cost} XP"
-            elif s["trait_key"] and s["kind"] in ("attribute", "skill", "discipline", "blood_potency", "humanity") \
-                    and s["category"] != "Ghoul Discipline" and int(sheet_now or 0) != s["current_dots"]:
-                stale[s["id"]] = f"Sheet now shows {int(sheet_now or 0)} dots"
+        stale = _stale(conn, ctx["spends"])
         ctx["stale"] = stale
     return templates.TemplateResponse(request, "staff/xp.html", _ctx(request, **ctx))
 
@@ -171,6 +176,39 @@ async def staff_xp(request: Request, user: dict = Depends(require_permission("ap
 def _back(request: Request, msg: str, kind: str = "success"):
     _flash(request, msg, kind)
     return RedirectResponse(url="/staff/xp", status_code=303)
+
+
+@staff_router.post("/bulk-claims")
+async def bulk_claims(request: Request, user: dict = Depends(require_permission("approve_xp")), _: None = Depends(csrf_protect)):
+    """Approve every waiting claim at the amount the player claimed. Anything that fails (cap, etc.) is skipped and reported."""
+    done, skipped = 0, []
+    with get_db() as conn:
+        for cl in xp.list_claims(conn, status="pending"):
+            try:
+                xp.approve_claim(conn, cl["id"], str(user["id"]), None)
+                done += 1
+            except ValueError as e:
+                skipped.append(f"{cl['character_name']}: {e}")
+    return _back(request, f"Approved {done} claim(s)." + (f" Skipped {len(skipped)}: " + "; ".join(skipped[:3]) if skipped else ""), "success" if not skipped else "info")
+
+
+@staff_router.post("/bulk-spends")
+async def bulk_spends(request: Request, user: dict = Depends(require_permission("approve_xp")), _: None = Depends(csrf_protect)):
+    """Approve every waiting spend that isn't flagged as out of date; flagged ones stay for a person to look at."""
+    done, left = 0, 0
+    with get_db() as conn:
+        pending = xp.list_spends(conn, status="pending")
+        stale = _stale(conn, pending)
+        for sp in pending:
+            if sp["id"] in stale:
+                left += 1
+                continue
+            try:
+                xp.approve_spend(conn, sp["id"], str(user["id"]))
+                done += 1
+            except ValueError:
+                left += 1
+    return _back(request, f"Approved {done} spend(s)." + (f" {left} left for you to check." if left else ""), "success" if not left else "info")
 
 
 @staff_router.post("/claims/{claim_id}/approve")

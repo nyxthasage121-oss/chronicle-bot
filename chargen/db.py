@@ -712,3 +712,22 @@ def write_audit(
     ))
 
 
+
+
+def purge_character(conn, character_id: int) -> None:
+    """Delete a character and everything that hangs off it (foreign keys aren't enforced, so do it by hand).
+    Any other character that was a Mawla sheet for this one goes too."""
+    ids = [character_id] + [r["id"] for r in conn.execute("SELECT id FROM characters WHERE mawla_of_character_id=?", (character_id,))]
+    tables = [r["name"] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")]
+    marks = ",".join("?" * len(ids))
+    for t in tables:
+        if t in ("audit_log", "characters", "_migrations"):
+            continue
+        cols = {r["name"] for r in conn.execute(f"PRAGMA table_info({t})")}
+        for col in ("character_id", "parent_character_id", "creditor_character_id", "debtor_character_id", "sheet_character_id", "sire_character_id"):
+            if col in cols:
+                if col in ("sheet_character_id", "sire_character_id"):
+                    conn.execute(f"UPDATE {t} SET {col}=NULL WHERE {col} IN ({marks})", ids)
+                else:
+                    conn.execute(f"DELETE FROM {t} WHERE {col} IN ({marks})", ids)
+    conn.execute(f"DELETE FROM characters WHERE id IN ({marks})", ids)

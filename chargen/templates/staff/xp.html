@@ -7,7 +7,8 @@
     {% if period %}Open period: <span class="text-bone-300">{{ period.label }}</span>.{% else %}<span class="text-blood-400">No period is open.</span>{% endif %}</p>
 
   <div class="gilded p-5 mb-5">
-    <p class="label-gold mb-2">Claims waiting ({{ claims|length }})</p>
+    <div class="flex items-center justify-between mb-2"><p class="label-gold">Claims waiting ({{ claims|length }})</p>
+      {% if claims|length > 1 %}<form method="post" action="/staff/xp/bulk-claims" onsubmit="return confirm('Approve all {{ claims|length }} claims as claimed?')"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn-ghost text-xs">Approve all as claimed</button></form>{% endif %}</div>
     {% for cl in claims %}
     <div class="border-b border-ink-800 py-3">
       <p class="font-garamond text-bone-200"><a href="/characters/{{ cl.character_id }}" class="underline">{{ cl.character_name }}</a>
@@ -28,7 +29,8 @@
   </div>
 
   <div class="gilded p-5 mb-5">
-    <p class="label-gold mb-2">Purchases waiting ({{ spends|length }})</p>
+    <div class="flex items-center justify-between mb-2"><p class="label-gold">Purchases waiting ({{ spends|length }})</p>
+      {% if spends|length > 1 %}<form method="post" action="/staff/xp/bulk-spends" onsubmit="return confirm('Approve every purchase that has no warning?')"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn-ghost text-xs">Approve all without warnings</button></form>{% endif %}</div>
     {% for s in spends %}
     <div class="border-b border-ink-800 py-3">
       <p class="font-garamond text-bone-200"><a href="/characters/{{ s.character_id }}" class="underline">{{ s.character_name }}</a>

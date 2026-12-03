@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}XP history — {{ c.name }}{% endblock %}
+{% block content %}
+<div class="max-w-4xl">
+  <p class="label-gold mb-1"><a href="/staff/characters/{{ c.id }}" class="hover:text-gold-400">← {{ c.name }}</a></p>
+  <h1 class="font-cinzel text-3xl text-bone-200 mb-4">XP history</h1>
+  <div class="gilded-inset p-4 mb-5 flex flex-wrap gap-x-8 gap-y-1 font-garamond text-sm text-bone-300">
+    <span><span class="label-gold">Total</span> {{ s.total }}</span><span><span class="label-gold">Spent</span> {{ s.spent }}</span>
+    <span><span class="label-gold">Available</span> {{ s.available }}</span><span><span class="label-gold">Waiting on approval</span> {{ s.pending }}</span>
+    {% if s.cap_on %}<span><span class="label-gold">Cap</span> {{ s.earned }} of {{ s.cap }} earned</span>{% endif %}</div>
+  {% if 'adjust_xp' in perms %}<form method="post" action="/staff/xp/adjust" class="gilded-inset p-3 mb-5 flex flex-wrap gap-2 items-center">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="character_id" value="{{ c.id }}">
+    <span class="label-gold">Adjust by hand</span><input type="number" name="amount" placeholder="+5 or -3" class="text-sm w-28" required><input name="note" placeholder="Why (goes in the ledger)" class="text-sm flex-1" required><button class="btn-ghost text-xs">Apply</button></form>{% endif %}
+  <div class="gilded p-5">
+    <table class="w-full text-sm font-garamond text-bone-300">
+      <tr class="text-xs text-bone-600"><th class="text-left">When</th><th class="text-left">What</th><th>XP</th><th class="text-left pl-4">Note</th><th class="text-left">By</th></tr>
+      {% for r in rows %}<tr class="border-t border-ink-800"><td class="py-1 pr-3 text-xs text-bone-500">{{ (r.created_at or '')[:16] }}</td><td>{{ r.entry_type | replace('_',' ') | title }}</td>
+        <td class="text-center {{ 'text-gold-400' if r.xp_delta > 0 else 'text-blood-400' }}">{{ '%+d' % r.xp_delta }}</td><td class="pl-4 text-bone-400">{{ r.note or '' }}</td><td class="text-xs text-bone-600">{{ r.created_by or '' }}</td></tr>
+      {% else %}<tr><td colspan="5" class="italic text-bone-600 py-3">Nothing yet.</td></tr>{% endfor %}
+    </table>
+  </div>
+</div>
+{% endblock %}

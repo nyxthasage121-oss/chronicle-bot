@@ -57,6 +57,7 @@
       <textarea name="reason" required rows="3" placeholder="What needs to change? Shown to the player" class="w-full bg-ink-900 border border-ink-700 text-bone-300 p-2 text-sm mb-2"></textarea>
       <button class="btn-ghost text-xs">Return to player</button></form>
   </div>{% endif %}
+  {% if 'approve_xp' in perms and c.is_approved %}<a href="/staff/characters/{{ c.id }}/xp" class="btn-ghost text-xs inline-block mt-4 mr-3">XP history</a>{% endif %}
   {% if 'view_as' in perms %}<form method="post" action="/staff/view-as" class="mt-4"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="discord_id" value="{{ c.discord_id }}"><button class="btn-ghost text-xs">View as {{ owner or 'this player' }} (read only)</button></form>{% endif %}
   {% if 'staff_notes' in perms %}
   <form method="post" action="/staff/characters/{{ c.id }}/notes" class="gilded-inset p-3 mt-6">
