@@ -217,3 +217,19 @@ def test_ancilla_needs_full_flaw_allowance(client_factory):
          "character_tier": "ancilla", **raw_traits(xp=30)}
     r = p.post("/characters/new", data=d, follow_redirects=False)   # 2 flaw dots only
     assert r.status_code == 200 and "at least 3 dots of Flaws" in r.text
+
+
+def test_mortal_sheet_drops_disciplines(client_factory):
+    import json as j
+    from chargen.db import get_db
+    from tests.conftest import csrf
+    from tests.test_flow import raw_traits
+    p = client_factory("player")
+    t = raw_traits(xp=0)
+    t.update(disc_potence="1")
+    d = {"_csrf": csrf(p), "name": "MortalDisc", "clan": "", "character_type": "mortal",
+         "character_tier": "neonate", **t, "blood_potency": "3"}
+    assert p.post("/characters/new", data=d, follow_redirects=False).status_code == 303
+    with get_db() as c:
+        sh = j.loads(c.execute("SELECT sheet_json FROM characters WHERE name='MortalDisc'").fetchone()["sheet_json"])
+    assert not [k for k in sh if k.startswith("disc_")] and "blood_potency" not in sh

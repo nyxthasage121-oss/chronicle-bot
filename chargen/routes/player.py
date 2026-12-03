@@ -471,10 +471,16 @@ async def character_create(
         sheet.setdefault("humanity", 7)
         # Ghouls + Revenants don't have Hunger or independent BP
         sheet.pop("hunger", None)
+        sheet.pop("blood_potency", None)
     elif character_type == "mortal":
         sheet.setdefault("humanity", 7)
         sheet.pop("hunger", None)
         sheet.pop("blood_potency", None)
+        # Mortals have no Disciplines (or the powers/rituals that hang off them).
+        for _k in [k for k in sheet if k.startswith("disc_")]:
+            sheet.pop(_k, None)
+        for _k in ("powers", "rituals", "ceremonies", "formulae"):
+            sheet.pop(_k, None)
 
     # Apply the predator type's flat Humanity / Blood Potency grants on top of
     # the seeded base. The wizard previews this, but humanity/BP are seeded
