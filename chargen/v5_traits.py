@@ -1742,4 +1742,15 @@ def validate_loresheets(sheet: dict, clan: str) -> list[str]:
             dslugs = _slugs((d or {}).get("clan_restriction"))
             if dslugs and (clan or "").lower() not in dslugs:
                 errors.append(f"{cat['name']} entry {lv} is only for " + " / ".join(d["clan_restriction"]) + ".")
+            for g in (d or {}).get("grants") or []:
+                if g.get("kind") != "flaw_choice":
+                    continue
+                gkey = f"ls:{cat['id']}:{lv}"
+                picked = [f for f in sheet.get("flaws") or []
+                          if isinstance(f, dict) and f.get("gkey") == gkey]
+                ok = {o["name"].lower() for o in g.get("options") or []}
+                if len(picked) != 1 or str(picked[0].get("name", "")).lower() not in ok:
+                    errors.append(f"{cat['name']} ({lv}): choose one of " + " / ".join(o["name"] for o in g["options"]) + " as its Flaw.")
+                elif g.get("needs_detail") and not str(picked[0].get("detail", "")).strip():
+                    errors.append(f"{cat['name']} ({lv}): say which {picked[0]['name']}.")
     return errors

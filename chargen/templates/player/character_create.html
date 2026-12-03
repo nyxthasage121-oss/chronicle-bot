@@ -1883,6 +1883,23 @@
                         </template>
                       </div>
                     </template>
+                    {# "Choose one Flaw" — shown when this entry is taken. #}
+                    <template x-if="hasLoresheetLevel(ls, d.dot) && flawChoiceFor(ls.id, d.dot)">
+                      <div class="ml-5 mt-1 mb-1.5 gilded-inset px-2 py-1.5">
+                        <p class="text-[0.55rem] text-bone-700 mb-1" x-text="flawChoiceFor(ls.id, d.dot).prompt || 'Choose one Flaw'"></p>
+                        <template x-for="opt in flawChoiceFor(ls.id, d.dot).options" :key="opt.name">
+                          <label class="flex items-center gap-1.5 text-[0.6rem] py-0.5 cursor-pointer">
+                            <input type="radio" class="accent-[#8B1A1A]" :checked="flawChoicePicked(ls.id, d.dot) === opt.name"
+                                   @change="pickFlawChoice(ls.id, d.dot, opt)">
+                            <span class="text-bone-400" x-text="opt.name + (opt.detail ? ' (' + opt.detail + ')' : '') + ' (' + opt.dots + ')'"></span>
+                          </label>
+                        </template>
+                        <template x-if="flawChoiceFor(ls.id, d.dot).needs_detail && flawChoiceEntry(ls.id, d.dot)">
+                          <input type="text" maxlength="80" x-model="flawChoiceEntry(ls.id, d.dot).detail"
+                                 placeholder="Which bane or ward?" class="w-full mt-1 text-[0.6rem]">
+                        </template>
+                      </div>
+                    </template>
                     {# Free specialties this entry grants — pick the skill / name for each. #}
                     <template x-if="hasLoresheetLevel(ls, d.dot) && specGrantsFor(ls.id, d.dot).length">
                       <div class="ml-5 mt-1 mb-1.5 gilded-inset px-2 py-1.5">
@@ -2455,6 +2472,23 @@
                       <span class="text-bone-700" x-text="' — ' + (d.dot * 3) + ' XP'"></span>
                     </span>
                   </button>
+                  {# "Choose one Flaw" — shown when this entry is taken. #}
+                    <template x-if="hasXpLoresheetLevel(ls.id, d.dot) && flawChoiceFor(ls.id, d.dot)">
+                      <div class="ml-5 mt-1 mb-1.5 gilded-inset px-2 py-1.5">
+                        <p class="text-[0.55rem] text-bone-700 mb-1" x-text="flawChoiceFor(ls.id, d.dot).prompt || 'Choose one Flaw'"></p>
+                        <template x-for="opt in flawChoiceFor(ls.id, d.dot).options" :key="opt.name">
+                          <label class="flex items-center gap-1.5 text-[0.6rem] py-0.5 cursor-pointer">
+                            <input type="radio" class="accent-[#8B1A1A]" :checked="flawChoicePicked(ls.id, d.dot) === opt.name"
+                                   @change="pickFlawChoice(ls.id, d.dot, opt)">
+                            <span class="text-bone-400" x-text="opt.name + (opt.detail ? ' (' + opt.detail + ')' : '') + ' (' + opt.dots + ')'"></span>
+                          </label>
+                        </template>
+                        <template x-if="flawChoiceFor(ls.id, d.dot).needs_detail && flawChoiceEntry(ls.id, d.dot)">
+                          <input type="text" maxlength="80" x-model="flawChoiceEntry(ls.id, d.dot).detail"
+                                 placeholder="Which bane or ward?" class="w-full mt-1 text-[0.6rem]">
+                        </template>
+                      </div>
+                    </template>
                   {# Choose-among distributor — shown when an XP-bought choice entry is taken. #}
                   <template x-if="hasXpLoresheetLevel(ls.id, d.dot) && choiceGrantFor(ls.id, d.dot)">
                     <div class="ml-5 mt-1 mb-1.5 gilded-inset px-2 py-1.5">
@@ -4418,7 +4452,7 @@
         const gkey = 'ls:' + id + ':' + dot;
         for (const g of this._loresheetDotGrants(id, dot)) {
           if (g.kind === 'specialty' || g.kind === 'free_ritual') continue;   // handled elsewhere
-          if (g.kind === 'choice' || g.kind === 'discipline_access') continue;   // player distributes / picks these
+          if (g.kind === 'choice' || g.kind === 'discipline_access' || g.kind === 'flaw_choice') continue;   // player distributes / picks these
           const list = this._grantList(g.kind);
           if (list.some(x => x.gkey === gkey && x.name === g.name)) continue;
           list.push({ name: g.name, dots: g.dots || 1, src: 'loresheet', gkey });
@@ -4508,6 +4542,23 @@
           e.dots -= 1;
           if (e.dots <= 0) this.backgrounds.splice(this.backgrounds.indexOf(e), 1);
         }
+      },
+      // "Choose one Flaw" grants — the pick is a flaw tagged src:'loresheet' under the dot's gkey.
+      flawChoiceFor(id, dot) {
+        return this._loresheetDotGrants(id, dot).find(g => g.kind === 'flaw_choice') || null;
+      },
+      flawChoiceEntry(id, dot) {
+        const gkey = 'ls:' + id + ':' + dot;
+        return this.flaws.find(x => x.gkey === gkey) || null;
+      },
+      flawChoicePicked(id, dot) {
+        const e = this.flawChoiceEntry(id, dot);
+        return e ? e.name : '';
+      },
+      pickFlawChoice(id, dot, opt) {
+        const gkey = 'ls:' + id + ':' + dot;
+        for (let i = this.flaws.length - 1; i >= 0; i--) if (this.flaws[i].gkey === gkey) this.flaws.splice(i, 1);
+        this.flaws.push({ name: opt.name, dots: opt.dots || 1, detail: opt.detail || '', src: 'loresheet', gkey });
       },
       toggleLoresheetLevel(ls, level) {
         ls.levels = ls.levels || [];

@@ -1828,6 +1828,21 @@
             ],
             "in_clan": true,
             "teacher_free": true
+          },
+          {
+            "kind": "flaw_choice",
+            "prompt": "Choose one Flaw (when you learn your first Oblivion dot)",
+            "needs_detail": true,
+            "options": [
+              {
+                "name": "Folkloric Bane",
+                "dots": 1
+              },
+              {
+                "name": "Folkloric Block",
+                "dots": 1
+              }
+            ]
           }
         ]
       },
@@ -3412,6 +3427,21 @@
             "kind": "background",
             "name": "Herd",
             "dots": 2
+          },
+          {
+            "kind": "flaw_choice",
+            "prompt": "Choose one Flaw",
+            "options": [
+              {
+                "name": "Addiction",
+                "dots": 1
+              },
+              {
+                "name": "Dark Secret",
+                "dots": 1,
+                "detail": "Plague Bearer"
+              }
+            ]
           }
         ]
       },

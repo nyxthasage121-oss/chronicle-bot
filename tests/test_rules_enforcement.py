@@ -535,3 +535,20 @@ def test_cult_merits_need_the_right_cult():
     # granted entries exempt
     assert validate_cult_traits({"merits": [{"name": "Gardener", "dots": 1, "src": "loresheet"}]}) == []
     assert validate_cult_traits({"merits": [{"name": "Iron Will", "dots": 1}]}) == []
+
+
+def test_loresheet_flaw_choice_must_be_picked():
+    from chargen.v5_traits import validate_loresheets
+    sheet = {"loresheets": [{"id": "minneapolis", "levels": [1]}], "flaws": []}
+    assert any("choose one" in e for e in validate_loresheets(sheet, "brujah"))
+    sheet["flaws"] = [{"name": "Addiction", "dots": 1, "src": "loresheet", "gkey": "ls:minneapolis:1"}]
+    assert validate_loresheets(sheet, "brujah") == []
+    sheet["flaws"][0]["name"] = "Enemy"
+    assert validate_loresheets(sheet, "brujah")
+    from chargen.v5_traits import LORESHEET_CATALOG
+    aid = next(l["id"] for l in LORESHEET_CATALOG if "ankou" in l["name"].lower())
+    ank = {"loresheets": [{"id": aid, "levels": [2]}],
+           "flaws": [{"name": "Folkloric Bane", "dots": 1, "src": "loresheet", "gkey": f"ls:{aid}:2"}]}
+    assert any("say which" in e for e in validate_loresheets(ank, "malkavian"))
+    ank["flaws"][0]["detail"] = "garlic"
+    assert validate_loresheets(ank, "malkavian") == []
