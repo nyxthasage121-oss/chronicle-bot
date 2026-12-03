@@ -2634,6 +2634,35 @@
         </p>
       </div>
 
+      {# Checklist: every rule the server will check, with a jump back to the step that fixes it. #}
+      <div class="gilded p-5 mb-5" :class="reviewProblems.length ? 'border-l-2 border-blood-bright' : 'border-l-2 border-gold-500'">
+        <p class="label-gold mb-3 text-xs">
+          <span x-show="!reviewProblems.length" class="text-gold-400">✓ Ready to submit</span>
+          <span x-show="reviewProblems.length" class="text-blood-400"
+                x-text="reviewProblems.length + ' thing' + (reviewProblems.length === 1 ? '' : 's') + ' to fix before submitting'"></span>
+        </p>
+        <ul class="space-y-1.5">
+          <template x-for="c in reviewChecks" :key="c.label">
+            <li class="flex items-start gap-2 text-sm font-garamond">
+              <span class="mt-0.5 shrink-0" :class="c.ok ? 'text-gold-500' : 'text-blood-400'" x-text="c.ok ? '✓' : '✗'"></span>
+              <span class="flex-1" :class="c.ok ? 'text-bone-500' : 'text-bone-200'">
+                <span x-text="c.label"></span>
+                <span x-show="!c.ok && c.detail" class="block text-xs text-bone-500 italic" x-text="c.detail"></span>
+              </span>
+              <button type="button" x-show="!c.ok" @click="goStep(c.step)"
+                      class="btn-ghost font-cinzel text-[0.55rem] tracking-widest px-2 py-1 shrink-0">Fix</button>
+            </li>
+          </template>
+        </ul>
+        <div class="mt-3 pt-3 border-t border-ink-800 text-xs font-garamond text-bone-500 flex flex-wrap gap-x-6 gap-y-1">
+          <span x-show="charName.character_type === 'kindred'">Humanity <span class="text-bone-300" x-text="sheet.humanity"></span></span>
+          <span x-show="charName.character_type === 'kindred'">Blood Potency <span class="text-bone-300" x-text="sheet.blood_potency"></span></span>
+          <span>Health <span class="text-bone-300" x-text="healthMax"></span></span>
+          <span>Willpower <span class="text-bone-300" x-text="willpowerMax"></span></span>
+          <span x-show="charName.character_type === 'kindred'">Starting XP <span class="text-bone-300" x-text="xpSpent + ' / ' + xpPool"></span></span>
+        </div>
+      </div>
+
       <div class="gilded p-6 mb-5 space-y-5" :class="charName.clan ? 'clan-' + charName.clan : ''">
 
         {# Identity #}
@@ -2834,7 +2863,7 @@
                     ? 'btn-send'
                     : 'btn-ghost opacity-40 cursor-not-allowed'"
                   class="font-cinzel tracking-widest text-xs">
-            Submit for Approval
+            <span x-text="reviewProblems.length ? 'Submit anyway' : 'Submit for Approval'"></span>
           </button>
         </div>
       </div>
@@ -4712,6 +4741,59 @@
           this.loresheets.splice(i, 1);
         }
       },
+
+      // ── Review checklist (Vow step) ──────────────────────────────────
+      // One row per thing the server will check at submit, so a player sees
+      // every problem in one place with a button back to the step that fixes
+      // it. The server stays the authority; this only mirrors it.
+      get reviewChecks() {
+        const out = [];
+        const t = this.charName.character_type, tier = this.charName.character_tier;
+        const add = (ok, label, detail, step) => out.push({ ok: !!ok, label, detail: detail || '', step });
+        const kindred = t === 'kindred';
+        add((this.charName.name || '').trim(), 'Character name', 'Give your character a name.', 1);
+        if (kindred) {
+          add(this.charName.clan, 'Clan', 'Pick a clan.', 3);
+          add(this.charName.predator_type, 'Predator type', 'Pick a predator type.', 4);
+        }
+        if (t === 'ghoul') add((this.charName.ghoul_regnant || '').trim(), 'Domitor named', 'A ghoul must name their domitor.', 1);
+        if (!this.isInMemoriam) {
+          add(this.attrSpreadComplete, 'Attributes follow the V5 spread', 'One 4, three 3s, four 2s, one 1 (before Starting XP).', 6);
+          add(this.skillSpreadComplete, 'Skills follow a distribution', 'Pick a skill distribution and fill it exactly.', 7);
+        }
+        if (kindred && !this.isThinblood()) {
+          add(this.discDotsPlaced === this.discDotsTarget, 'Discipline spread',
+              this.discDotsPlaced + ' of ' + this.discDotsTarget + ' base dots placed.', 9);
+        }
+        const u = this.budgetUsed, b = this.budgets;
+        const adv = u.merits + u.advantages + u.backgrounds + u.loresheets;
+        const advMax = b.merits + b.advantages + b.backgrounds;
+        add(adv <= advMax, 'Advantages within the pool', adv + ' of ' + advMax + ' dots used.', 8);
+        const flawMin = (tier === 'ancilla' && kindred) ? Math.min(b.flaw_cap, 3) : 2;
+        add(u.flaws >= flawMin && u.flaws <= b.flaw_cap, 'Flaws within limits',
+            u.flaws + ' dots — need ' + (flawMin === b.flaw_cap ? flawMin : flawMin + '–' + b.flaw_cap) + '.', 8);
+        if (this.isThinblood()) add(this.tbMeritCount() === this.tbFlawCount() && this.tbMeritCount() >= 1,
+            'Thin-Blood Merits and Flaws balanced', 'Take 1–3 Thin-Blood Merits and the same number of Flaws.', 8);
+        add(!this.detailProblem(), 'Merit / Flaw details filled in', this.detailProblem(), 8);
+        add(!this.loreSpecProblem(), 'Loresheet choices made', this.loreSpecProblem(), 8);
+        if (kindred && !this.isInMemoriam) {
+          add(this.xpUnspent === 0, 'Starting XP spent',
+              this.xpRemaining + ' XP left — spend at least ' + this.xpUnspent + ' more (you may carry ' + this.maxBankedXp + ').', 12);
+        }
+        if (this.xpRemaining < 0) add(false, 'Starting XP not overspent', 'You are ' + (-this.xpRemaining) + ' XP over.', 12);
+        if (this.isInMemoriam) {
+          const eras = (this.im.eras || []);
+          add(this.im.generation && this.im.embrace_age && eras.length && eras.every(e => e.type), 'Era log complete',
+              'Pick a generation, an Embrace age, and a type for every era.', 2);
+          add(eras.every(e => e.type !== 'violence' || (e.gambit_roll >= 1 && e.gambit_roll <= 10)) &&
+              eras.every(e => !e.gambit_taken || (e.gambit_roll >= 1 && e.gambit_roll <= 10)),
+              'Era dice rolled', 'Every Violence era and every gambit needs its d10.', 2);
+          add(this.imTotals.touchstonesToRemove === 0, 'Humanity floor', 'Humanity bottoms out at 4 — drop ' + this.imTotals.touchstonesToRemove + ' Touchstone(s).', 11);
+        }
+        add(this.touchstonesOk(), 'Touchstones', 'Need 2–3 Touchstones with Convictions (you have ' + this.touchstones.length + ').', 11);
+        return out;
+      },
+      get reviewProblems() { return this.reviewChecks.filter(c => !c.ok); },
 
       // Touchstone+Conviction pairs. V5 chargen: 2–3 pairs.
       addTouchstonePair() {

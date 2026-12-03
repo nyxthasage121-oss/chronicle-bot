@@ -301,3 +301,8 @@ def test_in_memoriam_submit_recomputes_and_grants_dark_secret(client_factory):
     assert any(f.get("src") == "im_violence" and f["dots"] == 2 for f in sh["flaws"])
     d["name"] = "IMBad"; d["in_memoriam"] = j.dumps({**im, "eras": im["eras"] * 3})
     assert p.post("/characters/new", data=d, follow_redirects=False).status_code == 200
+
+
+def test_wizard_has_review_checklist(client_factory):
+    page = client_factory("player").get("/characters/new").text
+    assert "get reviewChecks()" in page and "Ready to submit" in page and "Submit anyway" in page
