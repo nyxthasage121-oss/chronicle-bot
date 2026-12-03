@@ -345,6 +345,8 @@ async def character_create(
             errors.append("Please select a revenant family.")
         if predator_type and predator_type not in _PREDATOR_TYPES:
             errors.append("Please select a valid predator type.")
+        elif predator_type and predator_type not in _available_predator_types():
+            errors.append(f"{predator_type} is locked in this chronicle — ask staff to unlock it.")
 
         # Touchstones: V5 chargen requires 2-3. Only enforce on full-sheet
         # final submissions; short-form submits skip the Soul step entirely.
@@ -543,6 +545,16 @@ async def character_create(
         # Open mode = no enforcement (players just enter their sheet). In Memoriam
         # characters follow the Era rules instead of the Standard spreads, so they
         # skip this Standard RAW check too (IM validation lives in the Era flow).
+        # Merit clan limits / exclusions and Discipline-power prerequisites
+        # (amalgams, one power per lower level, named prerequisites) hold in
+        # every mode except Open, including In Memoriam and homebrew.
+        if _creation_mode != "open" and character_type == "kindred":
+            from ..v5_traits import (validate_merit_rules, validate_powers,
+                                     validate_ritual_prereqs)
+            rule_errors = (validate_merit_rules(sheet, clan)
+                           + validate_powers(sheet) + validate_ritual_prereqs(sheet))
+            if rule_errors:
+                return _rerender_wizard(rule_errors)
         if _creation_mode != "open" and _ruleset == "standard" and ancilla_mode != "in_memoriam":
             from ..db import tier_budget
             _bud = tier_budget(_settings, character_tier)
@@ -721,6 +733,7 @@ async def character_resume_draft(
         "concept":          char.get("concept") or "",
         "profile_blurb":    char.get("profile_blurb") or "",
         "submission_notes": char.get("submission_notes") or "",
+        "return_reason":    (char.get("rejection_reason") or "") if char.get("rejected_at") else "",
         "has_ingrained_flaw": "on" if char.get("has_ingrained_flaw") else "",
         "character_type":   char.get("character_type") or "kindred",
         "revenant_family":  char.get("revenant_family") or "",

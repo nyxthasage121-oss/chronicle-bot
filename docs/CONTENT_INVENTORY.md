@@ -43,9 +43,9 @@ Attributes 9, Skills 27, Disciplines 12: Animalism, Auspex, Blood Sorcery, Celer
 
 ## Merits and Flaws
 
-**Merits: 118** — sources: — (117), courts-of-the-damned (1)
+**Merits: 120** — sources: — (117), courts-of-the-damned (3)
 
-Categories: Archaic (1), Autarkis (1), Blood Ties (3), Bonding (5), Boons and Debts (2), Caitiff specific (5), Cult (15), Fame (3), Feeding (5), Ghoul specific (2), Haven (21), Influence (2), Kindred (2), Linguistics (1), Looks (8), Mask (3), Mental (4), Mortals (7), Mythic (7), Other (1), Psychological (2), Resources (3), Thin-blood specific (15)
+Categories: Archaic (1), Autarkis (1), Blood Ties (3), Bonding (5), Boons and Debts (2), Caitiff specific (5), Cult (15), Fame (3), Feeding (5), Ghoul specific (2), Haven (21), Influence (2), Kindred (2), Linguistics (1), Looks (8), Mask (3), Mental (4), Mortals (7), Mythic (7), Optional (Occult) (2), Other (1), Psychological (2), Resources (3), Thin-blood specific (15)
 
 **Flaws: 110** — sources: — (110)
 

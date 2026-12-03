@@ -561,6 +561,56 @@ def is_component_allowed(conn, component_type: str, component_id: str,
     return get_restriction(conn, component_type, component_id, "banned") is None
 
 
+def set_restriction(conn, component_type: str, component_id: str, mode: str,
+                    reason: str | None = None, updated_by: str | None = None) -> None:
+    """Upsert a chronicle_restrictions row; mode is 'banned' or 'unlocked'."""
+    if mode not in ("banned", "unlocked"):
+        raise ValueError(f"mode must be 'banned' or 'unlocked', got {mode!r}")
+    now = _now()
+    if get_restriction(conn, component_type, component_id, mode):
+        conn.execute(
+            "UPDATE chronicle_restrictions SET reason=?, updated_by=?, updated_at=? "
+            "WHERE component_type=? AND component_id=? AND mode=?",
+            (reason, updated_by, now, component_type, component_id, mode))
+    else:
+        conn.execute(
+            "INSERT INTO chronicle_restrictions "
+            "(component_type, component_id, mode, reason, updated_by, updated_at) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (component_type, component_id, mode, reason, updated_by, now))
+        write_audit(conn, updated_by, "set_restriction", "chronicle_restriction", None,
+                    after={"component_type": component_type, "component_id": component_id, "mode": mode})
+
+
+def clear_restriction(conn, component_type: str, component_id: str, mode: str,
+                      actor_id: str | None = None) -> None:
+    if not get_restriction(conn, component_type, component_id, mode):
+        return
+    conn.execute(
+        "DELETE FROM chronicle_restrictions WHERE component_type=? AND component_id=? AND mode=?",
+        (component_type, component_id, mode))
+    write_audit(conn, actor_id, "clear_restriction", "chronicle_restriction", None,
+                before={"component_type": component_type, "component_id": component_id, "mode": mode})
+
+
+def predator_locks(conn) -> list[dict]:
+    """Restricted predator types and whether this chronicle has unlocked each."""
+    from .v5_traits import V5_RESTRICTED_PREDATOR_TYPES
+    return [{"name": n, "unlocked": get_restriction(conn, "predator_type", n, "unlocked") is not None}
+            for n in V5_RESTRICTED_PREDATOR_TYPES]
+
+
+def apply_predator_unlocks(conn, form, actor_id: str) -> None:
+    """Apply the `unlock_predator_<name>` checkboxes from a settings form."""
+    from .v5_traits import V5_RESTRICTED_PREDATOR_TYPES
+    for name in V5_RESTRICTED_PREDATOR_TYPES:
+        if form.get(f"unlock_predator_{name}") == "on":
+            set_restriction(conn, "predator_type", name, "unlocked",
+                            reason="Staff unlock", updated_by=actor_id)
+        else:
+            clear_restriction(conn, "predator_type", name, "unlocked", actor_id=actor_id)
+
+
 def write_audit(
     conn,
     actor_id: str,

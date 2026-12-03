@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from ..db import (
-    add_dev_member, approve_character, chargen_stats, create_character, get_db, get_settings,
+    add_dev_member, apply_predator_unlocks, approve_character, predator_locks, chargen_stats, create_character, get_db, get_settings,
     list_audit, list_dev_members, remove_dev_member, tier_budget, update_character,
     upsert_player, upsert_settings,
 )
@@ -26,12 +26,13 @@ def _flash(request: Request, message: str, kind: str = "success") -> None:
 async def dev_dashboard(request: Request, user: dict = Depends(require_dev)):
     with get_db() as conn:
         cs = dict(get_settings(conn) or {})
+        locks = predator_locks(conn)
         stats = chargen_stats(conn)
         members = list_dev_members(conn)
         audit = list_audit(conn, 15)
         budgets = {t: tier_budget(cs, t) for t in TIERS}
     return templates.TemplateResponse(request, "dev/dashboard.html", _ctx(
-        request, cs=cs, stats=stats, members=members, audit=audit, budgets=budgets, tiers=TIERS, allow_reset=__import__('chargen.config',fromlist=['settings']).settings.ALLOW_RESET,
+        request, cs=cs, stats=stats, members=members, audit=audit, budgets=budgets, tiers=TIERS, predator_locks=locks, allow_reset=__import__('chargen.config',fromlist=['settings']).settings.ALLOW_RESET,
         tier_overrides_json=json.dumps(cs.get("homebrew_tier_budgets") or {}, indent=2)))
 
 
@@ -56,6 +57,7 @@ async def dev_settings(request: Request, user: dict = Depends(require_dev),
                 active_ruleset=form.get("active_ruleset") or "standard",
                 require_sheet_on_create=1 if form.get("require_sheet_on_create") == "on" else 0,
                 max_chars_per_player=cap, homebrew_tier_budgets=overrides)
+            apply_predator_unlocks(conn, form, str(user["id"]))
     except ValueError as exc:
         _flash(request, str(exc), "error")
         return RedirectResponse(url="/dev", status_code=303)

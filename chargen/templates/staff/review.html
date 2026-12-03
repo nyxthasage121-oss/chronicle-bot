@@ -16,6 +16,17 @@
     <a class="btn-ghost text-xs" href="/staff/characters/{{ c.id }}/sheet.pdf" target="_blank">Official V5 sheet (PDF)</a>
     <a class="btn-ghost text-xs" href="/staff/characters/{{ c.id }}/print" target="_blank">Print view</a>
   </div>
+  {% if c.character_type == 'kindred' %}
+  <form method="post" action="/staff/characters/{{ c.id }}/set-ingrained" class="gilded-inset p-3 mb-4 flex flex-wrap items-center gap-3">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <span class="label-gold">Ingrained Discipline Flaw</span>
+    <span class="font-garamond text-xs text-bone-500">{{ 'Player ticked the flaw.' if c.has_ingrained_flaw else 'Not claimed.' }}</span>
+    <select name="discipline" class="bg-ink-900 border border-ink-700 text-bone-300 p-1 text-sm">
+      <option value="">— none —</option>
+      {% for key, label in v5_disciplines %}<option value="{{ key }}" {{ 'selected' if c.ingrained_discipline == key }}>{{ label }}</option>{% endfor %}
+    </select>
+    <button class="btn-ghost text-xs">Set</button>
+  </form>{% endif %}
   {% include "partials/sheet_summary.html" %}
   {% if not c.is_approved and not c.is_draft %}
   <div class="grid md:grid-cols-2 gap-4 mt-6">
@@ -23,7 +34,14 @@
       <input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn-send text-xs">Approve</button></form>
     <form method="post" action="/staff/characters/{{ c.id }}/reject" class="gilded p-4">
       <input type="hidden" name="_csrf" value="{{ csrf_token }}">
-      <textarea name="reason" required rows="2" placeholder="Reason shown to the player" class="w-full bg-ink-900 border border-ink-700 text-bone-300 p-2 text-sm mb-2"></textarea>
+      <p class="label-gold mb-2">Return for changes</p>
+      <p class="font-garamond text-xs text-bone-500 mb-2">The player can reopen the full wizard, change anything on the sheet and resubmit.</p>
+      <div class="flex flex-wrap gap-x-4 gap-y-1 mb-2 font-garamond text-xs text-bone-400">
+        {% for sec in ['Clan & predator', 'Attributes', 'Skills', 'Disciplines & powers', 'Merits & flaws', 'Rituals & ceremonies', 'Touchstones', 'Backstory & concept', 'XP spends'] %}
+        <label class="flex items-center gap-1"><input type="checkbox" name="sections" value="{{ sec }}" class="accent-[#8B1A1A]"> {{ sec }}</label>
+        {% endfor %}
+      </div>
+      <textarea name="reason" required rows="3" placeholder="What needs to change? Shown to the player" class="w-full bg-ink-900 border border-ink-700 text-bone-300 p-2 text-sm mb-2"></textarea>
       <button class="btn-ghost text-xs">Return to player</button></form>
   </div>{% endif %}
 </div>

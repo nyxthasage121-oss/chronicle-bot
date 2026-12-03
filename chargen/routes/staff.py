@@ -3,12 +3,17 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from ..db import (
-    approve_character, chargen_stats, get_character, get_db, get_settings,
+    apply_predator_unlocks, approve_character, chargen_stats, predator_locks, get_character, get_db, get_settings,
     list_characters, reject_character, start_review, tier_budget, upsert_settings,
 )
 from ..deps import csrf_protect, require_staff
 from ..main import _ctx, templates
 from .player import STATE_LABELS, char_state
+from .player import _V5_DISCIPLINES as _v5_disciplines_list
+
+
+def _v5_disciplines():
+    return _v5_disciplines_list
 
 router = APIRouter(prefix="/staff", tags=["staff"])
 
@@ -26,8 +31,9 @@ async def dashboard(request: Request, user: dict = Depends(require_staff)):
         cs = dict(get_settings(conn) or {})
         pending = list_characters(conn, queue="pending")[:8]
         budgets = {t: tier_budget(cs, t) for t in TIERS}
+        locks = predator_locks(conn)
     return templates.TemplateResponse(request, "staff/dashboard.html", _ctx(
-        request, stats=stats, pending=pending, budgets=budgets, tiers=TIERS))
+        request, stats=stats, pending=pending, budgets=budgets, tiers=TIERS, predator_locks=locks))
 
 
 @router.post("/settings")
@@ -45,6 +51,7 @@ async def save_settings(request: Request, user: dict = Depends(require_staff),
                         in_memoriam_enabled=1 if form.get("in_memoriam_enabled") == "on" else 0,
                         creation_mode=form.get("creation_mode") or "guided",
                         max_chars_per_player=cap)
+        apply_predator_unlocks(conn, form, str(user["id"]))
     _flash(request, "Creation settings saved.")
     return RedirectResponse(url="/staff", status_code=303)
 
@@ -73,7 +80,7 @@ async def review(request: Request, character_id: int, user: dict = Depends(requi
             c = get_character(conn, character_id)
     return templates.TemplateResponse(request, "staff/review.html", _ctx(
         request, c=c, owner=(owner or {}).get("username"), state=char_state(c),
-        sheet=c.get("sheet_json") or {}))
+        sheet=c.get("sheet_json") or {}, v5_disciplines=_v5_disciplines()))
 
 
 @router.post("/characters/{character_id}/approve")
@@ -90,9 +97,12 @@ async def reject(request: Request, character_id: int, user: dict = Depends(requi
                  _: None = Depends(csrf_protect)):
     form = await request.form()
     reason = (form.get("reason") or "").strip()
+    sections = [x.strip()[:40] for x in form.getlist("sections") if x.strip()][:12]
     if not reason:
         _flash(request, "Give the player a reason when returning a character.", "error")
         return RedirectResponse(url=f"/staff/characters/{character_id}", status_code=303)
+    if sections:
+        reason = f"{reason}\n\nPlease revisit: {', '.join(sections)}."
     with get_db() as conn:
         c = reject_character(conn, character_id, str(user["id"]), reason)
     _flash(request, f"{c['name']} returned to the player.", "info")
@@ -119,3 +129,29 @@ async def staff_sheet_pdf(character_id: int, user: dict = Depends(require_staff)
     if not char:
         raise HTTPException(status_code=404)
     return pdf_response(char)
+
+
+@router.post("/characters/{character_id}/set-ingrained")
+async def set_ingrained(request: Request, character_id: int, user: dict = Depends(require_staff),
+                        _: None = Depends(csrf_protect)):
+    """Staff grant or clear the Ingrained Discipline Flaw and name its Discipline.
+    The flaw gives a separate 15 XP budget for extra powers in that Discipline
+    (no sheet slot); it is spent through XP spends, not at creation."""
+    from ..db import update_character, write_audit
+    from ..v5_traits import V5_DISCIPLINES
+    form = await request.form()
+    raw = (form.get("discipline") or "").strip()
+    valid = {k for k, _l in V5_DISCIPLINES}
+    if raw and raw not in valid:
+        raise HTTPException(status_code=400, detail="Unknown Discipline")
+    with get_db() as conn:
+        c = get_character(conn, character_id)
+        if not c:
+            raise HTTPException(status_code=404)
+        update_character(conn, character_id, has_ingrained_flaw=1 if raw else 0,
+                         ingrained_discipline=raw or None)
+        write_audit(conn, str(user["id"]), "set_ingrained_discipline", "character", character_id,
+                    before={"ingrained_discipline": c.get("ingrained_discipline")},
+                    after={"ingrained_discipline": raw or None})
+    _flash(request, "Ingrained Discipline Flaw set." if raw else "Ingrained Discipline Flaw cleared.")
+    return RedirectResponse(url=f"/staff/characters/{character_id}", status_code=303)

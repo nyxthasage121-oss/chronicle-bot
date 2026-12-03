@@ -1272,6 +1272,48 @@
       "advanced": false,
       "restriction": "autark",
       "source": "courts-of-the-damned"
+    },
+    {
+      "name": "Protean Sorcerer",
+      "costs": [
+        0
+      ],
+      "summary": "Optional rule. You can learn and teach Blood Sorcery as though it were a Clan Discipline; this replaces Protean as a Clan Discipline for you. Cannot be taken with Oblivion's Corruption. The book lists no dot cost, so staff set one if the chronicle wants it priced.",
+      "category": "Optional (Occult)",
+      "advanced": false,
+      "clan_restriction": [
+        "gangrel",
+        "ministry",
+        "tzimisce"
+      ],
+      "excludes": [
+        "Oblivion's Corruption"
+      ],
+      "clan_discipline_swap": {
+        "remove": "disc_protean",
+        "add": "disc_blood_sorcery"
+      },
+      "source": "courts-of-the-damned"
+    },
+    {
+      "name": "Oblivion's Corruption",
+      "costs": [
+        0
+      ],
+      "summary": "Optional rule, Ministry only. You can learn and teach Oblivion as though it were a Clan Discipline; this replaces Protean as a Clan Discipline for you. Cannot be taken with Protean Sorcerer. The book lists no dot cost, so staff set one if the chronicle wants it priced.",
+      "category": "Optional (Occult)",
+      "advanced": false,
+      "clan_restriction": [
+        "ministry"
+      ],
+      "excludes": [
+        "Protean Sorcerer"
+      ],
+      "clan_discipline_swap": {
+        "remove": "disc_protean",
+        "add": "disc_oblivion"
+      },
+      "source": "courts-of-the-damned"
     }
   ],
   "flaws": [

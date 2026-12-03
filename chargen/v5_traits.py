@@ -1038,7 +1038,7 @@ def validate_chargen_raw(
     # list) and thin-bloods are exempt here; out-of-clan dots bought with starting
     # XP are fine (they're not part of the base allocation).
     if character_type == "kindred":
-        inclan = CLAN_DISCIPLINES.get(clan)
+        inclan = effective_clan_disciplines(clan, trait_names(sheet))
         if inclan is not None:
             allowed = set(inclan) | _predator_disc_options(predator_type)
             disc_labels = dict(V5_DISCIPLINES)
@@ -1189,4 +1189,108 @@ def validate_chargen_raw(
                     f"Thin-Blood Flaw (you have {tb_f})."
                 )
 
+    return errors
+
+
+# ── Merit rules, power prerequisites, in-clan swaps ─────────────────────────
+# Enforced on the server at submission so the checks hold even if the wizard's
+# browser-side gating is bypassed. Wizard JS mirrors these for live feedback.
+
+def trait_names(sheet: dict) -> list[str]:
+    """Lower-cased names of every merit/background/advantage/flaw on a sheet."""
+    out: list[str] = []
+    for key in ("merits", "backgrounds", "advantages", "flaws"):
+        for it in sheet.get(key) or []:
+            if isinstance(it, dict) and it.get("name"):
+                out.append(str(it["name"]).strip().lower())
+    return out
+
+
+def _merit_flaw_by_name() -> dict[str, dict]:
+    return {m["name"].lower(): m for m in MERIT_CATALOG + FLAW_CATALOG}
+
+
+def effective_clan_disciplines(clan: str, names: list[str] | None = None) -> list[str] | None:
+    """In-clan Disciplines for a clan, after any merit that swaps one (Protean
+    Sorcerer / Oblivion's Corruption replace Protean). None for clanless."""
+    base = CLAN_DISCIPLINES.get(clan)
+    if base is None:
+        return None
+    discs = list(base)
+    idx = _merit_flaw_by_name()
+    for n in names or []:
+        swap = (idx.get(n) or {}).get("clan_discipline_swap")
+        if swap and swap["remove"] in discs and swap["add"] not in discs:
+            discs[discs.index(swap["remove"])] = swap["add"]
+    return discs
+
+
+def validate_merit_rules(sheet: dict, clan: str) -> list[str]:
+    """Clan-restricted merits and mutually-exclusive pairs."""
+    errors: list[str] = []
+    idx = _merit_flaw_by_name()
+    taken = trait_names(sheet)
+    for n in taken:
+        m = idx.get(n)
+        if not m:
+            continue
+        allowed = m.get("clan_restriction")
+        if allowed and (clan or "").lower() not in allowed:
+            errors.append(f"{m['name']} is only available to "
+                          + ", ".join(a.title() for a in allowed) + ".")
+        for ex in m.get("excludes") or []:
+            if ex.lower() in taken and n < ex.lower():   # report each pair once
+                errors.append(f"{m['name']} can't be combined with {ex}.")
+    return errors
+
+
+def _power_index() -> dict[tuple[str, str], dict]:
+    return {(d, p["name"].lower()): p for d, ps in DISCIPLINE_POWERS.items() for p in ps}
+
+
+def validate_powers(sheet: dict) -> list[str]:
+    """V5 power prerequisites: a power needs dots in its Discipline, one power at
+    each lower level, its amalgam Discipline at the stated rating, and any named
+    prerequisite power."""
+    errors: list[str] = []
+    powers = [p for p in sheet.get("powers") or [] if isinstance(p, dict)]
+    index = _power_index()
+    labels = dict(V5_DISCIPLINES)
+    have_names = {str(p.get("name", "")).lower() for p in powers}
+    for p in powers:
+        disc, name = p.get("discipline"), str(p.get("name", ""))
+        cat = index.get((disc, name.lower()))
+        level = int(cat["level"] if cat else p.get("level", 1) or 1)
+        label = labels.get(disc, disc)
+        dots = int(sheet.get(disc, 0) or 0)
+        if level > dots:
+            errors.append(f"{name}: a level-{level} power needs {level} dots in {label} (you have {dots}).")
+        for lv in range(1, level):
+            if not any(q.get("discipline") == disc and
+                       int((index.get((disc, str(q.get('name', '')).lower())) or q).get("level", 1) or 1) == lv
+                       for q in powers):
+                errors.append(f"{name}: needs a level-{lv} {label} power first.")
+                break
+        for a in (cat or {}).get("amalgam") or []:
+            if int(sheet.get(a["discipline"], 0) or 0) < a["level"]:
+                errors.append(f"{name}: amalgam — needs {labels.get(a['discipline'], a['discipline'])} {a['level']}.")
+        for req in (cat or {}).get("prerequisite_powers") or []:
+            if req.lower() not in have_names:
+                errors.append(f"{name}: requires the {req} power.")
+    return errors
+
+
+def validate_ritual_prereqs(sheet: dict) -> list[str]:
+    """Ceremonies list the Oblivion power(s) they build on. Having any one of
+    them satisfies it (Misfortune's Hand reads "X or Y"); names we can't find
+    in the power catalog are ignored rather than blocking the player."""
+    errors: list[str] = []
+    known = {p["name"].lower() for ps in DISCIPLINE_POWERS.values() for p in ps}
+    have = {str(p.get("name", "")).lower() for p in sheet.get("powers") or [] if isinstance(p, dict)}
+    cat = {c["name"].lower(): c for c in CEREMONY_CATALOG}
+    for it in sheet.get("ceremonies") or []:
+        c = cat.get(str((it or {}).get("name", "")).lower())
+        reqs = [r for r in (c or {}).get("prerequisite_powers") or [] if r.lower() in known]
+        if reqs and not any(r.lower() in have for r in reqs):
+            errors.append(f"{c['name']} needs the " + " or ".join(reqs) + " power.")
     return errors

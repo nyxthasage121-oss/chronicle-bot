@@ -11,3 +11,14 @@
   </select></label>
 <label class="block mb-3"><span class="label-gold">Characters per player (0 = unlimited)</span>
   <input type="number" min="0" max="20" name="max_chars_per_player" value="{{ cs.get('max_chars_per_player', 2) }}" class="w-24 mt-1 bg-ink-900 border border-ink-700 text-bone-300 p-2 text-sm"></label>
+
+<fieldset class="mb-3 border border-ink-700 p-3">
+  <legend class="label-gold px-1">Restricted predator types</legend>
+  <p class="font-garamond text-xs text-bone-500 mb-2">Hidden from the wizard until unlocked. Tick to let players pick the type.</p>
+  {% for lock in predator_locks | default([]) %}
+  <label class="flex items-center gap-2 mb-1 cursor-pointer">
+    <input type="checkbox" name="unlock_predator_{{ lock.name }}" {{ 'checked' if lock.unlocked }} class="accent-[#8B1A1A]">
+    <span class="font-garamond text-sm text-bone-300">{{ lock.name }}</span>
+  </label>
+  {% endfor %}
+</fieldset>
