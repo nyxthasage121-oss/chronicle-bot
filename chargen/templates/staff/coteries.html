@@ -19,7 +19,7 @@
     {% for r in requests %}<div class="flex flex-wrap items-center justify-between gap-2 py-1 font-garamond text-bone-300">
       <span>{{ r.character_name }} → {{ r.coterie_name }}</span>
       <form method="post" action="/staff/coteries/request" class="flex gap-1">{{ hid('_csrf', csrf_token) }}{{ hid('invite_id', r.id) }}<input name="reason" placeholder="Reason (if declining)" class="text-xs w-48">
-        <button name="decision" value="approve" class="btn-send text-xs">Approve</button><button name="decision" value="reject" class="btn-ghost text-xs">Decline</button></form></div>
+        <label class="text-xs text-bone-400"><input type="checkbox" name="charge_xp"> charge 3 XP</label><button name="decision" value="approve" class="btn-send text-xs">Approve</button><button name="decision" value="reject" class="btn-ghost text-xs">Decline</button></form>{% if r.reason %}<span class="w-full text-xs text-gold-500">{{ r.reason }}</span>{% endif %}</div>
     {% else %}<p class="font-garamond text-bone-600 italic">None.</p>{% endfor %}</div>
 
   <div class="gilded p-5 mb-5"><p class="label-gold mb-2">Background donations waiting ({{ donations|length }})</p>
@@ -37,8 +37,8 @@
       <label class="font-garamond text-sm text-bone-300">Extra pool dots for everyone ("strong coteries", 0–3) <input type="number" name="bonus_pool" value="{{ rules.bonus_pool }}" min="0" max="10" class="text-sm w-16"></label>
       <label class="font-garamond text-sm text-bone-300">Coterie Flaw dots allowed (0 = no limit) <input type="number" name="flaw_cap" value="{{ rules.flaw_cap }}" min="0" max="20" class="text-sm w-16"></label>
       <label class="font-garamond text-sm text-bone-300">Domain trait max at creation <input type="number" name="domain_cap" value="{{ rules.domain_cap }}" min="1" max="5" class="text-sm w-16"></label>
-      <label class="font-garamond text-sm text-bone-300">Own Advantage dots a member may add (0 = off) <input type="number" name="personal_cap" value="{{ rules.personal_cap }}" min="0" max="10" class="text-sm w-16"></label>
-      <label class="font-garamond text-sm text-bone-300">Background dots one member may donate later (0 = no limit) <input type="number" name="donation_cap" value="{{ rules.donation_cap }}" min="0" max="10" class="text-sm w-16"></label>
+      <label class="font-garamond text-sm text-bone-300"><input type="checkbox" name="multi" {{ 'checked' if rules.multi }}> A character may belong to more than one coterie (costs 1 dot / 3 XP each extra)</label>
+      <label class="font-garamond text-sm text-bone-300">Advantage dots one member may donate, at creation or later (0 = no limit) <input type="number" name="donation_cap" value="{{ rules.donation_cap }}" min="0" max="10" class="text-sm w-16"></label>
       <div><button class="btn-send text-xs">Save rules</button></div></form>
     <form method="post" action="/staff/coteries/cap" class="flex gap-2 items-center mt-4">{{ hid('_csrf', csrf_token) }}
       <span class="font-garamond text-sm text-bone-300">Member limit</span>

@@ -54,7 +54,7 @@ def get(conn, coterie_id: int) -> dict | None:
 
 def for_character(conn, character_id: int) -> dict | None:
     return conn.execute("""SELECT co.* FROM coteries co JOIN coterie_members m ON m.coterie_id=co.id
-                           WHERE m.character_id=? AND co.status='active' LIMIT 1""", (character_id,)).fetchone()
+                           WHERE m.character_id=? AND co.status='active' ORDER BY co.id LIMIT 1""", (character_id,)).fetchone()
 
 
 def members(conn, coterie_id: int) -> list[dict]:
@@ -139,8 +139,8 @@ def pool_rules(conn, n_members: int) -> dict:
     return {"per_member": per, "bonus_pool": max(0, setting(conn, "coterie_bonus_pool", 0)),
             "flaw_cap": max(0, setting(conn, "coterie_flaw_cap", 0)),
             "domain_cap": max(1, min(DOMAIN_CAP, setting(conn, "coterie_domain_creation_cap", 5))),
-            "personal_cap": max(0, setting(conn, "coterie_personal_dots_cap", 0)),
-            "donation_cap": max(0, setting(conn, "coterie_donation_cap", 1))}
+            "donation_cap": max(0, setting(conn, "coterie_donation_cap", 1)),
+            "multi": bool(setting(conn, "coterie_multi_allowed", 0))}
 
 
 def budget(conn, coterie_id: int) -> dict:
@@ -227,20 +227,25 @@ def add_free_dots(conn, coterie_id: int, character_id: int, kind: str, name: str
     _changed(conn, coterie_id)
 
 
+def _donated(conn, coterie_id: int, character_id: int) -> int:
+    return int(conn.execute("SELECT COALESCE(SUM(dots),0) n FROM coterie_traits WHERE coterie_id=? AND character_id=? "
+                            "AND source IN ('donated','personal') AND status IN ('active','pending')",
+                            (coterie_id, character_id)).fetchone()["n"])
+
+
 def add_personal_dots(conn, coterie_id: int, character_id: int, dots: int) -> None:
-    """A member puts some of their own character's Advantage dots into the pool (if staff allow it)."""
+    """At creation a member donates leftover Advantage dots to the pool (Corebook p.195). One donation limit
+    covers this and later Background donations; staff confirm the dots really are spare."""
     _forming(conn, coterie_id)
-    cap = pool_rules(conn, 0)["personal_cap"]
-    if not cap:
-        raise ValueError("Adding your own Advantage dots to the pool isn't turned on.")
     if not is_member(conn, coterie_id, character_id):
         raise ValueError("That character isn't in this coterie.")
-    mine = int(conn.execute("SELECT COALESCE(SUM(dots),0) n FROM coterie_traits WHERE coterie_id=? AND character_id=? "
-                            "AND source='personal' AND status='active'", (coterie_id, character_id)).fetchone()["n"])
-    if dots < 1 or mine + dots > cap:
-        raise ValueError(f"You can add up to {cap} of your own dots ({cap - mine} left).")
+    cap = pool_rules(conn, 0)["donation_cap"]
+    given = _donated(conn, coterie_id, character_id)
+    if dots < 1 or (cap and given + dots > cap):
+        raise ValueError(f"Each member can donate {cap} Advantage dot(s) to the coterie ({max(0, cap - given)} left)." if cap
+                         else "Donate at least 1 dot.")
     conn.execute("INSERT INTO coterie_traits (coterie_id, character_id, kind, name, dots, source, note, created_at) "
-                 "VALUES (?,?,'pool','Personal Advantage dots',?,'personal','Staff: deduct from the character or charge XP',?)",
+                 "VALUES (?,?,'pool','Donated Advantage dots',?,'personal','Staff: confirm these were spare Advantage dots',?)",
                  (coterie_id, character_id, dots, _now()))
     _changed(conn, coterie_id)
 
@@ -291,8 +296,17 @@ def agree(conn, coterie_id: int, character_id: int) -> None:
 
 # ── Formation and membership ────────────────────────────────────────────────
 
-def _busy(conn, character_id: int) -> bool:
+def in_any(conn, character_id: int) -> bool:
     return for_character(conn, character_id) is not None
+
+
+def free_to_join(conn, character_id: int) -> bool:
+    return not _busy(conn, character_id)
+
+
+def _busy(conn, character_id: int) -> bool:
+    """Blocks joining/founding when the character already has a coterie — unless staff allow several."""
+    return in_any(conn, character_id) and not pool_rules(conn, 0)["multi"]
 
 
 def create(conn, founder: dict, name: str, concept: str, description: str, acquainted: bool) -> dict:
@@ -381,8 +395,10 @@ def respond_invite(conn, invite_id: int, discord_id: str, accept: bool) -> str:
     co = get(conn, row["coterie_id"])
     if not co or co["status"] != "active":
         raise ValueError("That coterie no longer exists.")
-    if co["creation_state"] == "active":      # an established coterie: staff approve new members
-        conn.execute("UPDATE coterie_invites SET status='pending_staff' WHERE id=?", (invite_id,))
+    extra = in_any(conn, row["character_id"])
+    if co["creation_state"] == "active" or extra:      # established coterie, or a character's extra coterie: staff decide
+        conn.execute("UPDATE coterie_invites SET status='pending_staff', reason=? WHERE id=?",
+                     ("Additional coterie: costs 1 dot (3 XP) or a Flaw" if extra else None, invite_id))
         return "awaiting_staff"
     _add_member(conn, row["coterie_id"], row["character_id"])
     _changed(conn, row["coterie_id"])
@@ -401,13 +417,16 @@ def pending_member_requests(conn) -> list[dict]:
                            WHERE i.status='pending_staff' ORDER BY i.id""").fetchall()
 
 
-def decide_member_request(conn, invite_id: int, reviewer: str, approve: bool, reason: str = "") -> None:
+def decide_member_request(conn, invite_id: int, reviewer: str, approve: bool, reason: str = "", charge_xp: bool = False) -> None:
     row = conn.execute("SELECT * FROM coterie_invites WHERE id=? AND status='pending_staff'", (invite_id,)).fetchone()
     if not row:
         raise ValueError("That request isn't waiting.")
     if approve:
         _add_member(conn, row["coterie_id"], row["character_id"])
-    conn.execute("UPDATE coterie_invites SET status=?, reviewed_by=?, reviewed_at=?, reason=? WHERE id=?",
+        if charge_xp:      # the 3 XP for an additional coterie, written to the ledger
+            from . import xp
+            xp.adjust_xp(conn, row["character_id"], -3, "Joined an additional coterie", reviewer)
+    conn.execute("UPDATE coterie_invites SET status=?, reviewed_by=?, reviewed_at=?, reason=COALESCE(?, reason) WHERE id=?",
                  ("accepted" if approve else "rejected", reviewer, _now(), (reason or "").strip()[:300] or None, invite_id))
     write_audit(conn, reviewer, "approve_coterie_member" if approve else "reject_coterie_member", "coterie", row["coterie_id"],
                 after={"character_id": row["character_id"]})
@@ -492,10 +511,9 @@ def request_donation(conn, coterie_id: int, character_id: int, background: str, 
     if already + dots > have:
         raise ValueError("You've already offered those dots.")
     cap = pool_rules(conn, 0)["donation_cap"]
-    given = int(conn.execute("SELECT COALESCE(SUM(dots),0) n FROM coterie_traits WHERE coterie_id=? AND character_id=? "
-                             "AND source='donated' AND status IN ('active','pending')", (coterie_id, character_id)).fetchone()["n"])
+    given = _donated(conn, coterie_id, character_id)
     if cap and given + dots > cap:
-        raise ValueError(f"This chronicle lets each member donate {cap} Background dot(s) to a coterie ({max(0, cap - given)} left).")
+        raise ValueError(f"Each member can donate {cap} Advantage dot(s) to a coterie ({max(0, cap - given)} left).")
     conn.execute("INSERT INTO coterie_traits (coterie_id, character_id, kind, name, dots, source, status, note, created_at) "
                  "VALUES (?,?,'background',?,?,'donated','pending','Donation awaiting staff',?)",
                  (coterie_id, character_id, background.strip(), dots, _now()))

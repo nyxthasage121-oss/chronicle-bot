@@ -41,7 +41,7 @@ def _go(request, url, msg, kind="success"):
 async def coteries_home(request: Request, user: dict = Depends(require_auth)):
     with get_db() as conn:
         mine = list_player_characters(conn, user["id"])
-        free = [c for c in mine if c.get("is_approved") and not co.for_character(conn, c["id"])]
+        free = [c for c in mine if c.get("is_approved") and co.free_to_join(conn, c["id"])]
         ctx = dict(coteries=co.list_for_player(conn, user["id"]), invites=co.invites_for_player(conn, user["id"]), founders=free)
     return templates.TemplateResponse(request, "player/coteries.html", _ctx(request, **ctx))
 
@@ -68,7 +68,7 @@ async def coterie_page(request: Request, coterie_id: int, user: dict = Depends(r
         me = _mine(conn, coterie_id, user)
         if not c or c["status"] != "active" or (not me and not is_staff):
             raise HTTPException(status_code=404)
-        candidates = [x for x in list_characters(conn, queue="approved") if not co.for_character(conn, x["id"])
+        candidates = [x for x in list_characters(conn, queue="approved") if co.free_to_join(conn, x["id"])
                       and x["discord_id"] != user["id"]] if me and co.is_leader(conn, coterie_id, me["id"]) else []
         ctx = dict(co=c, me=me, leader=bool(me and co.is_leader(conn, coterie_id, me["id"])), members=co.members(conn, coterie_id),
                    traits=co.traits(conn, coterie_id), sheet=co.sheet(conn, coterie_id), budget=co.budget(conn, coterie_id), avail=co.available(conn, coterie_id),
@@ -101,7 +101,7 @@ def _need_leader(conn, cid, me):
 def _a_dots(conn, cid, me, f, u):
     co.add_free_dots(conn, cid, me["id"], f.get("kind") or "", f.get("name"), _int(f.get("dots"), 1)); return "Dots added."
 def _a_personal(conn, cid, me, f, u):
-    co.add_personal_dots(conn, cid, me["id"], _int(f.get("dots"), 1)); return "Added to the pool. Staff will confirm it comes off your sheet."
+    co.add_personal_dots(conn, cid, me["id"], _int(f.get("dots"), 1)); return "Donated to the pool. Staff will confirm they were spare dots."
 def _a_agree(conn, cid, me, f, u):
     co.agree(conn, cid, me["id"]); return "You've agreed to the sheet."
 def _a_flaw(conn, cid, me, f, u):
@@ -170,7 +170,7 @@ def _staff_action(fn):
 _S = {
     "approve": lambda c, f, u: (co.approve(c, _int(f.get("coterie_id")), u), "Coterie signed off.")[1],
     "return": lambda c, f, u: (co.send_back(c, _int(f.get("coterie_id")), u, f.get("reason") or ""), "Sent back to the members.")[1],
-    "request": lambda c, f, u: (co.decide_member_request(c, _int(f.get("invite_id")), u, f.get("decision") == "approve", f.get("reason") or ""), "Done.")[1],
+    "request": lambda c, f, u: (co.decide_member_request(c, _int(f.get("invite_id")), u, f.get("decision") == "approve", f.get("reason") or "", f.get("charge_xp") == "on"), "Done.")[1],
     "donation": lambda c, f, u: (co.decide_donation(c, _int(f.get("trait_id")), u, f.get("decision") == "approve"), "Done.")[1],
     "trait": lambda c, f, u: (co.staff_set_trait_status(c, _int(f.get("trait_id")), f.get("status") or "", u), "Updated.")[1],
     "grant": lambda c, f, u: (co.staff_grant(c, _int(f.get("coterie_id")), f.get("kind") or "", f.get("name"), _int(f.get("dots"), 1), u, f.get("note") or ""), "Granted.")[1],
@@ -179,7 +179,7 @@ _S = {
     "rules": lambda c, f, u: (upsert_settings(c, actor_id=u,
         coterie_free_dots_per_member=max(0, min(5, _int(f.get("per_member"), 1))), coterie_small_group_bonus=1 if f.get("small_group") == "on" else 0,
         coterie_bonus_pool=max(0, min(10, _int(f.get("bonus_pool")))), coterie_flaw_cap=max(0, min(20, _int(f.get("flaw_cap")))),
-        coterie_domain_creation_cap=max(1, min(5, _int(f.get("domain_cap"), 5))), coterie_personal_dots_cap=max(0, min(10, _int(f.get("personal_cap")))),
+        coterie_domain_creation_cap=max(1, min(5, _int(f.get("domain_cap"), 5))), coterie_multi_allowed=1 if f.get("multi") == "on" else 0,
         coterie_donation_cap=max(0, min(10, _int(f.get("donation_cap"), 1)))), "Coterie rules saved.")[1],
     "cap": lambda c, f, u: (upsert_settings(c, actor_id=u, coterie_max_members=max(2, min(20, _int(f.get("coterie_max_members"), 6)))), "Member limit saved.")[1],
 }

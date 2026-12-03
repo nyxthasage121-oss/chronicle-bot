@@ -10,7 +10,7 @@ def conn(client_factory):
     client_factory("player")
     with get_db() as c:
         upsert_settings(c, coterie_free_dots_per_member=1, coterie_small_group_bonus=0, coterie_bonus_pool=0, coterie_flaw_cap=0,
-                        coterie_domain_creation_cap=5, coterie_personal_dots_cap=0, coterie_donation_cap=1, coterie_max_members=6)
+                        coterie_domain_creation_cap=5, coterie_multi_allowed=0, coterie_donation_cap=1, coterie_max_members=6)
         yield c
 
 
@@ -115,16 +115,29 @@ def test_removing_a_flaw_trims_overspent_dots(conn):
     assert co.budget(conn, c["id"])["used"] <= co.budget(conn, c["id"])["total"]
 
 
-def test_personal_dots_only_when_staff_allow(conn):
+def test_donating_leftover_dots_shares_one_limit(conn):
     c, a, b = formed(conn, "6")
+    co.add_personal_dots(conn, c["id"], a["id"], 1)
+    assert co.budget(conn, c["id"])["total"] == 3
     with pytest.raises(ValueError):
-        co.add_personal_dots(conn, c["id"], a["id"], 1)
-    upsert_settings(conn, coterie_personal_dots_cap=2)
-    co.add_personal_dots(conn, c["id"], a["id"], 2)
-    assert co.budget(conn, c["id"])["total"] == 4
+        co.add_personal_dots(conn, c["id"], a["id"], 1)                # 1 dot each by default
+    upsert_settings(conn, coterie_donation_cap=2)
+    co.add_personal_dots(conn, c["id"], a["id"], 1)
+    upsert_settings(conn, coterie_donation_cap=1)
+
+
+def test_second_coterie_is_off_by_default_and_needs_staff_when_on(conn):
+    c, a, b = formed(conn, "9")
+    c2 = co.create(conn, mk(conn, "Other9", "po9"), "Second9", "", "", True)
     with pytest.raises(ValueError):
-        co.add_personal_dots(conn, c["id"], a["id"], 1)
-    upsert_settings(conn, coterie_personal_dots_cap=0)
+        co.invite(conn, c2["id"], a["id"], "po9")                      # a is already in a coterie
+    upsert_settings(conn, coterie_multi_allowed=1)
+    iid = co.invite(conn, c2["id"], a["id"], "po9")
+    assert co.respond_invite(conn, iid, a["discord_id"], True) == "awaiting_staff"
+    assert not co.is_member(conn, c2["id"], a["id"])
+    co.decide_member_request(conn, iid, "staff", True)
+    assert co.is_member(conn, c2["id"], a["id"]) and co.is_member(conn, c["id"], a["id"])
+    upsert_settings(conn, coterie_multi_allowed=0)
 
 
 def test_invites_need_consent_and_respect_cap(conn):

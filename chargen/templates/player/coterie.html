@@ -37,7 +37,7 @@
   {% if forming and me %}
   <div class="gilded p-5 mb-5" x-data='{kind: "chasse"}'><p class="label-gold mb-1">Coterie pool</p>
     <p class="font-garamond text-sm text-bone-500 mb-3">{{ budget.left }} dot(s) left of {{ budget.total }}
-      ({{ budget.rules.per_member }} per player{% if budget.rules.bonus_pool %} + {{ budget.rules.bonus_pool }} bonus{% endif %}{% if budget.bonus %} + {{ budget.bonus }} from Flaws{% endif %}{% if budget.personal %} + {{ budget.personal }} personal{% endif %}).
+      ({{ budget.rules.per_member }} per player{% if budget.rules.bonus_pool %} + {{ budget.rules.bonus_pool }} bonus{% endif %}{% if budget.bonus %} + {{ budget.bonus }} from Flaws{% endif %}{% if budget.personal %} + {{ budget.personal }} donated{% endif %}).
       Each dot of a Domain trait, Background or Merit costs one pool dot. Domain traits go up to {{ budget.rules.domain_cap }}.</p>
     <form method="post" action="/coteries/{{ co.id }}/dots" class="flex flex-wrap gap-2 mb-4"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
       <select name="kind" x-model="kind" class="text-sm"><option value="chasse">Chasse</option><option value="lien">Lien</option><option value="portillon">Portillon</option><option value="background">Background</option><option value="merit">Merit</option></select>
@@ -45,9 +45,9 @@
       <select name="name" class="text-sm" x-show="kind==='merit'" :disabled="kind!=='merit'">{% for m in avail.merits %}<option value="{{ m.name }}">{{ m.name }} ({{ m.dots | join('/') }}){% if m.boosts %} · boosts {{ m.boosts|capitalize }}{% endif %}{% if m.clan %} · clan{% endif %}</option>{% endfor %}</select>
       <input type="number" name="dots" value="1" min="1" max="5" class="text-sm w-16">
       <button class="btn-send text-xs">Add as {{ me.name }}</button></form>
-    {% if budget.rules.personal_cap %}<form method="post" action="/coteries/{{ co.id }}/personal" class="flex gap-2 mb-4 items-center"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
-      <span class="font-garamond text-sm text-bone-400">Put in some of your own Advantage dots (up to {{ budget.rules.personal_cap }}):</span>
-      <input type="number" name="dots" value="1" min="1" class="text-sm w-16"><button class="btn-ghost text-xs">Add</button></form>{% endif %}
+    <form method="post" action="/coteries/{{ co.id }}/personal" class="flex gap-2 mb-4 items-center"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+      <span class="font-garamond text-sm text-bone-400">Donate leftover Advantage dots from your character{% if budget.rules.donation_cap %} (up to {{ budget.rules.donation_cap }} each){% endif %}:</span>
+      <input type="number" name="dots" value="1" min="1" class="text-sm w-16"><button class="btn-ghost text-xs">Donate</button></form>
     <p class="label-gold mb-1">Flaws <span class="text-bone-600 normal-case">(each Flaw dot gives +1 pool dot{% if budget.flaw_left is not none %}; {{ budget.flaw_left }} left{% endif %}; every member has to agree)</span></p>
     <form method="post" action="/coteries/{{ co.id }}/flaw" class="flex flex-wrap gap-2"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
       <select name="name" class="text-sm">{% for f in avail.flaws %}<option value="{{ f.name }}">{{ f.name }} ({{ f.dots | join('/') }})</option>{% endfor %}</select>
