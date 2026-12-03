@@ -181,3 +181,25 @@ def test_character_cap_blocks_extra_submissions(client_factory):
     finally:
         with get_db() as conn:
             upsert_settings(conn, max_chars_per_player=0)
+
+
+def test_courts_of_the_damned_content_is_loaded_and_tagged():
+    from chargen import v5_traits as v
+    src = "courts-of-the-damned"
+    powers = {p["name"]: p for lst in v.DISCIPLINE_POWERS.values() for p in lst if p.get("source") == src}
+    assert set(powers) == {"Tracing the Blood", "Read the Room", "Reveal the Invisible Leash",
+                           "Vinculum Magnum", "Predator's Lure", "Chain of Command"}
+    assert v.DISCIPLINE_POWERS["disc_dominate"][-1]["prerequisite_powers"] == ["Mesmerize"]
+    assert {r["name"] for r in v.RITUAL_CATALOG if r.get("source") == src} == \
+        {"Preservation", "Rite of Introduction", "Foundation of the Chantry"}
+    assert [c["name"] for c in v.CEREMONY_CATALOG if c.get("source") == src] == ["Misfortune's Hand"]
+    sheets = {l["name"]: l for l in v.LORESHEET_CATALOG if l.get("source") == src}
+    assert set(sheets) == {"Descendant of Count Jocalo", "Descendant of Marconius",
+                           "Descendant of Meerlinda", "Descendant of Rasalon"}
+    assert all(len(s["dots"]) == 5 and s["clan_restriction"] for s in sheets.values())
+
+
+def test_new_content_reaches_the_wizard(client_factory):
+    page = client_factory("player").get("/characters/new").text
+    for name in ("Chain of Command", "Misfortune", "Descendant of Rasalon"):
+        assert name in page

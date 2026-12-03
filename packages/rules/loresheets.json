@@ -5518,5 +5518,149 @@
         "description": "You have made yourself a mysterious benefactor to the Wolves in Sheep's Clothing to such a degree that they have become your loyal, if ignorant, hounds. You gain Allies (••••) representing a cell of these redoubtable ghouls. Once per Chronicle, you may send this cell to dispatch a Kindred enemy. However, should the Wolves discover your true nature, said Allies may very easily become Enemies (••••) instead, not to mention any objections your local Camarilla may take to those who willingly aid and abet anathemas such as these."
       }
     ]
+  },
+  {
+    "id": "descendant-of-count-jocalo",
+    "name": "Descendant of Count Jocalo",
+    "source": "courts-of-the-damned",
+    "requires_st_permission": true,
+    "dots": [
+      {
+        "dot": 1,
+        "name": "A Name You Can't Refuse",
+        "description": "Your reputation counts as one dot of Status with both Anarchs and Camarilla; autarks, the Hecata and most blood cults won't refuse you entry (while you behave). Most domains watch you closely."
+      },
+      {
+        "dot": 2,
+        "name": "Tools of the Trade",
+        "description": "Free specialty in three of Insight, Larceny, Persuasion, Streetwise or Subterfuge (or the first dot if you lack the Skill). Authorities and boon-holders seek you out for underhanded work, or suspect you."
+      },
+      {
+        "dot": 3,
+        "name": "A Taste So Sweet",
+        "description": "You gain the Enduring Bond Merit (Gehenna War, p. 44) and +2 dice to interact with mortals during or just after feeding from them. Powers that rely on others drinking your Blood or receiving your Kiss last twice as long."
+      },
+      {
+        "dot": 4,
+        "name": "Relic Hound",
+        "description": "+2 dice to pools for seeking texts or items tied to Kindred history or sorcery (Blood Sorcery, Oblivion, Thin-Blood Alchemy). Once per test, turn a single 1 or 10 on a Hunger die into a 2."
+      },
+      {
+        "dot": 5,
+        "name": "Rapid Entanglement",
+        "description": "Once per story or game month (whichever is shorter), move all dots invested in an Ally, Contact, Influence or Retainer into another one, in the same or a different Background."
+      }
+    ],
+    "clan_restriction": [
+      "The Ministry"
+    ]
+  },
+  {
+    "id": "descendant-of-marconius",
+    "name": "Descendant of Marconius",
+    "source": "courts-of-the-damned",
+    "requires_st_permission": true,
+    "dots": [
+      {
+        "dot": 1,
+        "name": "Darkling Ward",
+        "description": "You can learn ward / warding-circle Blood Sorcery Rituals as Oblivion Ceremonies with no power prerequisite. Your Wards deal Aggravated Willpower damage and leave victims disoriented until they wander off. The first Warding Ceremony you learn requires a Folkloric Bane or Block Flaw."
+      },
+      {
+        "dot": 2,
+        "name": "Abyssal Scholar",
+        "description": "Free Occult specialty for Ceremonies. You may learn Ceremonies without the prerequisite power, taking an extra Folkloric Bane or Block Flaw each time (removable once you master the prerequisite). You still need the right Oblivion level."
+      },
+      {
+        "dot": 3,
+        "name": "Fey Beauty",
+        "description": "You gain the Stunning Merit, but suffer -2 dice whenever you try to disguise yourself, even supernaturally."
+      },
+      {
+        "dot": 4,
+        "name": "Nightingale's Song",
+        "description": "Once per session use Mesmerize to demand a target reveal a secret (unpredictable without a clever order; damning information still counts as harm). On a failed attempt you shed a bloody tear per point of margin (seven if the Power otherwise fails); four or more causes a Rouse Check."
+      },
+      {
+        "dot": 5,
+        "name": "The Grandest Trick",
+        "description": "Your Oblivion Powers and Ceremonies survive three rounds of sunlight. For up to three rounds in sunlight you may take Aggravated Willpower damage instead of Aggravated Health damage."
+      }
+    ],
+    "clan_restriction": [
+      "Lasombra"
+    ]
+  },
+  {
+    "id": "descendant-of-meerlinda",
+    "name": "Descendant of Meerlinda",
+    "source": "courts-of-the-damned",
+    "requires_st_permission": true,
+    "dots": [
+      {
+        "dot": 1,
+        "name": "Strength of the Coven",
+        "description": "You can assist in any Blood Sorcery Ritual (Teamwork, Vampire p. 122) even if you don't know it. If you've assisted a sorcerer, +2 dice to Persuasion to get them to share or cast a Ritual for you (they may still ask payment)."
+      },
+      {
+        "dot": 2,
+        "name": "Wealth of Boons",
+        "description": "Once per story, treat one boon owed to you as one category higher, or one you owe as one category lower. A trivial boon treated as lower is satisfied outright."
+      },
+      {
+        "dot": 3,
+        "name": "Sanguine Understanding",
+        "description": "Gain a Kindred-or-faction specialty for Etiquette and Politics (or the first dot if you lack the Skill). Once per session, with Kindred, use Etiquette or Politics (with specialties) in place of Insight, Persuasion or Subterfuge."
+      },
+      {
+        "dot": 4,
+        "name": "Meerlinda's Heir",
+        "description": "Raise your Status by 1 (max 5). Once per session, demand to be treated as one Status level higher, or use your full Status away from home or with another sect."
+      },
+      {
+        "dot": 5,
+        "name": "Bestial Neutrality",
+        "description": "Gain a Conviction about diplomacy or neutrality, not tied to a Touchstone and which cannot be lost. Once per session, acting on it, change a single 1 or 10 on a Hunger die to a 2 after seeing the roll."
+      }
+    ],
+    "clan_restriction": [
+      "Tremere"
+    ]
+  },
+  {
+    "id": "descendant-of-rasalon",
+    "name": "Descendant of Rasalon",
+    "source": "courts-of-the-damned",
+    "requires_st_permission": true,
+    "dots": [
+      {
+        "dot": 1,
+        "name": "Whisper to the Brood",
+        "description": "Communicate with Nosferatu in the nearest neighboring city, plus one more city per dot of Politics, via animals, mortal messengers or coded language, without threatening the Masquerade."
+      },
+      {
+        "dot": 2,
+        "name": "Shared Knowledge",
+        "description": "Gain the first dot in two of Etiquette, Politics or Occult (or a Kindred-related specialty if you already have the dot). Once per story, ask the Storyteller to reveal a secret you may have heard that bears on a current plot. Nosferatu seeking you out can cost you time."
+      },
+      {
+        "dot": 3,
+        "name": "Underground Support",
+        "description": "Gain a four-dot Mawla representing nearby Nosferatu neonates and ancillae. Once per story, petition for shelter: one day for your coterie or three days for just you, though there may be a cost."
+      },
+      {
+        "dot": 4,
+        "name": "Clan of the Hidden",
+        "description": "When you use Obfuscate Powers to hide or disguise yourself, extend them to other Nosferatu in physical contact, up to your Obfuscate + Blood Potency. Those who lose contact become noticeable."
+      },
+      {
+        "dot": 5,
+        "name": "Hidden Primogen",
+        "description": "Nosferatu (other than explicit Adversaries) don't refuse reasonable boons from you, and treat boons involving you one step in your favor (trivial boons you owe are expunged, a minor boon owed to you counts as major, a life boon you owe counts as major)."
+      }
+    ],
+    "clan_restriction": [
+      "Nosferatu"
+    ]
   }
 ]

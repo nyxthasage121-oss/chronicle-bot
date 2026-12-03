@@ -169,6 +169,14 @@
       "summary": "prerequisite: Subsume the Spirit. When using Subsume the Spirit, duration is always indefinite as though a Critical was obtained. You can also activate Subsume the Spirit while already inhabiting an animal, transferring your consciousness from beast to beast without returning to your own body.",
       "dice_pool": "",
       "rouse_checks": 0
+    },
+    {
+      "name": "Tracing the Blood",
+      "level": 2,
+      "summary": "Sense when other vampires Rouse their Blood (Difficulty 3). Margin reveals the direction, then what the Rouse fueled, then exactly which Power was used. Lasts one scene.",
+      "dice_pool": "Resolve + Animalism",
+      "rouse_checks": 1,
+      "source": "courts-of-the-damned"
     }
   ],
   "disc_auspex": [
@@ -332,6 +340,22 @@
           "level": 3
         }
       ]
+    },
+    {
+      "name": "Read the Room",
+      "level": 3,
+      "summary": "Poll a crowd's overall opinion on a question. Difficulty starts at 5 for 12 people and drops as the crowd grows (minimum 2). A critical win also tracks how sentiment shifts during the scene.",
+      "dice_pool": "Intelligence + Auspex",
+      "rouse_checks": 1,
+      "source": "courts-of-the-damned"
+    },
+    {
+      "name": "Reveal the Invisible Leash",
+      "level": 3,
+      "summary": "By touch, sense who in the room the target considers their political superior, most immediate first. Every 2 points of margin reveals another, more distant superior. Lasts while touching.",
+      "dice_pool": "Intelligence + Auspex vs Composure + Resolve",
+      "rouse_checks": 1,
+      "source": "courts-of-the-damned"
     }
   ],
   "disc_blood_sorcery": [
@@ -453,6 +477,14 @@
       "summary": "call back vitae from your ghouls at any distance, sating Hunger while harming them",
       "dice_pool": "",
       "rouse_checks": 0
+    },
+    {
+      "name": "Vinculum Magnum",
+      "level": 2,
+      "summary": "Add your Blood Sorcery rating to the number of Kindred you can Blood Bond. No benefit for vampires who cannot bond other vampires (e.g. the Tremere Bane, thin-bloods).",
+      "dice_pool": "",
+      "rouse_checks": 0,
+      "source": "courts-of-the-damned"
     }
   ],
   "disc_celerity": [
@@ -717,6 +749,17 @@
       "summary": "issue commands that directly lead to the harm or death of the victim",
       "dice_pool": "",
       "rouse_checks": 0
+    },
+    {
+      "name": "Chain of Command",
+      "level": 3,
+      "summary": "After a Mesmerize command, spend a second Rouse Check: the target adds your Dominate rating to Social tests made to recruit others toward the command (and only that). Those recruited are not compelled.",
+      "dice_pool": "",
+      "rouse_checks": 1,
+      "prerequisite_powers": [
+        "Mesmerize"
+      ],
+      "source": "courts-of-the-damned"
     }
   ],
   "disc_fortitude": [
@@ -1523,6 +1566,14 @@
       "summary": "Presence powers affect people viewing you on live feeds or hearing you over the phone",
       "dice_pool": "",
       "rouse_checks": 1
+    },
+    {
+      "name": "Predator's Lure",
+      "level": 2,
+      "summary": "Compel one victim to approach you. Mortals are automatically affected; supernatural targets resist. They won't risk safety or join a fight, and may later recall an odd compulsion to be near you. One scene or until within 10 feet.",
+      "dice_pool": "Charisma + Leadership vs Composure + Resolve",
+      "rouse_checks": 1,
+      "source": "courts-of-the-damned"
     }
   ],
   "disc_protean": [

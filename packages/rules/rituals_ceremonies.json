@@ -878,6 +878,36 @@
       "dice_pool": "Intelligence + Blood Sorcery",
       "rouse_checks": 3,
       "required_time": "25 min"
+    },
+    {
+      "name": "Preservation",
+      "level": 1,
+      "summary": "Warding Circle variant: an item resists wear, rot, fading and minor accidents (not intentional damage). One Rouse Check of vitae wards chair- or guitar-case-sized item; a second doubles the size.",
+      "dice_pool": "",
+      "rouse_checks": 1,
+      "required_time": "",
+      "ingredients": "A quill or fountain pen and the caster's vitae (one or more Rouse Checks' worth)",
+      "source": "courts-of-the-damned"
+    },
+    {
+      "name": "Rite of Introduction",
+      "level": 1,
+      "summary": "Send an impression of your face, name and a one-sentence message to any master of a Foundation of the Chantry in the same city. You may withhold elements but not alter them; you know if nothing received it.",
+      "dice_pool": "",
+      "rouse_checks": 1,
+      "required_time": "",
+      "ingredients": "An iron pot or cauldron and a Rouse Check of the user's vitae",
+      "source": "courts-of-the-damned"
+    },
+    {
+      "name": "Foundation of the Chantry",
+      "level": 5,
+      "summary": "Bind a gem and skull to a significant place (about a 12-mile radius) as a Foundation. The caster or designee learns when the Rite of Introduction is used in the city and can touch it to receive the message and send back a name, face, chantry location and one sentence. Lasts until the Foundation is disturbed.",
+      "dice_pool": "",
+      "rouse_checks": 0,
+      "required_time": "",
+      "ingredients": "A polished amethyst sphere, a white or albino native mammal or bird, and a human skull",
+      "source": "courts-of-the-damned"
     }
   ],
   "ceremonies": [
@@ -1218,6 +1248,21 @@
       "prerequisite_powers": [
         "Tenebrous Avatar"
       ]
+    },
+    {
+      "name": "Misfortune's Hand",
+      "level": 3,
+      "summary": "Entropy ruins a target's assets: the caster picks one of the target's Backgrounds, which drops one dot (two if the margin meets or exceeds its rating) after a few nights, for a week. A critical win can make it immediate and last a month. Only one casting per target at a time.",
+      "dice_pool": "",
+      "rouse_checks": 0,
+      "required_time": "",
+      "ingredients": "Something tied to the asset, lead, a heat source to melt it, and a glass of blood from someone considered unlucky",
+      "prerequisite_powers": [
+        "Shadow Servant",
+        "Touch of Oblivion"
+      ],
+      "source": "courts-of-the-damned",
+      "prerequisite_note": "Shadow Servant or Touch of Oblivion (either)"
     }
   ]
 }

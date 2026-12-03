@@ -1261,6 +1261,17 @@
       "summary": "all your real records are purged, you officially don't exist",
       "category": "Mask",
       "advanced": false
+    },
+    {
+      "name": "Moral Dissident",
+      "costs": [
+        2
+      ],
+      "summary": "Autark only. Gain two extra Convictions and Touchstones; must be paid for by taking appropriate Flaws (enemies, rumors, psychological scars, curses or a lonely life).",
+      "category": "Autarkis",
+      "advanced": false,
+      "restriction": "autark",
+      "source": "courts-of-the-damned"
     }
   ],
   "flaws": [
