@@ -150,7 +150,7 @@ async def landing(request: Request):
     return templates.TemplateResponse(request, "landing.html", _ctx(request))
 
 
-from .routes import auth, bot_api, boon_routes, companion_routes, coterie_routes, dev, player, staff, transition_routes, xp_routes  # noqa: E402
+from .routes import auth, bot_api, boon_routes, companion_routes, coterie_routes, staff_tools_routes, dev, player, staff, transition_routes, xp_routes  # noqa: E402
 
 app.include_router(auth.router)
 app.include_router(bot_api.router)
@@ -159,6 +159,8 @@ app.include_router(staff.router)
 app.include_router(xp_routes.staff_router)
 app.include_router(boon_routes.staff_router)
 app.include_router(companion_routes.staff_router)
+app.include_router(staff_tools_routes.staff_router)
+app.include_router(staff_tools_routes.player_router)
 app.include_router(coterie_routes.staff_router)
 app.include_router(coterie_routes.player_router)
 app.include_router(boon_routes.player_router)

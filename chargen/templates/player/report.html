@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Report a rules problem{% endblock %}
+{% block content %}
+<div class="max-w-2xl">
+  <h1 class="font-cinzel text-3xl text-bone-200 mb-1">Report a rules problem</h1>
+  <p class="font-garamond text-bone-500 mb-4">Something that doesn't match the books, a price that looks wrong, a power that's missing or shouldn't be there. Staff read every report.</p>
+  <form method="post" action="/report" class="gilded p-5 space-y-3"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="page" value="{{ page }}">
+    <label class="block"><span class="font-garamond text-xs text-bone-500">Which book and page (if you know)</span><input name="book_ref" class="w-full text-sm" maxlength="120" placeholder="e.g. Players Guide p.124"></label>
+    <label class="block"><span class="font-garamond text-xs text-bone-500">What looks wrong?</span><textarea name="body" rows="5" class="w-full text-sm" maxlength="2000" required></textarea></label>
+    {% if page %}<p class="font-garamond text-xs text-bone-600">You were on: {{ page }}</p>{% endif %}
+    <button class="btn-send text-xs">Send it</button></form>
+</div>
+{% endblock %}

@@ -162,6 +162,7 @@
           <a href="/coteries" class="nav-link {{ 'active' if _p.startswith('/coteries') }}">Coteries</a>
           <a href="/boons" class="nav-link {{ 'active' if _p.startswith('/boons') }}">Boons &amp; Debts</a>
           <a href="/characters/new" class="nav-link {{ 'active' if _p == '/characters/new' }}">New Character</a>
+          <a href="/report?page={{ _p }}" class="nav-link {{ 'active' if _p == '/report' }}">Report a Rules Problem</a>
           {% if is_staff %}
           <p class="label-gold px-2 pt-4 pb-1">Staff</p>
           <a href="/staff" class="nav-link {{ 'active' if _p == '/staff' }}">Dashboard</a>
@@ -170,6 +171,9 @@
           <a href="/staff/coteries" class="nav-link {{ 'active' if _p.startswith('/staff/coteries') }}">Coteries</a>
           <a href="/staff/boons" class="nav-link {{ 'active' if _p.startswith('/staff/boons') }}">Boons &amp; Debts</a>
           <a href="/staff/familiars" class="nav-link {{ 'active' if _p.startswith('/staff/familiars') }}">Animals</a>
+          <a href="/staff/checklist" class="nav-link {{ 'active' if _p.startswith('/staff/checklist') }}">To Check</a>
+          <a href="/staff/rules-check" class="nav-link {{ 'active' if _p.startswith('/staff/rules-check') }}">Rules Check</a>
+          <a href="/staff/audit" class="nav-link {{ 'active' if _p.startswith('/staff/audit') }}">Audit Trail</a>
           <a href="/staff/transitions" class="nav-link {{ 'active' if _p.startswith('/staff/transitions') }}">Embrace &amp; Ghouling</a>
           {% endif %}
           {% if is_dev %}
