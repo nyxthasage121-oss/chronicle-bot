@@ -4,10 +4,11 @@
 <div class="max-w-6xl">
   <p class="label-gold mb-1">Staff</p><h1 class="font-cinzel text-3xl text-bone-200 mb-5">Dashboard</h1>
   {% if not backup_health.ok %}<div class="gilded-inset border-l-2 border-blood-bright p-3 mb-4"><p class="label-gold">Backups need attention</p><p class="font-garamond text-sm text-bone-300">{{ backup_health.text }}</p></div>{% endif %}
-  <form method="post" action="/staff/notifications" class="gilded-inset p-3 mb-4 flex flex-wrap items-center gap-4 font-garamond text-sm text-bone-300"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
-    <span class="label-gold">Bot notifications</span>
-    <label><input type="checkbox" name="notify_enabled" {{ 'checked' if cs.notify_enabled }}> Tell players when something is decided (in the channel where they used /character new)</label>
-    <label><input type="checkbox" name="notify_dm" {{ 'checked' if cs.notify_dm }}> DM them if they have no channel on file</label><button class="btn-ghost text-xs">Save</button></form>
+  <form method="post" action="/staff/notifications" class="gilded-inset p-4 mb-6 font-garamond text-sm text-bone-300"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <p class="label-gold mb-2">Bot notifications</p>
+    <label class="flex gap-2 mb-1"><input type="checkbox" name="notify_enabled" {{ 'checked' if cs.notify_enabled }} class="accent-[#8B1A1A] mt-1"><span>Tell players when something is decided, in the channel where they used the slash command</span></label>
+    <label class="flex gap-2 mb-3"><input type="checkbox" name="notify_dm" {{ 'checked' if cs.notify_dm }} class="accent-[#8B1A1A] mt-1"><span>Also DM them if no channel is on file (off by default)</span></label>
+    <button class="btn-ghost text-xs">Save</button></form>
   <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6">
     {% for label, n, href in [('Awaiting review', stats.pending, '/staff/characters?queue=pending'), ('Returned', stats.returned, '/staff/characters?queue=all'), ('Drafts', stats.drafts, '/staff/characters?queue=drafts'), ('Approved', stats.approved, '/staff/characters?queue=approved'), ('In Memoriam', stats.im_characters, '/staff/characters?queue=all')] %}
     <a href="{{ href }}" class="gilded p-4 block hover:border-gold-800 {{ 'pending-pulse' if label == 'Awaiting review' and n > 0 }}">
