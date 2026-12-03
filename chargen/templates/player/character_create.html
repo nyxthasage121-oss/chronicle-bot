@@ -1802,13 +1802,14 @@
                 </span>
                 <div class="flex gap-0.5">
                   <template x-for="n in 5">
-                    <button type="button" @click="if (!b.src && n <= creationMaxDots) b.dots = (b.dots === n ? n - 1 : n)"
-                            :title="n > creationMaxDots ? 'Not available at character creation' : ''"
+                    <button type="button" @click="if (!b.src && n <= creationMaxDots + (b.boosts || []).length) b.dots = Math.max((b.boosts || []).length, (b.dots === n ? n - 1 : n))"
+                            :title="n > creationMaxDots + (b.boosts || []).length ? 'Not available at character creation' : ''"
                             class="w-2.5 h-2.5 rounded-full border transition-colors"
-                            :class="(b.dots >= n ? 'bg-gold-500 border-gold-400' : 'border-bone-700') + (b.src ? ' opacity-60 cursor-default' : '') + (n > creationMaxDots ? ' opacity-25 cursor-not-allowed' : '')"></button>
+                            :class="(b.dots >= n ? 'bg-gold-500 border-gold-400' : 'border-bone-700') + (b.src ? ' opacity-60 cursor-default' : '') + (n > creationMaxDots + (b.boosts || []).length ? ' opacity-25 cursor-not-allowed' : '')"></button>
                   </template>
                 </div>
-                <button type="button" x-show="!b.src" @click="backgrounds.splice(idx, 1)"
+                <span x-show="(b.boosts || []).length" x-cloak class="text-[0.5rem] font-cinzel tracking-widest uppercase text-mauve-400" x-text="'+' + (b.boosts || []).length + ' Loresheet'"></span>
+                <button type="button" x-show="!b.src" @click="backgrounds.splice(idx, 1); applyBoosts()"
                         class="text-bone-700 hover:text-blood-400 text-xs ml-1">×</button>
                 <span x-show="b.src" class="text-bone-800 text-xs ml-1 w-3 text-center" title="Granted — managed for you">&#128274;</span>
               </div>
@@ -4401,7 +4402,7 @@
         if (this._addTrait('advantages', this.newAdvantageName, n => this.meritByName(n))) this.newAdvantageName = '';
       },
       addBackground() {
-        if (this._addTrait('backgrounds', this.newBackgroundName, n => this.meritByName(n))) this.newBackgroundName = '';
+        if (this._addTrait('backgrounds', this.newBackgroundName, n => this.meritByName(n))) { this.newBackgroundName = ''; this.applyBoosts(); }
       },
       addFlaw() {
         if (this._addTrait('flaws', this.newFlawName, n => this.flawByName(n))) this.newFlawName = '';
@@ -4566,10 +4567,37 @@
         const gkey = 'ls:' + id + ':' + dot;
         for (const g of this._loresheetDotGrants(id, dot)) {
           if (g.kind === 'specialty' || g.kind === 'free_ritual') continue;   // handled elsewhere
-          if (['choice', 'discipline_access', 'flaw_choice', 'bundle_choice', 'notes'].includes(g.kind)) continue;   // player picks / fills these
+          if (['choice', 'discipline_access', 'flaw_choice', 'bundle_choice', 'notes', 'background_boost'].includes(g.kind)) continue;   // player picks / fills these
           const list = this._grantList(g.kind);
           if (list.some(x => x.gkey === gkey && x.name === g.name && (x.detail || '') === (g.detail || ''))) continue;
           list.push({ name: g.name, dots: g.dots || 1, src: 'loresheet', gkey, ...(g.detail ? { detail: g.detail } : {}) });
+        }
+        this.applyBoosts();
+      },
+      // "+1 dot in Haven, Fame, …" grants: added to the player's own entry when they have one
+      // (merged, not a second row), otherwise granted as a free entry. Safe to call any time.
+      applyBoosts() {
+        const lists = this.backgrounds;
+        for (const ls of this.loresheets) for (const lv of (ls.levels || [])) {
+          const gkey = 'ls:' + ls.id + ':' + lv;
+          for (const g of this._loresheetDotGrants(ls.id, lv)) {
+            if (g.kind !== 'background_boost') continue;
+            const own = lists.find(x => !x.src && (x.name || '').toLowerCase() === g.name.toLowerCase());
+            const granted = lists.find(x => x.src === 'loresheet' && x.gkey === gkey && x.name === g.name);
+            if (own) {
+              if (!(own.boosts || []).includes(gkey)) { own.boosts = (own.boosts || []).concat([gkey]); own.dots = (own.dots || 0) + (g.dots || 1); }
+              if (granted) lists.splice(lists.indexOf(granted), 1);
+            } else if (!granted) lists.push({ name: g.name, dots: g.dots || 1, src: 'loresheet', gkey });
+          }
+        }
+      },
+      _unboost(gkey) {
+        for (let i = this.backgrounds.length - 1; i >= 0; i--) {
+          const b = this.backgrounds[i];
+          if ((b.boosts || []).includes(gkey)) {
+            b.boosts = b.boosts.filter(x => x !== gkey); b.dots = Math.max(0, (b.dots || 0) - 1);
+            if (b.dots <= 0) this.backgrounds.splice(i, 1);
+          }
         }
       },
       // Specialty grants: one editable row per pick, tagged with the dot (gkey) and
@@ -4638,6 +4666,7 @@
         this.loreSpecs.filter(x => x.gkey === gkey && x.dot).forEach(x => { this.sheet[x.skill] = Math.max(0, (this.sheet[x.skill] || 0) - 1); });
         this.loreSpecs = this.loreSpecs.filter(x => x.gkey !== gkey);
         delete this.loreNotes[gkey];
+        this._unboost(gkey);
         for (const list of [this.merits, this.backgrounds, this.flaws]) {
           for (let i = list.length - 1; i >= 0; i--) {
             if (list[i].gkey === gkey) list.splice(i, 1);

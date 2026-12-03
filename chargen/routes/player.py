@@ -1028,6 +1028,10 @@ def _parse_sheet_from_form(form, base: dict | None = None) -> dict:
                         entry["granted_dots"] = min(5, gd)
                 except (TypeError, ValueError):
                     pass
+            if not entry.get("src"):
+                bo = [str(x)[:60] for x in (it.get("boosts") or []) if isinstance(x, str)][:4] if isinstance(it.get("boosts"), list) else []
+                if bo:
+                    entry["boosts"] = bo
             # Loresheet grants keep the dot they came from (gkey) and, for Marconius
             # flaws, the ceremony they belong to — the wizard and the rule checks match on these.
             if entry.get("src"):

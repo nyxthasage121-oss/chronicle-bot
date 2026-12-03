@@ -659,7 +659,7 @@ def test_loresheet_bundles_exclusions_and_notes():
     k = [g for g in _dot_of("student-of-kirin-taunk", 4)["grants"]]
     assert {(g["name"], g["detail"]) for g in k} == {("Status", "Camarilla"), ("Status", "Anarch")}
     t = _dot_of("temple-of-boom-contract", 4)["grants"]
-    assert {g["name"] for g in t if g["kind"] == "background"} == {"Haven", "Fame", "Resources", "Herd"}
+    assert {g["name"] for g in t if g["kind"] == "background_boost"} == {"Haven", "Fame", "Resources", "Herd"}
     assert any(g["kind"] == "flaw" and g["name"] == "Compromised" for g in t)
     # Anarch Revolt 1: exactly one bundle (status + matching flaw)
     gk = "ls:anarch-revolt:1"
@@ -675,3 +675,23 @@ def test_loresheet_bundles_exclusions_and_notes():
     assert any("fill in" in e for e in validate_loresheets(sheet, "tremere"))
     sheet["lore_notes"] = {"ls:vienna-zero:4": ["Grimoire X", "a", "b", "c", "d"]}
     assert validate_loresheets(sheet, "tremere") == []
+
+
+def test_loresheet_plus_one_dots_merge_into_the_players_own():
+    from chargen.v5_traits import validate_creation_max, validate_loresheets
+    gk = "ls:temple-of-boom-contract:4"
+    base = {"loresheets": [{"id": "temple-of-boom-contract", "levels": [4]}]}
+    # no Haven of their own → a free granted entry is fine, for all four backgrounds
+    free = {**base, "backgrounds": [{"name": n, "dots": 1, "src": "loresheet", "gkey": gk} for n in ("Haven", "Fame", "Resources", "Herd")]}
+    assert not any("dot is missing" in e or "must be added" in e for e in validate_loresheets(free, "toreador"))
+    # own Haven 3 merged with the +1 → shown as 4, costs 3, and may sit above the creation limit of 4
+    merged = {**base, "backgrounds": [{"name": "Haven", "dots": 4, "boosts": [gk]}] + free["backgrounds"][1:]}
+    assert not any("must be added" in e for e in validate_loresheets(merged, "toreador"))
+    assert validate_creation_max({"backgrounds": [{"name": "Haven", "dots": 5, "boosts": [gk]}]}, 4) == []
+    assert validate_creation_max({"backgrounds": [{"name": "Haven", "dots": 5}]}, 4)
+    # a separate granted Haven next to the player's own Haven is not allowed
+    split = {**base, "backgrounds": [{"name": "Haven", "dots": 3}] + free["backgrounds"]}
+    assert any("must be added to your own Haven" in e for e in validate_loresheets(split, "toreador"))
+    # a +1 left behind after the loresheet is gone is rejected
+    stale = {"backgrounds": [{"name": "Haven", "dots": 4, "boosts": [gk]}], "loresheets": []}
+    assert any("no longer have" in e for e in validate_loresheets(stale, "toreador"))

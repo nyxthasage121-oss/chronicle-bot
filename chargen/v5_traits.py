@@ -1187,6 +1187,9 @@ def validate_chargen_raw(
                     dots = int(it.get("dots", 0) or 0)
                 except (TypeError, ValueError):
                     continue
+                if not it.get("src"):
+                    # +1 dots a loresheet adds on top of the player's own (Temple of Boom 4) are free.
+                    dots = max(0, dots - len(it.get("boosts") or []))
                 if it.get("src"):
                     # Granted dots are free, EXCEPT the portion a creation-dot
                     # upgrade (Beautiful → Stunning) added above the granted base
@@ -1708,6 +1711,8 @@ def validate_creation_max(sheet: dict, cap: int, disc_cap: int | None = None) ->
                 dots = int(it.get("dots", 0) or 0) if isinstance(it, dict) else 0
             except (TypeError, ValueError):
                 dots = 0
+            if isinstance(it, dict):
+                dots -= len(it.get("boosts") or [])      # loresheet +1s sit above the creation limit
             if dots > cap:
                 errors.append(f"{it.get('name', 'A trait')} can't be above {cap} dots at creation.")
     for ls in sheet.get("loresheets") or []:
@@ -1831,6 +1836,11 @@ def _bundle_present(sheet: dict, gkey: str, grants: list[dict]) -> bool:
 def validate_loresheets(sheet: dict, clan: str) -> list[str]:
     """Clan-limited loresheets (whole sheet or single entries)."""
     errors: list[str] = []
+    live = {f"ls:{ls.get('id')}:{lv}" for ls in sheet.get("loresheets") or [] if isinstance(ls, dict)
+            for lv in ls.get("levels") or []}
+    for b in sheet.get("backgrounds") or []:
+        if isinstance(b, dict) and any(g not in live for g in b.get("boosts") or []):
+            errors.append(f"{b.get('name')}: it has a +1 from a loresheet you no longer have.")
     for ls in sheet.get("loresheets") or []:
         cat = _LORESHEET_BY_ID.get(str((ls or {}).get("id", "")))
         if not cat:
@@ -1849,6 +1859,15 @@ def validate_loresheets(sheet: dict, clan: str) -> list[str]:
                 errors.append(f"{cat['name']} entry {lv} isn't available to " + " / ".join(d["clan_exclude"]) + ".")
             gk = f"ls:{cat['id']}:{lv}"
             for g in (d or {}).get("grants") or []:
+                if g.get("kind") == "background_boost":
+                    own = [b for b in sheet.get("backgrounds") or [] if isinstance(b, dict) and not b.get("src")
+                           and str(b.get("name", "")).lower() == g["name"].lower()]
+                    granted = [b for b in sheet.get("backgrounds") or [] if isinstance(b, dict) and b.get("gkey") == gk
+                               and b.get("name") == g["name"]]
+                    if own and gk not in (own[0].get("boosts") or []):
+                        errors.append(f"{cat['name']} ({lv}): the +1 {g['name']} dot must be added to your own {g['name']}.")
+                    elif not own and not granted:
+                        errors.append(f"{cat['name']} ({lv}): its {g['name']} dot is missing.")
                 if g.get("kind") == "bundle_choice":
                     if not any(_bundle_present(sheet, gk, o["grants"]) for o in g["options"]):
                         errors.append(f"{cat['name']} ({lv}): choose one of its options.")

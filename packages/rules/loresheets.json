@@ -4663,22 +4663,22 @@
         "description": "Temple of Boom isn't just a recording label, but also a coveted name in the nightclub business. By demonstrating loyalty to the Temple of Boom business family, Victor Temple has granted you the right to open one of his clubs as a franchise in your city. Your Haven, Fame, Resources, and Herd all increase by one dot, and you receive a specialty in either Finance (Accounting) or Performance (Showmanship). Due to Victor Temple's tactic of hiding in plain sight, your association with the club grants the Compromised Haven Flaw.",
         "grants": [
           {
-            "kind": "background",
+            "kind": "background_boost",
             "name": "Haven",
             "dots": 1
           },
           {
-            "kind": "background",
+            "kind": "background_boost",
             "name": "Fame",
             "dots": 1
           },
           {
-            "kind": "background",
+            "kind": "background_boost",
             "name": "Resources",
             "dots": 1
           },
           {
-            "kind": "background",
+            "kind": "background_boost",
             "name": "Herd",
             "dots": 1
           },
