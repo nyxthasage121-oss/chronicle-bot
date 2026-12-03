@@ -62,6 +62,11 @@ def end_career(conn, char: dict, new_status: str, actor: str, note: str = "") ->
     assert new_status in ("retired", "dead")
     update_character(conn, char["id"], status=new_status, retired_at=_now())
     write_audit(conn, actor, f"character_{new_status}", "character", char["id"], before={"status": char.get("status")}, after={"status": new_status, "note": note[:300]})
+    from . import coterie as _co
+    left = []
+    for m in conn.execute("SELECT coterie_id FROM coterie_members WHERE character_id=?", (char["id"],)).fetchall():
+        _co.leave(conn, m["coterie_id"], char["id"], str(actor))      # a retired or dead character can't stay in a coterie
+        left.append(_co.get(conn, m["coterie_id"])["name"])
     from . import notify
     existing = conn.execute("SELECT 1 FROM legacy_bonuses WHERE source_character_id=? AND status IN ('available','reserved','used')", (char["id"],)).fetchone()
     amount = 0 if existing else compute(conn, char)
@@ -69,7 +74,7 @@ def end_career(conn, char: dict, new_status: str, actor: str, note: str = "") ->
         extra = f" They left a {amount} XP retirement bonus for your next character." if amount > 0 else ""
         notify.tell_owner(conn, char["id"], f"{char['name']} is now {new_status}", (note or "A staff member updated their status.")[:200] + extra, f"/characters/{char['id']}")
     from . import alerts
-    alerts.add(conn, new_status, f"{char['name']} is now {new_status}" + (f" (bonus {amount} XP)" if amount > 0 else "") + (" — by the system" if actor == "system" else ""), f"/staff/characters/{char['id']}")
+    alerts.add(conn, new_status, f"{char['name']} is now {new_status}" + (f" (bonus {amount} XP)" if amount > 0 else "") + (f" — left {', '.join(left)}" if left else "") + (" — by the system" if actor == "system" else ""), f"/staff/characters/{char['id']}")
     if amount <= 0:
         return None
     bid = conn.execute("INSERT INTO legacy_bonuses (discord_id, source_character_id, source_name, amount) VALUES (?,?,?,?)",

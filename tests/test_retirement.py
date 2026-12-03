@@ -141,3 +141,19 @@ def test_per_night_rule(client_factory, rules, monkeypatch):
         rules(legacy_mode="per_night", legacy_per_night=1, legacy_night_cap=20, legacy_nights=40, legacy_amount=10, legacy_max=0)
         with get_db() as conn:
             assert legacy.compute(conn, get_character(conn, c["id"])) == want, n
+
+
+def test_retiring_removes_the_character_from_their_coterie(client_factory):
+    from chargen import coterie as co, legacy
+    from chargen.db import create_character, get_character, get_db, update_character, upsert_player
+    def mk(conn, name, owner):
+        upsert_player(conn, owner, owner)
+        ch = create_character(conn, discord_id=owner, name=name, clan="brujah", character_type="kindred", sheet_json={"backgrounds": [], "merits": [], "flaws": []})
+        update_character(conn, ch["id"], is_approved=1, status="active")
+        return get_character(conn, ch["id"])
+    with get_db() as conn:
+        a, b = mk(conn, "Leaver1", "rl1"), mk(conn, "Stayer1", "rl2")
+        c = co.create(conn, a, "Leavers", "", "", True)
+        co.respond_invite(conn, co.invite(conn, c["id"], b["id"], a["discord_id"]), b["discord_id"], True)
+        legacy.end_career(conn, get_character(conn, a["id"]), "retired", a["discord_id"])
+        assert not co.is_member(conn, c["id"], a["id"]) and co.is_leader(conn, c["id"], b["id"])
