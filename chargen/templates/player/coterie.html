@@ -35,19 +35,29 @@
   </div>
 
   {% if forming and me %}
-  <div class="gilded p-5 mb-5"><p class="label-gold mb-1">Creation dots</p>
-    <p class="font-garamond text-sm text-bone-500 mb-3">{{ budget.left }} left of {{ budget.total }} ({{ budget.base }} from members + {{ budget.bonus }} from Flaws). Domain traits max 3 at creation; a Merit or Background max 3.</p>
+  <div class="gilded p-5 mb-5" x-data='{kind: "chasse"}'><p class="label-gold mb-1">Coterie pool</p>
+    <p class="font-garamond text-sm text-bone-500 mb-3">{{ budget.left }} dot(s) left of {{ budget.total }}
+      ({{ budget.rules.per_member }} per player{% if budget.rules.bonus_pool %} + {{ budget.rules.bonus_pool }} bonus{% endif %}{% if budget.bonus %} + {{ budget.bonus }} from Flaws{% endif %}{% if budget.personal %} + {{ budget.personal }} personal{% endif %}).
+      Each dot of a Domain trait, Background or Merit costs one pool dot. Domain traits go up to {{ budget.rules.domain_cap }}.</p>
     <form method="post" action="/coteries/{{ co.id }}/dots" class="flex flex-wrap gap-2 mb-4"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
-      <select name="kind" class="text-sm"><option value="chasse">Chasse</option><option value="lien">Lien</option><option value="portillon">Portillon</option><option value="merit">Merit</option><option value="background">Background</option></select>
-      <input name="name" placeholder="Name (Merit / Background)" class="text-sm w-56"><input type="number" name="dots" value="1" min="1" max="3" class="text-sm w-16">
-      <button class="btn-send text-xs">Add dots as {{ me.name }}</button></form>
-    <p class="label-gold mb-1">Flaws <span class="text-bone-600 normal-case">({{ budget.flaw_left }} dot(s) left; each gives +1 creation dot)</span></p>
+      <select name="kind" x-model="kind" class="text-sm"><option value="chasse">Chasse</option><option value="lien">Lien</option><option value="portillon">Portillon</option><option value="background">Background</option><option value="merit">Merit</option></select>
+      <select name="name" class="text-sm" x-show="kind==='background'" :disabled="kind!=='background'">{% for b in avail.backgrounds %}<option>{{ b.name }}</option>{% endfor %}</select>
+      <select name="name" class="text-sm" x-show="kind==='merit'" :disabled="kind!=='merit'">{% for m in avail.merits %}<option value="{{ m.name }}">{{ m.name }} ({{ m.dots | join('/') }}){% if m.boosts %} · boosts {{ m.boosts|capitalize }}{% endif %}{% if m.clan %} · clan{% endif %}</option>{% endfor %}</select>
+      <input type="number" name="dots" value="1" min="1" max="5" class="text-sm w-16">
+      <button class="btn-send text-xs">Add as {{ me.name }}</button></form>
+    {% if budget.rules.personal_cap %}<form method="post" action="/coteries/{{ co.id }}/personal" class="flex gap-2 mb-4 items-center"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+      <span class="font-garamond text-sm text-bone-400">Put in some of your own Advantage dots (up to {{ budget.rules.personal_cap }}):</span>
+      <input type="number" name="dots" value="1" min="1" class="text-sm w-16"><button class="btn-ghost text-xs">Add</button></form>{% endif %}
+    <p class="label-gold mb-1">Flaws <span class="text-bone-600 normal-case">(each Flaw dot gives +1 pool dot{% if budget.flaw_left is not none %}; {{ budget.flaw_left }} left{% endif %}; every member has to agree)</span></p>
     <form method="post" action="/coteries/{{ co.id }}/flaw" class="flex flex-wrap gap-2"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
-      <input name="name" placeholder="Flaw" class="text-sm w-56"><input type="number" name="dots" value="1" min="1" max="4" class="text-sm w-16"><button class="btn-ghost text-xs">Add Flaw</button></form>
+      <select name="name" class="text-sm">{% for f in avail.flaws %}<option value="{{ f.name }}">{{ f.name }} ({{ f.dots | join('/') }})</option>{% endfor %}</select>
+      <input type="number" name="dots" value="1" min="1" max="5" class="text-sm w-16"><button class="btn-ghost text-xs">Add Flaw</button></form>
   </div>
-  <div class="gilded p-5 mb-5"><p class="label-gold mb-2">Ready?</p>
-    <p class="font-garamond text-sm text-bone-500 mb-2">Any member can send the sheet to staff once everyone is happy with it. It locks until staff answer.</p>
-    {% call post('submit', 'Submit for sign-off') %}{% endcall %}</div>
+  <div class="gilded p-5 mb-5"><p class="label-gold mb-2">Agree and submit</p>
+    <p class="font-garamond text-sm text-bone-500 mb-2">Everyone has to agree to the sheet. Changing it clears the agreements. Once all agree, any member can send it to staff and the sheet locks.</p>
+    {% for m in members %}<p class="font-garamond text-sm {{ 'text-gold-400' if m.agreed else 'text-bone-600' }}">{{ '✓' if m.agreed else '·' }} {{ m.character_name }}</p>{% endfor %}
+    <div class="flex gap-2 mt-3">{% if not members|selectattr('character_id', 'equalto', me.id)|map(attribute='agreed')|first %}{% call post('agree', 'I agree to this sheet', 'btn-ghost') %}{% endcall %}{% endif %}
+      {% call post('submit', 'Submit for sign-off') %}{% endcall %}</div></div>
   {% endif %}
 
   {% if co.creation_state == 'active' and me %}

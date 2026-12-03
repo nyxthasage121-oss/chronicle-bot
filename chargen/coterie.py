@@ -1,24 +1,43 @@
 """Coteries: formation, creation dots, membership, staff sign-off.
 
-Ported from Enoch and simplified (no hunting sites or coterie projects). Differences:
-  * Invitations need the invited character's player to accept before anyone is added.
-  * The founder confirms the characters already know each other.
-  * A member can donate a Background from their sheet; staff approve it.
-  * The member cap is a setting (default 6).
-Rules: 2 free dots per member, plus 1 per Flaw dot (Flaws capped at 4 dots) to spend on the
-Domain traits Chasse, Lien and Portillon (max 3 each at creation) and on Merits/Backgrounds
-(max 3 each). Creation dots only open while the coterie is `forming`.
+Ported from Enoch and rebuilt around the V5 Corebook (p.195-196) and Players Guide (ch.5):
+  * The coterie pool starts at ONE free dot per player character (settings can allow 2 for
+    groups of 3 or fewer, add a "strong coterie" bonus, or let members add their own
+    Advantage dots). Coterie Flaws add pool dots 1:1.
+  * Dots buy Domain traits (Chasse, Lien, Portillon), coterie Backgrounds, Merits and Domain
+    Merits, all from the books' lists. Clan Coterie Merits need a member of that clan.
+  * Every member has to agree to the sheet before it can be submitted ("every player must agree").
+  * Invitations need the invited player to accept; new members of an active coterie need staff.
+  * A member may donate Background dots later (default 1 dot each, staff approve).
+Creation dots only open while the coterie is `forming`.
 """
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
+from . import v5_traits as v
 from .db import _now, get_character, get_settings, write_audit
 
-FREE_DOTS_PER_MEMBER = 2
-FLAW_BONUS_CAP = 4
-DOMAIN_CREATION_CAP = 3
-NAMED_CAP = 3
-DOMAIN_CAP = 5
+_CAT = json.loads((Path(__file__).parent.parent / "packages" / "rules" / "coterie.json").read_text(encoding="utf-8"))
+BACKGROUNDS = {b["name"].lower(): b for b in _CAT["backgrounds"]}
+BG_FLAWS = {b["name"].lower(): b for b in _CAT["background_flaws"]}
+MERITS = {m["name"].lower(): m for m in _CAT["merits"] + _CAT["domain_merits"] + _CAT["clan_merits"]}
+FLAWS = {f["name"].lower(): f for f in _CAT["flaws"]}
 DOMAIN = ("chasse", "lien", "portillon")
+DOMAIN_CAP = 5
+NAMED_CAP = 5
+
+
+def catalog() -> dict:
+    return _CAT
+
+
+def setting(conn, key: str, default: int) -> int:
+    try:
+        return int((get_settings(conn) or {}).get(key, default))
+    except (TypeError, ValueError):
+        return default
 
 
 def max_members(conn) -> int:
@@ -82,35 +101,62 @@ def traits(conn, coterie_id: int, include_pending: bool = True) -> list[dict]:
                         (coterie_id,)).fetchall()
 
 
+def _domain_merit_boost(conn, coterie_id: int, kind: str) -> int:
+    n = 0
+    for r in conn.execute("SELECT name, dots FROM coterie_traits WHERE coterie_id=? AND kind='merit' AND status='active'", (coterie_id,)).fetchall():
+        m = MERITS.get((r["name"] or "").lower())
+        if m and m.get("boosts") == kind:
+            n += int(r["dots"])
+    return n
+
+
 def rating(conn, coterie_id: int, kind: str, name: str | None = None) -> int:
     q = "SELECT COALESCE(SUM(dots),0) n FROM coterie_traits WHERE coterie_id=? AND kind=? AND status='active'"
     args: list = [coterie_id, kind]
     if name is not None:
         q += " AND LOWER(name)=LOWER(?)"; args.append(name)
     n = int(conn.execute(q, args).fetchone()["n"])
-    return min(DOMAIN_CAP, n) if kind in DOMAIN else n
+    if kind in DOMAIN:
+        n = min(DOMAIN_CAP, n + _domain_merit_boost(conn, coterie_id, kind))
+    return n
 
 
 def sheet(conn, coterie_id: int) -> dict:
     """The coterie as it stands: Domain ratings and the named traits (summed by name)."""
     out = {"domain": {k: rating(conn, coterie_id, k) for k in DOMAIN}, "merits": {}, "backgrounds": {}, "flaws": {}}
     for t in traits(conn, coterie_id, include_pending=False):
-        if t["status"] != "active" or t["kind"] in DOMAIN:
+        if t["status"] != "active" or t["kind"] in DOMAIN or t["kind"] == "pool":
             continue
         bucket = out[{"merit": "merits", "background": "backgrounds", "flaw": "flaws"}[t["kind"]]]
         bucket[t["name"]] = bucket.get(t["name"], 0) + t["dots"]
     return out
 
 
+def pool_rules(conn, n_members: int) -> dict:
+    per = max(0, setting(conn, "coterie_free_dots_per_member", 1))
+    if setting(conn, "coterie_small_group_bonus", 0) and 0 < n_members <= 3:
+        per = max(per, 2)
+    return {"per_member": per, "bonus_pool": max(0, setting(conn, "coterie_bonus_pool", 0)),
+            "flaw_cap": max(0, setting(conn, "coterie_flaw_cap", 0)),
+            "domain_cap": max(1, min(DOMAIN_CAP, setting(conn, "coterie_domain_creation_cap", 5))),
+            "personal_cap": max(0, setting(conn, "coterie_personal_dots_cap", 0)),
+            "donation_cap": max(0, setting(conn, "coterie_donation_cap", 1))}
+
+
 def budget(conn, coterie_id: int) -> dict:
     n = len(members(conn, coterie_id))
-    base = FREE_DOTS_PER_MEMBER * n
+    rules = pool_rules(conn, n)
+    base = rules["per_member"] * n + rules["bonus_pool"]
     flaw_dots = rating(conn, coterie_id, "flaw")
-    bonus = min(FLAW_BONUS_CAP, flaw_dots)
+    bonus = min(rules["flaw_cap"], flaw_dots) if rules["flaw_cap"] else flaw_dots
+    personal = int(conn.execute("SELECT COALESCE(SUM(dots),0) n FROM coterie_traits WHERE coterie_id=? AND source='personal' "
+                                "AND status='active'", (coterie_id,)).fetchone()["n"])
     used = int(conn.execute("SELECT COALESCE(SUM(dots),0) n FROM coterie_traits WHERE coterie_id=? "
                             "AND source='creation_free' AND status='active'", (coterie_id,)).fetchone()["n"])
-    return {"members": n, "base": base, "bonus": bonus, "total": base + bonus, "used": used,
-            "left": max(0, base + bonus - used), "flaw_dots": flaw_dots, "flaw_left": max(0, FLAW_BONUS_CAP - flaw_dots)}
+    total = base + bonus + personal
+    return {"members": n, "base": base, "bonus": bonus, "personal": personal, "total": total, "used": used,
+            "left": max(0, total - used), "flaw_dots": flaw_dots, "rules": rules,
+            "flaw_left": (max(0, rules["flaw_cap"] - flaw_dots) if rules["flaw_cap"] else None)}
 
 
 def _forming(conn, coterie_id: int) -> dict:
@@ -122,62 +168,125 @@ def _forming(conn, coterie_id: int) -> dict:
     return co
 
 
+def _changed(conn, coterie_id: int) -> None:
+    """The sheet changed, so everyone has to agree to it again."""
+    conn.execute("UPDATE coterie_members SET agreed=0 WHERE coterie_id=?", (coterie_id,))
+    conn.execute("UPDATE coteries SET updated_at=? WHERE id=?", (_now(), coterie_id))
+
+
+def _clans(conn, coterie_id: int) -> set[str]:
+    return {v.clan_slug(m["clan"]) for m in members(conn, coterie_id)}
+
+
+def available(conn, coterie_id: int) -> dict:
+    """What this coterie can pick from: Backgrounds, Merits (incl. Domain and clan Merits for clans present) and Flaws."""
+    clans = _clans(conn, coterie_id)
+    merits = [m for m in _CAT["merits"] + _CAT["domain_merits"]] + [m for m in _CAT["clan_merits"] if m["clan"] in clans]
+    return {"backgrounds": _CAT["backgrounds"], "merits": merits, "flaws": _CAT["flaws"] + _CAT["background_flaws"]}
+
+
+def _pick(table: dict, name: str, label: str) -> dict:
+    entry = table.get((name or "").strip().lower())
+    if not entry:
+        raise ValueError(f"Pick a {label} from the list.")
+    return entry
+
+
 def add_free_dots(conn, coterie_id: int, character_id: int, kind: str, name: str | None, dots: int) -> None:
     _forming(conn, coterie_id)
     if not is_member(conn, coterie_id, character_id):
         raise ValueError("That character isn't in this coterie.")
     if kind not in DOMAIN + ("merit", "background"):
-        raise ValueError("Free dots go to Chasse, Lien, Portillon, a Merit or a Background.")
+        raise ValueError("Pool dots go to Chasse, Lien, Portillon, a Merit or a Background.")
     if dots < 1:
         raise ValueError("Put in at least 1 dot.")
-    name = (name or "").strip()[:60] or None
-    if kind in ("merit", "background") and not name:
-        raise ValueError("Name the Merit or Background.")
+    entry = None
     if kind in DOMAIN:
         name = None
+    elif kind == "background":
+        entry = _pick(BACKGROUNDS, name, "Background"); name = entry["name"]
+    else:
+        entry = _pick(MERITS, name, "Merit"); name = entry["name"]
+        if entry.get("clan") and entry["clan"] not in _clans(conn, coterie_id):
+            raise ValueError(f"{name} needs a coterie member of that clan.")
+        if dots not in entry["dots"] and len(entry["dots"]) == 1:
+            dots = entry["dots"][0]          # fixed-cost Merit: it costs what it costs
     b = budget(conn, coterie_id)
     if dots > b["left"]:
-        raise ValueError(f"Only {b['left']} creation dot(s) left ({b['base']} from members + {b['bonus']} from Flaws).")
+        raise ValueError(f"Only {b['left']} pool dot(s) left ({b['base']} from members + {b['bonus']} from Flaws"
+                         + (f" + {b['personal']} personal" if b["personal"] else "") + ").")
     cur = rating(conn, coterie_id, kind, name)
-    cap = DOMAIN_CREATION_CAP if kind in DOMAIN else NAMED_CAP
+    cap = b["rules"]["domain_cap"] if kind in DOMAIN else (max(entry["dots"]) if entry else NAMED_CAP)
     if cur + dots > cap:
-        raise ValueError(f"{(name or kind).title()} is capped at {cap} dots at creation.")
+        raise ValueError(f"{(name or kind).title()} is capped at {cap} dots.")
+    if entry and entry.get("boosts"):
+        if rating(conn, coterie_id, entry["boosts"]) + dots > b["rules"]["domain_cap"]:
+            raise ValueError(f"That would push {entry['boosts'].title()} past {b['rules']['domain_cap']}.")
     conn.execute("INSERT INTO coterie_traits (coterie_id, character_id, kind, name, dots, source, note, created_at) "
-                 "VALUES (?,?,?,?,?,'creation_free','Free creation dots',?)",
-                 (coterie_id, character_id, kind, name, dots, _now()))
+                 "VALUES (?,?,?,?,?,'creation_free','Pool dots',?)", (coterie_id, character_id, kind, name, dots, _now()))
+    _changed(conn, coterie_id)
+
+
+def add_personal_dots(conn, coterie_id: int, character_id: int, dots: int) -> None:
+    """A member puts some of their own character's Advantage dots into the pool (if staff allow it)."""
+    _forming(conn, coterie_id)
+    cap = pool_rules(conn, 0)["personal_cap"]
+    if not cap:
+        raise ValueError("Adding your own Advantage dots to the pool isn't turned on.")
+    if not is_member(conn, coterie_id, character_id):
+        raise ValueError("That character isn't in this coterie.")
+    mine = int(conn.execute("SELECT COALESCE(SUM(dots),0) n FROM coterie_traits WHERE coterie_id=? AND character_id=? "
+                            "AND source='personal' AND status='active'", (coterie_id, character_id)).fetchone()["n"])
+    if dots < 1 or mine + dots > cap:
+        raise ValueError(f"You can add up to {cap} of your own dots ({cap - mine} left).")
+    conn.execute("INSERT INTO coterie_traits (coterie_id, character_id, kind, name, dots, source, note, created_at) "
+                 "VALUES (?,?,'pool','Personal Advantage dots',?,'personal','Staff: deduct from the character or charge XP',?)",
+                 (coterie_id, character_id, dots, _now()))
+    _changed(conn, coterie_id)
 
 
 def add_flaw(conn, coterie_id: int, name: str, dots: int) -> None:
     _forming(conn, coterie_id)
-    name = (name or "").strip()[:60]
-    if not name:
-        raise ValueError("Name the Flaw.")
-    if dots < 1:
-        raise ValueError("A Flaw is at least 1 dot.")
+    entry = FLAWS.get((name or "").strip().lower()) or BG_FLAWS.get((name or "").strip().lower())
+    if not entry:
+        raise ValueError("Pick a Flaw from the list.")
+    if dots not in entry["dots"]:
+        dots = entry["dots"][0] if len(entry["dots"]) == 1 else dots
+    if dots not in entry["dots"]:
+        raise ValueError(f"{entry['name']} can be {', '.join(map(str, entry['dots']))} dot(s).")
     b = budget(conn, coterie_id)
-    if dots > b["flaw_left"]:
-        raise ValueError(f"A coterie can take at most {FLAW_BONUS_CAP} Flaw dots at creation ({b['flaw_left']} left).")
+    if b["flaw_left"] is not None and dots > b["flaw_left"]:
+        raise ValueError(f"This chronicle limits coterie Flaws to {b['rules']['flaw_cap']} dot(s) at creation ({b['flaw_left']} left).")
     conn.execute("INSERT INTO coterie_traits (coterie_id, character_id, kind, name, dots, source, note, created_at) "
-                 "VALUES (?,NULL,'flaw',?,?,'flaw_bonus','Creation Flaw',?)", (coterie_id, name, dots, _now()))
+                 "VALUES (?,NULL,'flaw',?,?,'flaw_bonus','Creation Flaw',?)", (coterie_id, entry["name"], dots, _now()))
+    _changed(conn, coterie_id)
+
+
+def _trim_overspend(conn, coterie_id: int) -> None:
+    b = budget(conn, coterie_id)
+    extra = b["used"] - b["total"]
+    for r in conn.execute("SELECT id, dots FROM coterie_traits WHERE coterie_id=? AND source='creation_free' "
+                          "AND status='active' ORDER BY id DESC", (coterie_id,)).fetchall():
+        if extra <= 0:
+            break
+        conn.execute("UPDATE coterie_traits SET status='removed' WHERE id=?", (r["id"],))
+        extra -= r["dots"]
 
 
 def remove_trait(conn, coterie_id: int, trait_id: int) -> None:
     """While forming, anyone in the coterie can take a creation entry back out."""
     _forming(conn, coterie_id)
     t = conn.execute("SELECT * FROM coterie_traits WHERE id=? AND coterie_id=?", (trait_id, coterie_id)).fetchone()
-    if not t or t["source"] not in ("creation_free", "flaw_bonus"):
+    if not t or t["source"] not in ("creation_free", "flaw_bonus", "personal"):
         raise ValueError("That entry can't be removed here.")
     conn.execute("UPDATE coterie_traits SET status='removed' WHERE id=?", (trait_id,))
-    # Taking a Flaw out can leave more free dots spent than the pool allows.
-    b = budget(conn, coterie_id)
-    if b["used"] > b["total"]:
-        extra = b["used"] - b["total"]
-        for r in conn.execute("SELECT id, dots FROM coterie_traits WHERE coterie_id=? AND source='creation_free' "
-                              "AND status='active' ORDER BY id DESC", (coterie_id,)).fetchall():
-            if extra <= 0:
-                break
-            conn.execute("UPDATE coterie_traits SET status='removed' WHERE id=?", (r["id"],))
-            extra -= r["dots"]
+    _trim_overspend(conn, coterie_id)      # taking a Flaw out can leave dots overspent
+    _changed(conn, coterie_id)
+
+
+def agree(conn, coterie_id: int, character_id: int) -> None:
+    _forming(conn, coterie_id)
+    conn.execute("UPDATE coterie_members SET agreed=1 WHERE coterie_id=? AND character_id=?", (coterie_id, character_id))
 
 
 # ── Formation and membership ────────────────────────────────────────────────
@@ -276,6 +385,7 @@ def respond_invite(conn, invite_id: int, discord_id: str, accept: bool) -> str:
         conn.execute("UPDATE coterie_invites SET status='pending_staff' WHERE id=?", (invite_id,))
         return "awaiting_staff"
     _add_member(conn, row["coterie_id"], row["character_id"])
+    _changed(conn, row["coterie_id"])
     conn.execute("UPDATE coterie_invites SET status='accepted', reviewed_at=? WHERE id=?", (_now(), invite_id))
     return "joined"
 
@@ -316,15 +426,9 @@ def leave(conn, coterie_id: int, character_id: int, actor: str = "") -> None:
         conn.execute("UPDATE coteries SET status='disbanded', updated_at=? WHERE id=?", (_now(), coterie_id))
     elif was_leader:
         conn.execute("UPDATE coterie_members SET role='leader' WHERE id=?", (rest[0]["id"],))
-    b = budget(conn, coterie_id)      # fewer members → a smaller pool; trim anything now over it
-    if get(conn, coterie_id)["creation_state"] == "forming" and b["used"] > b["total"]:
-        extra = b["used"] - b["total"]
-        for r in conn.execute("SELECT id, dots FROM coterie_traits WHERE coterie_id=? AND source='creation_free' AND status='active' "
-                              "ORDER BY id DESC", (coterie_id,)).fetchall():
-            if extra <= 0:
-                break
-            conn.execute("UPDATE coterie_traits SET status='removed' WHERE id=?", (r["id"],))
-            extra -= r["dots"]
+    if get(conn, coterie_id)["creation_state"] == "forming":
+        _trim_overspend(conn, coterie_id)      # fewer members → a smaller pool
+        _changed(conn, coterie_id)
     write_audit(conn, actor or "system", "leave_coterie", "coterie", coterie_id, after={"character_id": character_id})
 
 
@@ -332,9 +436,12 @@ def leave(conn, coterie_id: int, character_id: int, actor: str = "") -> None:
 
 def submit(conn, coterie_id: int, actor: str) -> None:
     co = _forming(conn, coterie_id)
-    n = len(members(conn, coterie_id))
-    if n < 2:
+    ms = members(conn, coterie_id)
+    if len(ms) < 2:
         raise ValueError("A coterie needs at least two members before it can be submitted.")
+    waiting = [m["character_name"] for m in ms if not m["agreed"]]
+    if waiting:
+        raise ValueError("Every member has to agree to the sheet first. Still waiting on: " + ", ".join(waiting) + ".")
     conn.execute("UPDATE coteries SET creation_state='submitted', return_reason=NULL, updated_at=? WHERE id=?", (_now(), coterie_id))
     write_audit(conn, actor, "submit_coterie", "coterie", coterie_id)
 
@@ -384,6 +491,11 @@ def request_donation(conn, coterie_id: int, character_id: int, background: str, 
                                (coterie_id, character_id, background.strip())).fetchone()["n"])
     if already + dots > have:
         raise ValueError("You've already offered those dots.")
+    cap = pool_rules(conn, 0)["donation_cap"]
+    given = int(conn.execute("SELECT COALESCE(SUM(dots),0) n FROM coterie_traits WHERE coterie_id=? AND character_id=? "
+                             "AND source='donated' AND status IN ('active','pending')", (coterie_id, character_id)).fetchone()["n"])
+    if cap and given + dots > cap:
+        raise ValueError(f"This chronicle lets each member donate {cap} Background dot(s) to a coterie ({max(0, cap - given)} left).")
     conn.execute("INSERT INTO coterie_traits (coterie_id, character_id, kind, name, dots, source, status, note, created_at) "
                  "VALUES (?,?,'background',?,?,'donated','pending','Donation awaiting staff',?)",
                  (coterie_id, character_id, background.strip(), dots, _now()))

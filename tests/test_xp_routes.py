@@ -94,7 +94,7 @@ def test_coterie_pages_flow(client_factory):
                                  sheet_json={"backgrounds": [], "merits": [], "flaws": []})
         update_character(conn, other["id"], is_approved=1, status="active")
     page = player.get(f"/coteries/{c['id']}")
-    assert page.status_code == 200 and "Creation dots" in page.text
+    assert page.status_code == 200 and "Coterie pool" in page.text
     player.post(f"/coteries/{c['id']}/invite", data={"_csrf": tok, "character_id": other["id"]})
     p2 = client_factory("player2")
     t2 = csrf(p2)
@@ -102,6 +102,8 @@ def test_coterie_pages_flow(client_factory):
         iid = co.invites_for_player(conn, "222222222222222222")[0]["id"]
     p2.post(f"/coteries/invites/{iid}/accept", data={"_csrf": t2})
     player.post(f"/coteries/{c['id']}/dots", data={"_csrf": tok, "kind": "chasse", "dots": 2})
+    player.post(f"/coteries/{c['id']}/agree", data={"_csrf": tok})
+    p2.post(f"/coteries/{c['id']}/agree", data={"_csrf": t2})
     player.post(f"/coteries/{c['id']}/submit", data={"_csrf": tok})
     staff = client_factory("staff")
     assert "Night Owls" in staff.get("/staff/coteries").text
