@@ -21,6 +21,8 @@ BASE_DIR = Path(__file__).parent
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    if settings.SESSION_SECRET == "dev-secret-change-in-production" and not settings.DEV_LOGIN and settings.HTTPS_ONLY:
+        raise RuntimeError("SESSION_SECRET is still the built-in default. Set a long random value before going live.")
     run_migrations()
     yield
 
@@ -30,6 +32,21 @@ app = FastAPI(title="Chargen — character creation and XP", lifespan=lifespan,
 app.add_middleware(SessionMiddleware, secret_key=settings.SESSION_SECRET,
                    session_cookie="chargen_session", max_age=60 * 60 * 24 * 14,
                    same_site="lax", https_only=settings.HTTPS_ONLY)
+@app.middleware("http")
+async def privacy_headers(request: Request, call_next):
+    """Nothing a signed-in player sees may be cached or framed; old public upload paths stay closed."""
+    if request.url.path.startswith("/static/uploads"):
+        return PlainTextResponse("Not found", status_code=404)
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "same-origin")
+    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    if not request.url.path.startswith("/static"):
+        response.headers.setdefault("Cache-Control", "private, no-store")
+    return response
+
+
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 templates = Jinja2Templates(directory=BASE_DIR / "templates")
 

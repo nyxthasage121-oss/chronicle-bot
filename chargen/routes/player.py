@@ -879,17 +879,34 @@ async def _persist_uploaded_image(upload, character_id: int) -> tuple[str | None
     if len(data) > _MAX_IMAGE_BYTES:
         return None, f"File is too large ({len(data) // 1024} KB) — max 2 MB."
 
-    _UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
-    # Remove any previous image (regardless of extension) for this character.
-    for old in _UPLOADS_DIR.glob(f"character_{character_id}.*"):
-        try:
-            old.unlink()
-        except OSError:
-            pass
+    if not _looks_like(data, ext):
+        return None, "That file isn't a real image of that type."
+    with get_db() as conn:
+        conn.execute("INSERT INTO character_images (character_id, content_type, data) VALUES (?,?,?) "
+                     "ON CONFLICT(character_id) DO UPDATE SET content_type=excluded.content_type, data=excluded.data, "
+                     "updated_at=strftime('%Y-%m-%dT%H:%M:%SZ','now')", (character_id, upload.content_type, data))
+    return f"/characters/{character_id}/image", None
 
-    target = _UPLOADS_DIR / f"character_{character_id}.{ext}"
-    target.write_bytes(data)
-    return f"/static/uploads/character_{character_id}.{ext}", None
+
+def _looks_like(data: bytes, ext: str) -> bool:
+    heads = {"jpg": (b"\xff\xd8\xff",), "jpeg": (b"\xff\xd8\xff",), "png": (b"\x89PNG\r\n\x1a\n",),
+             "gif": (b"GIF87a", b"GIF89a"), "webp": (b"RIFF",)}
+    return any(data.startswith(h) for h in heads.get(ext, ())) and (ext != "webp" or data[8:12] == b"WEBP")
+
+
+@router.get("/characters/{character_id}/image")
+async def character_image(request: Request, character_id: int, user: dict = Depends(require_auth)):
+    """Only the owner or staff can see a character's picture."""
+    from fastapi.responses import Response
+    is_staff = bool(request.session.get("is_staff") or request.session.get("is_dev"))
+    with get_db() as conn:
+        row = conn.execute("SELECT i.content_type, i.data, c.discord_id FROM character_images i JOIN characters c ON c.id=i.character_id "
+                           "WHERE i.character_id=?", (character_id,)).fetchone()
+    if not row or (row["discord_id"] != str(user["id"]) and not is_staff):
+        raise HTTPException(status_code=404)
+    return Response(content=bytes(row["data"]), media_type=row["content_type"],
+                    headers={"Cache-Control": "private, no-store", "Content-Disposition": "inline"})
+
 
 
 
