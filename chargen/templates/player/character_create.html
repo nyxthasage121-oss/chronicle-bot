@@ -116,6 +116,7 @@
             :class="step === {{ n }} ? 'is-current' : (step > {{ n }} ? 'is-done' : 'is-future')">
       <span class="wizard-tracker-bubble" x-text="visibleStepIndex({{ n }})"></span>
       <span class="wizard-tracker-label">{{ label }}</span>
+      <span x-show="step > {{ n }} && reviewChecks.some(c => !c.ok && c.step === {{ n }})" x-cloak class="text-blood-400 ml-1" title="Something here is still unfinished">!</span>
     </button>
     {% endfor %}
   </div>
@@ -3175,6 +3176,10 @@
       // to remember WHICH discipline holds that free dot so a later
       // re-pick reverses it cleanly instead of stacking a second dot.
       init() {
+        // Step lives in the URL (#step-5): refresh keeps your place, Back goes to the previous step.
+        const _h = () => { const m = /^#step-(\d+)$/.exec(location.hash); const n = m ? +m[1] : 0;
+          if (n >= 1 && n <= 13 && n !== this.step && !this._isStepHidden(n) && !(n > 1 && !this.charName.name)) this.step = n; };
+        window.addEventListener('popstate', _h); this.$nextTick(_h);
         this.$watch('charName.clan', () => this._pruneOccult());
         // Resumed drafts: make sure every selected loresheet dot has its specialty rows.
         this.loresheets.filter(ls => !ls.src).forEach(ls => (ls.levels || []).forEach(lv => this._addLoreSpecs(ls.id, lv)));
@@ -3919,6 +3924,7 @@
         if (n < 1)  n = 1;
         if (n > 13) n = 13;
         this.step = n;
+        if (location.hash !== '#step-' + n) history.pushState(null, '', '#step-' + n);   // refresh / Back stay on this step
         window.scrollTo({ top: 0, behavior: 'smooth' });
         this.autosaveDraft();   // save-as-you-go on every navigation
       },
