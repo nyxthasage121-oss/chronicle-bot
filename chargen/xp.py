@@ -163,6 +163,9 @@ def list_claims(conn, *, character_id: int | None = None, status: str | None = N
 def submit_claim(conn, char: dict, criteria_ids: list[int], rp_links: list[str], helper_note: str | None) -> dict:
     """A player claims XP for the active period. The server decides what each criterion is
     worth and enforces the one-claim-per-period and staff/helper rules."""
+    from .legacy import active_xp_block
+    if (_b := active_xp_block(char)):
+        raise ValueError(_b)
     if not char.get("is_approved"):
         raise ValueError("Your character has to be approved before it can claim XP.")
     period = active_period(conn)
@@ -634,6 +637,9 @@ def preview_spend(conn, char: dict, req: dict) -> dict:
 
 
 def submit_spend(conn, char: dict, req: dict, note: str | None) -> dict:
+    from .legacy import active_xp_block
+    if (_b := active_xp_block(char)):
+        raise ValueError(_b)
     p = preview_spend(conn, char, req)
     if not p["ok"]:
         raise ValueError(" ".join(p["errors"]) or "That purchase isn't allowed.")

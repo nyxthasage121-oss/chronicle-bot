@@ -8,6 +8,11 @@
       <p class="font-garamond text-bone-500 italic">{{ clan_names.get(c.clan, c.clan or '—') }} · {{ c.character_type | title }}{% if c.character_type == 'kindred' %} · {{ c.character_tier | title }}{% endif %}{% if c.predator_type %} · {{ c.predator_type }}{% endif %}</p></div>
     {% include "partials/status_chip.html" %}
   </div>
+  {% if c.status in ('retired', 'dead') %}{% set _lb = legacy_from(c.id) %}
+  <div class="gilded-inset border-l-2 border-blood-500 p-3 mb-4"><p class="label-gold">{{ c.status | title }}</p>
+    <p class="font-garamond text-sm text-bone-300">This character is {{ c.status }}. You can still read everything here. {% if _lb %}{% if _lb.status == 'used' %}Their {{ _lb.amount }} XP retirement bonus went to a new character.{% elif _lb.status == 'reserved' %}Their {{ _lb.amount }} XP retirement bonus is being used by a character in progress.{% else %}They left a <b>{{ _lb.amount }} XP</b> retirement bonus. You'll be offered it when you start your next character.{% endif %}{% endif %} Staff can bring a {{ c.status }} character back until the bonus is used.</p></div>
+  {% endif %}
+  {% set _li = legacy_into(c.id) %}{% if _li %}<p class="font-garamond text-xs text-gold-400 mb-3">Starting XP includes {{ _li.amount }} from the retirement bonus of {{ _li.source_name }}.</p>{% endif %}
   {% if c.character_type == 'kindred' and c.predator_available_at and not c.predator_type %}
   <div class="gilded-inset border-l-2 border-gold p-3 mb-4"><p class="label-gold">Newly Embraced</p>
     <p class="font-garamond text-bone-300">You can pick your Predator Type from <strong>{{ c.predator_available_at }}</strong> (after one Downtime period). {% if c.predator_available_at <= today %}<a class="underline text-gold-400" href="/characters/{{ c.id }}/predator">Pick it now</a>.{% else %}<a class="underline" href="/characters/{{ c.id }}/predator">Details</a>.{% endif %}{% if clan_bane %} Your clan Bane applies from the Embrace: {{ clan_bane }}{% endif %}</p></div>
@@ -52,6 +57,16 @@
     <a class="btn-ghost text-xs" href="/characters/{{ c.id }}/export/inconnu.json">Inconnu (JSON)</a>
     <a class="btn-ghost text-xs" href="/characters/{{ c.id }}/print" target="_blank">Print view</a>
     {% if c.is_approved %}<a class="btn-ghost text-xs" href="/characters/{{ c.id }}/xp">XP</a>{% endif %}
+    {% if c.is_approved and c.status == 'active' and not c.mawla_of_character_id %}
+    <span x-data="{ open: false }" class="inline-block">
+      <button type="button" class="btn-ghost text-xs text-blood-400" @click="open = true">Retire this character</button>
+      <div x-show="open" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" @keydown.escape.window="open = false">
+        <form method="post" action="/characters/{{ c.id }}/retire" class="gilded p-6 max-w-md" @click.outside="open = false">
+          <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+          <p class="font-cinzel text-xl text-bone-200 mb-2">Retire {{ c.name }}?</p>
+          <p class="font-garamond text-sm text-bone-400 mb-4">They'll leave your active characters and stop earning XP, but you can still read their sheet. {% if chronicle.get('legacy_mode', 'off') != 'off' %}You may get a retirement bonus for your next character. {% endif %}Staff can bring them back if you change your mind, until a bonus has been used.</p>
+          <div class="flex gap-3"><button class="btn-send text-xs">Yes, retire</button><button type="button" class="btn-ghost text-xs" @click="open = false">Cancel</button></div>
+        </form></div></span>{% endif %}
     {% if c.is_approved and c.status == 'active' and c.character_type in ('mortal','ghoul') %}<a class="btn-ghost text-xs" href="/characters/{{ c.id }}/transition">{{ 'Become a ghoul or be Embraced' if c.character_type == 'mortal' else 'Be Embraced' }}</a>{% endif %}
   </div>
   {% include "partials/sheet_summary.html" %}

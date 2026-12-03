@@ -59,6 +59,36 @@ from ..v5_traits import (
 # wizard pickers, and the edit page) without threading them through each call.
 templates.env.globals["discipline_powers"] = _DISCIPLINE_POWERS
 templates.env.globals["cults"] = CULTS
+def _legacy_options(discord_id, draft_id=0) -> list[dict]:
+    from .. import legacy
+    if not discord_id:
+        return []
+    try:
+        draft_id = int(draft_id or 0)
+    except (TypeError, ValueError):
+        draft_id = 0
+    with get_db() as conn:
+        return [{"id": b["id"], "amount": b["amount"], "source_name": b["source_name"], "selected": b["status"] == "reserved"}
+                for b in legacy.available_for(conn, str(discord_id), draft_id)]
+
+
+def _legacy_from(char_id: int):
+    """The retirement bonus this character left behind, if any (for the character page)."""
+    with get_db() as conn:
+        r = conn.execute("SELECT * FROM legacy_bonuses WHERE source_character_id=? AND status!='void' ORDER BY id DESC LIMIT 1", (char_id,)).fetchone()
+        return dict(r) if r else None
+
+
+def _legacy_into(char_id: int):
+    """The retirement bonus this character was built with, if any."""
+    with get_db() as conn:
+        r = conn.execute("SELECT * FROM legacy_bonuses WHERE reserved_for_character_id=? AND status IN ('reserved','used')", (char_id,)).fetchone()
+        return dict(r) if r else None
+
+
+templates.env.globals["legacy_options"] = _legacy_options
+templates.env.globals["legacy_from"] = _legacy_from
+templates.env.globals["legacy_into"] = _legacy_into
 templates.env.globals["restriction_books"] = _restrictions.BOOKS
 templates.env.globals["restriction_kinds"] = _restrictions.BAN_KINDS
 templates.env.globals["restriction_options"] = _restrictions.ban_options()
@@ -577,6 +607,14 @@ async def character_create(
             _fl.append({"name": "Dark Secret", "dots": 2, "src": "im_violence",
                         "detail": "Failed Time of Violence roll"})
 
+    # Retirement bonus the player chose for this character (validated: theirs and still unused).
+    from .. import legacy as _legacy
+    _lid_raw = (form.get("legacy_bonus_id") or "").strip()
+    _lid = int(_lid_raw) if _lid_raw.isdigit() else 0
+    with get_db() as _lc:
+        _lb = _legacy.find_for_draft(_lc, str(user["id"]), _lid, draft_id) if _lid else None
+    legacy_id, legacy_xp = (_lb["id"], _lb["amount"]) if _lb else (0, 0)
+
     # V5 RAW chargen validation (Standard ruleset only). The base allocation —
     # attributes + skills before starting-XP buys — must follow the priority
     # spreads. Drafts stay tolerant; only full submissions are gated, and only
@@ -597,7 +635,7 @@ async def character_create(
         xp_errs = _xp_errors(sheet, clan=clan, character_type=character_type,
                              character_tier=character_tier, settings=_settings,
                              in_memoriam=ancilla_mode == "in_memoriam",
-                             enforce_unspent=_creation_mode != "open")
+                             enforce_unspent=_creation_mode != "open", legacy_xp=legacy_xp)
         if xp_errs:
             return _rerender_wizard(xp_errs)
         _ban_errs = _restrictions.validate_restrictions(sheet, _settings, clan)
@@ -724,6 +762,7 @@ async def character_create(
                 post_fields["is_draft"] = 1
             post_fields["post_wizard"] = post_wizard
             update_character(conn, char["id"], **post_fields)
+        _legacy.set_reservation(conn, str(user["id"]), char["id"], legacy_id)
 
     # Optional profile image — wizard only. If the player attached a file,
     # save it now that we have a character_id. Failures are non-fatal: the
@@ -913,7 +952,7 @@ async def character_image(request: Request, character_id: int, user: dict = Depe
 
 
 def _xp_errors(sheet: dict, *, clan: str, character_type: str, character_tier: str,
-               settings: dict, in_memoriam: bool, enforce_unspent: bool = False) -> list[str]:
+               settings: dict, in_memoriam: bool, enforce_unspent: bool = False, legacy_xp: int = 0) -> list[str]:
     """Starting XP can't be overspent. Rebuild the cost of the posted purchases on
     the server (don't trust the client's totals) and hold them to the tier's pool."""
     from ..db import tier_budget
@@ -922,7 +961,7 @@ def _xp_errors(sheet: dict, *, clan: str, character_type: str, character_tier: s
     buys = [b for b in (sheet.get("xp_buys") or []) if isinstance(b, dict)]
     if not buys:
         sheet.pop("xp_spent", None)
-        errors += _unspent_errors(0, character_type, character_tier, settings, in_memoriam, enforce_unspent)
+        errors += _unspent_errors(0, character_type, character_tier, settings, in_memoriam, enforce_unspent, legacy_xp)
         return errors
     try:
         costs = [int(b.get("cost", 0) or 0) for b in buys]
@@ -964,23 +1003,23 @@ def _xp_errors(sheet: dict, *, clan: str, character_type: str, character_tier: s
             errors.append("The XP cost recorded for Ingrained powers is lower than the rules allow.")
     if not in_memoriam:   # In Memoriam builds its pool era by era (checked in the Era flow)
         tier = character_tier if character_type == "kindred" else character_type
-        pool = int(tier_budget(settings, tier).get("xp", 0) or 0)
+        pool = int(tier_budget(settings, tier).get("xp", 0) or 0) + legacy_xp
         if spent > pool:
             errors.append(f"You've spent {spent} Starting XP but your tier only has {pool}.")
     sheet["xp_spent"] = spent          # store the recomputed total, not the client's
     if not errors:
-        errors += _unspent_errors(spent, character_type, character_tier, settings, in_memoriam, enforce_unspent)
+        errors += _unspent_errors(spent, character_type, character_tier, settings, in_memoriam, enforce_unspent, legacy_xp)
     return errors
 
 
 def _unspent_errors(spent: int, character_type: str, character_tier: str, settings: dict,
-                    in_memoriam: bool, enforce: bool) -> list[str]:
+                    in_memoriam: bool, enforce: bool, legacy_xp: int = 0) -> list[str]:
     """A character may carry at most MAX_BANKED_XP unspent Starting XP out of creation."""
     from ..db import MAX_BANKED_XP, tier_budget
     if not enforce or in_memoriam:
         return []
     tier = character_tier if character_type == "kindred" else character_type
-    pool = int(tier_budget(settings, tier).get("xp", 0) or 0)
+    pool = int(tier_budget(settings, tier).get("xp", 0) or 0) + legacy_xp
     if pool - spent > MAX_BANKED_XP:
         return [f"You have {pool - spent} Starting XP unspent. Spend at least "
                 f"{pool - spent - MAX_BANKED_XP} more — you can carry {MAX_BANKED_XP} out of creation."]

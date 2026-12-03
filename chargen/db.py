@@ -287,7 +287,7 @@ def update_character(conn, character_id: int, **fields) -> dict:
         "im_generation", "im_discipline_spread", "in_memoriam",
         "ambition", "desire", "profession",
         "true_age", "apparent_age", "pronouns", "backstory",
-        "st_notes",
+        "st_notes", "retired_at",
         # Migration 018 — profile lock + ingrained discipline tracking
         "profile_locked", "ingrained_discipline",
         # Migration 026 — post-wizard sheet-completion flag (replaces the
@@ -380,12 +380,22 @@ def approve_character(conn, character_id: int, reviewer_id: str) -> dict:
     try:
         spent = int(sheet.get("xp_spent") or 0)
         pool = sheet.get("starting_xp_pool")
+        tier_pool = (tier_budget(get_settings(conn), char.get("character_tier")) or {}).get("xp", 0) \
+            if char.get("character_type") == "kindred" else 0
+        bonus = conn.execute("SELECT COALESCE(SUM(amount),0) AS n FROM legacy_bonuses WHERE reserved_for_character_id=? AND status='reserved'",
+                             (character_id,)).fetchone()["n"]
         if pool is None:
-            pool = (tier_budget(get_settings(conn), char.get("character_tier")) or {}).get("xp", 0) \
-                if char.get("character_type") == "kindred" else 0
+            pool = tier_pool + bonus
+        elif char.get("ancilla_mode") != "in_memoriam" and char.get("character_type") == "kindred":
+            pool = min(int(pool), int(tier_pool) + int(bonus))      # never trust a larger pool than the rules give
         left = max(0, int(pool or 0) - spent)
     except (TypeError, ValueError):
         left = 0
+    try:
+        from .legacy import consume
+        consume(conn, character_id, reviewer_id)
+    except Exception:                                   # noqa: BLE001 — never block an approval on bookkeeping
+        pass
     conn.execute("UPDATE characters SET creation_xp=? WHERE id=?", (left, character_id))
     write_audit(conn, reviewer_id, "approve_character", "character", character_id,
                 after={"is_approved": 1, "creation_xp": left})
@@ -555,7 +565,7 @@ def upsert_settings(conn, actor_id: str | None = None, **kwargs) -> dict:
         "active_ruleset", "homebrew_tier_budgets", "unlocked_predator_types",
         "max_chars_per_player", "in_memoriam_enabled", "creation_mode",
         "optional_occult_rules", "low_clans", "creation_max_dots", "creation_max_disc",
-        "disabled_books", "banned_items", "xp_cap_enabled", "xp_cap_amount", "coterie_max_members", "coterie_free_dots_per_member", "coterie_small_group_bonus", "coterie_bonus_pool", "coterie_flaw_cap", "coterie_domain_creation_cap", "coterie_personal_dots_cap", "coterie_donation_cap", "coterie_multi_allowed", "predator_delay_days", "loresheet_limit_enabled", "loresheet_limit", "homebrew_animals_enabled", "mawlai_group_size", "notify_enabled", "notify_dm",
+        "disabled_books", "banned_items", "xp_cap_enabled", "xp_cap_amount", "coterie_max_members", "coterie_free_dots_per_member", "coterie_small_group_bonus", "coterie_bonus_pool", "coterie_flaw_cap", "coterie_domain_creation_cap", "coterie_personal_dots_cap", "coterie_donation_cap", "coterie_multi_allowed", "predator_delay_days", "loresheet_limit_enabled", "loresheet_limit", "homebrew_animals_enabled", "mawlai_group_size", "notify_enabled", "notify_dm", "retirement_forced_days", "legacy_mode", "legacy_amount", "legacy_percent", "legacy_nights", "legacy_max",
     }
     # Back-compat: 'in_memoriam' was a discrete active_ruleset value before
     # migration 040. It's now an orthogonal flag — translate a legacy POST
@@ -730,4 +740,6 @@ def purge_character(conn, character_id: int) -> None:
                     conn.execute(f"UPDATE {t} SET {col}=NULL WHERE {col} IN ({marks})", ids)
                 else:
                     conn.execute(f"DELETE FROM {t} WHERE {col} IN ({marks})", ids)
+    conn.execute(f"UPDATE legacy_bonuses SET status='available', reserved_for_character_id=NULL WHERE reserved_for_character_id IN ({marks}) AND status='reserved'", ids)
+    conn.execute(f"DELETE FROM legacy_bonuses WHERE source_character_id IN ({marks}) AND status!='used'", ids)
     conn.execute(f"DELETE FROM characters WHERE id IN ({marks})", ids)

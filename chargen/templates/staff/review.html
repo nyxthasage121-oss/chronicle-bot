@@ -59,6 +59,11 @@
   </div>{% endif %}
   {% if 'approve_xp' in perms and c.is_approved %}<a href="/staff/characters/{{ c.id }}/xp" class="btn-ghost text-xs inline-block mt-4 mr-3">XP history</a>{% endif %}
   {% if 'view_as' in perms %}<form method="post" action="/staff/view-as" class="mt-4"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="discord_id" value="{{ c.discord_id }}"><button class="btn-ghost text-xs">View as {{ owner or 'this player' }} (read only)</button></form>{% endif %}
+  {% if 'character_status' in perms %}{% set _lb = legacy_from(c.id) %}{% if _lb %}
+  <form method="post" action="/staff/legacy/{{ _lb.id }}" class="gilded-inset p-3 mt-4 flex flex-wrap items-center gap-3 font-garamond text-sm text-bone-300">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}"><span class="label-gold">Retirement bonus ({{ _lb.status }})</span>
+    <input type="number" name="amount" value="{{ _lb.amount }}" min="0" max="500" class="w-24 text-sm"><input name="note" value="{{ _lb.note or '' }}" placeholder="Note" class="text-sm flex-1">
+    <button name="action" value="save" class="btn-ghost text-xs">Change</button><button name="action" value="void" class="text-xs text-blood-400">Void</button></form>{% endif %}{% endif %}
   {% if 'staff_notes' in perms %}
   <form method="post" action="/staff/characters/{{ c.id }}/notes" class="gilded-inset p-3 mt-6">
     <input type="hidden" name="_csrf" value="{{ csrf_token }}">

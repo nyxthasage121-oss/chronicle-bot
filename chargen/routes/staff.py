@@ -48,7 +48,7 @@ async def settings_page(request: Request, user: dict = Depends(require_permissio
         locks = predator_locks(conn)
         budgets = {t: tier_budget(cs, t) for t in TIERS}
     return templates.TemplateResponse(request, "staff/settings.html", _ctx(
-        request, cs=cs, predator_locks=locks, budgets=budgets, tiers=TIERS))
+        request, cs=cs, predator_locks=locks, budgets=budgets, tiers=TIERS, legacy_modes=__import__('chargen.legacy', fromlist=['x']).MODES))
 
 
 @router.post("/notifications")

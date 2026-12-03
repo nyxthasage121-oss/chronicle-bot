@@ -42,9 +42,21 @@ async def status(request: Request, character_id: int, user: dict = Depends(requi
         c = _get(conn, character_id)
         if not c.get("is_approved"):
             return _back(request, character_id, "Only approved characters can change status.", "error")
-        update_character(conn, character_id, status=new)
-        write_audit(conn, str(user["id"]), "character_status_set", "character", character_id,
-                    before={"status": c.get("status")}, after={"status": new, "note": (form.get("note") or "")[:300]})
+        from .. import legacy
+        note = (form.get("note") or "")[:300]
+        try:
+            if new in ("retired", "dead") and c.get("status") == "active":
+                bonus = legacy.end_career(conn, c, new, str(user["id"]), note)
+                if bonus:
+                    return _back(request, character_id, f"{c['name']} is now {new}. A {bonus['amount']} XP retirement bonus is waiting for the player.")
+            elif new == "active" and c.get("status") in ("retired", "dead"):
+                legacy.reactivate(conn, c, str(user["id"]))
+            else:
+                update_character(conn, character_id, status=new)
+                write_audit(conn, str(user["id"]), "character_status_set", "character", character_id,
+                            before={"status": c.get("status")}, after={"status": new, "note": note})
+        except ValueError as e:
+            return _back(request, character_id, str(e), "error")
     return _back(request, character_id, f"{c['name']} is now {new}.")
 
 

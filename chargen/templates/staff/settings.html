@@ -2,11 +2,11 @@
 {% from "partials/_toggle.html" import pill %}
 {% block title %}Chronicle Settings — Chargen{% endblock %}
 {% block content %}
-<div class="max-w-4xl" x-data="{ tab: (location.hash || '#creation').slice(1) }" x-init="if (!['creation','books','notifications','budgets'].includes(tab)) tab = 'creation'; $watch('tab', v => history.replaceState(null, '', '#' + v))">
+<div class="max-w-4xl" x-data="{ tab: (location.hash || '#creation').slice(1) }" x-init="if (!['creation','books','retirement','notifications','budgets'].includes(tab)) tab = 'creation'; $watch('tab', v => history.replaceState(null, '', '#' + v))">
   <p class="label-gold mb-1">Staff</p><h1 class="font-cinzel text-3xl text-bone-200 mb-2">Chronicle Settings</h1>
   <p class="font-garamond text-sm text-bone-500 mb-5">What staff can change. Ruleset, sheet requirement, tier budgets, backups and test data are on the dev site.</p>
   <div class="flex gap-1 border-b border-ink-700 mb-6 overflow-x-auto">
-    {% for key, label in [('creation','Creation'),('books','Books & bans'),('notifications','Notifications'),('budgets','Budgets')] %}
+    {% for key, label in [('creation','Creation'),('books','Books & bans'),('retirement','Retirement'),('notifications','Notifications'),('budgets','Budgets')] %}
     <button type="button" @click="tab = '{{ key }}'" :class="tab === '{{ key }}' ? 'border-gold-500 text-gold-300' : 'border-transparent text-bone-600 hover:text-bone-400'" class="px-4 py-2 font-cinzel text-xs tracking-widest uppercase border-b-2 -mb-px whitespace-nowrap">{{ label }}</button>
     {% endfor %}
   </div>
@@ -16,6 +16,24 @@
     <div x-show="tab === 'creation'">{% include "partials/settings_fields.html" %}</div>
     <div x-show="tab === 'books'">{% include "partials/settings_books.html" %}</div>
     <button class="btn-send text-xs mt-3">Save</button>
+  </form>
+
+  <form method="post" action="/staff/settings/retirement" class="gilded p-5 font-garamond text-sm text-bone-300" x-show="tab === 'retirement'" x-cloak>
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <p class="label-gold mb-1">Retirement</p>
+    <p class="text-xs text-bone-500 mb-3">Players can always press Retire on their own character, and staff can retire or reactivate any time. The XP cap itself is set on the XP Queue.</p>
+    <label class="block mb-4">Force retirement this many days after a character reaches the XP cap <input type="number" name="retirement_forced_days" min="0" max="3650" value="{{ cs.get('retirement_forced_days') or '' }}" class="w-24 text-sm ml-2"><span class="block text-xs text-bone-600">Leave blank for never. Without the XP cap turned on this does nothing.</span></label>
+    <p class="label-gold mb-1">Retirement bonus for the next character</p>
+    <p class="text-xs text-bone-500 mb-2">Applies to retired and fallen characters alike. The player chooses whether to use it when they start a new character, and it is spent when that character is approved.</p>
+    <label class="block mb-2">Rule <select name="legacy_mode" class="text-sm ml-2 bg-ink-900 border border-ink-700 p-1">{% for k, lbl in legacy_modes.items() %}<option value="{{ k }}" {{ 'selected' if (cs.get('legacy_mode') or 'off') == k }}>{{ lbl }}</option>{% endfor %}</select></label>
+    <div class="flex flex-wrap gap-x-6 gap-y-2 mb-3">
+      <label>Percent <input type="number" name="legacy_percent" min="0" max="100" value="{{ cs.get('legacy_percent') or 0 }}" class="w-20 text-sm"> %</label>
+      <label>Flat amount <input type="number" name="legacy_amount" min="0" max="500" value="{{ cs.get('legacy_amount') or 0 }}" class="w-20 text-sm"> XP</label>
+      <label>Nights needed <input type="number" name="legacy_nights" min="0" max="500" value="{{ cs.get('legacy_nights') or 0 }}" class="w-20 text-sm"></label>
+      <label>Never more than <input type="number" name="legacy_max" min="0" max="500" value="{{ cs.get('legacy_max') or 0 }}" class="w-20 text-sm"> XP <span class="text-xs text-bone-600">(0 = no limit)</span></label>
+    </div>
+    <p class="text-xs text-bone-600 mb-3">Percent uses XP earned after creation. "Nights" counts play periods with an approved XP claim.</p>
+    <button class="btn-send text-xs">Save</button>
   </form>
 
   <form method="post" action="/staff/notifications" class="gilded p-5 font-garamond text-sm text-bone-300" x-show="tab === 'notifications'" x-cloak>

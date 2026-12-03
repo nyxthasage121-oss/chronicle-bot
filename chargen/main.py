@@ -26,12 +26,29 @@ async def lifespan(app: FastAPI):
     if settings.SESSION_SECRET == "dev-secret-change-in-production" and not settings.DEV_LOGIN and settings.HTTPS_ONLY:
         raise RuntimeError("SESSION_SECRET is still the built-in default. Set a long random value before going live.")
     run_migrations()
-    task = asyncio.create_task(_backup_loop()) if not os.getenv("CHARGEN_NO_BACKUP_TASK") else None
+    tasks = [] if os.getenv("CHARGEN_NO_BACKUP_TASK") else [asyncio.create_task(_backup_loop()), asyncio.create_task(_maintenance_loop())]
     try:
         yield
     finally:
-        if task:
-            task.cancel()
+        for t in tasks:
+            t.cancel()
+
+
+async def _maintenance_loop():
+    """Open the right play period and retire characters whose forced-retirement window has run out."""
+    from . import legacy, nights
+    from .db import get_db
+    await asyncio.sleep(90)
+    while True:
+        try:
+            def _go():
+                with get_db() as conn:
+                    nights.sync(conn)
+                    legacy.sweep_forced(conn)
+            await asyncio.to_thread(_go)
+        except Exception:                                        # noqa: BLE001
+            log.exception("Maintenance sweep failed")
+        await asyncio.sleep(1800)
 
 
 async def _backup_loop():
@@ -173,7 +190,7 @@ async def landing(request: Request):
     return templates.TemplateResponse(request, "landing.html", _ctx(request))
 
 
-from .routes import nights_routes, access_routes, auth, character_admin, staff_data, bot_api, boon_routes, companion_routes, coterie_routes, staff_tools_routes, dev, player, staff, transition_routes, xp_routes  # noqa: E402
+from .routes import retire_routes, nights_routes, access_routes, auth, character_admin, staff_data, bot_api, boon_routes, companion_routes, coterie_routes, staff_tools_routes, dev, player, staff, transition_routes, xp_routes  # noqa: E402
 
 app.include_router(auth.router)
 app.include_router(bot_api.router)
@@ -193,6 +210,8 @@ app.include_router(transition_routes.player_router)
 app.include_router(xp_routes.player_router)
 app.include_router(access_routes.router)
 app.include_router(nights_routes.router)
+app.include_router(retire_routes.player_router)
+app.include_router(retire_routes.staff_router)
 app.include_router(character_admin.router)
 app.include_router(staff_data.router)
 app.include_router(character_admin.view_router)

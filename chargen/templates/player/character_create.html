@@ -24,6 +24,7 @@
        optionalOccultRules: {{ (optional_occult_rules | default(false)) | tojson | forceescape }},
        lowClans:          {{ (low_clans | default([])) | tojson | forceescape }},
        maxBankedXp:       {{ (max_banked_xp | default(5)) | tojson | forceescape }},
+       legacyOptions:     {{ legacy_options(current_user.id if current_user else '', (form | default({})).get('draft_id') or 0) | tojson | forceescape }},
        creationMaxDots:   {{ (creation_max_dots | default(4)) | tojson | forceescape }},
        creationMaxDisc:   {{ (creation_max_disc | default(4)) | tojson | forceescape }},
        clanInfo:          {{ (clan_info | default({})) | tojson | forceescape }},
@@ -2260,6 +2261,17 @@
           <span x-text="xpRemaining"></span> remaining
         </p>
       </div>
+      {# Retirement bonus: offered when the player has a retired or fallen character's bonus waiting. #}
+      <div x-show="legacyOptions.length" x-cloak class="gilded-inset px-5 py-4 mb-5 border border-gold-700">
+        <p class="font-cinzel text-[0.55rem] tracking-[0.25em] uppercase text-gold-500 mb-1">Retirement bonus</p>
+        <p class="font-garamond text-sm text-bone-300 mb-2">You have a bonus left by a retired character. Use it for this one? Once this character is approved the bonus is spent and that character can't return.</p>
+        <label class="block font-garamond text-sm text-bone-300"><input type="radio" name="legacy_pick" value="0" x-model.number="legacyId" class="accent-[#8B1A1A]"> No, keep it for a later character</label>
+        <template x-for="o in legacyOptions" :key="o.id">
+          <label class="block font-garamond text-sm text-bone-300"><input type="radio" name="legacy_pick" :value="o.id" x-model.number="legacyId" class="accent-[#8B1A1A]">
+            Yes, use <b x-text="'+' + o.amount + ' XP'"></b> from <span x-text="o.source_name"></span></label>
+        </template>
+        <p x-show="legacyXp" class="font-garamond text-xs text-gold-400 mt-2">Your Starting XP includes <span x-text="legacyXp"></span> from your retirement bonus.</p>
+      </div>
 
       {# In Memoriam — three category-locked pools (RAW Oceans of Time). #}
       <div x-show="isInMemoriam" x-cloak class="gilded-inset px-5 py-4 mb-5 border border-ink-700">
@@ -2633,6 +2645,7 @@
       <input type="hidden" name="discipline_access_picks" :value="JSON.stringify(accessPicks)">
       <input type="hidden" name="xp_spent" :value="xpSpent">
       <input type="hidden" name="xp_pool"  :value="xpPool">
+      <input type="hidden" name="legacy_bonus_id" :value="legacyId">
 
       {% include "player/partials/wizard_nav.html" %}
     </div>
@@ -2901,6 +2914,9 @@
     const seededSheet = (initial && typeof initial.sheet === 'object') ? initial.sheet : {};
     return {
       step: 1,
+      legacyOptions: opts.legacyOptions || [],
+      legacyId: ((opts.legacyOptions || []).find(o => o.selected) || {}).id || 0,
+      get legacyXp() { const o = this.legacyOptions.find(x => x.id == this.legacyId); return o ? o.amount : 0; },
       wizardSidebarOpen: false,  // mobile drawer toggle (lg:always open)
       clans:             opts.clans || [],
       clanDisciplines:   opts.clanDisciplines || {},
@@ -3476,12 +3492,12 @@
         // In Memoriam Ancilla build their pool era-by-era via the Era Builder.
         if (ct === 'kindred' && tier === 'ancilla'
             && this.charName.ancilla_mode === 'in_memoriam') {
-          return this.imTotals.totalXp;
+          return this.imTotals.totalXp + this.legacyXp;
         }
         // Every other case: the pool is the tier's configured total. Sea-of-Time
         // bonuses are baked into the per-tier value (web/db.py::_TIER_DEFAULTS) —
         // nothing is layered on here, so there's one source of truth.
-        return this.budgets.starting_xp || 0;
+        return (this.budgets.starting_xp || 0) + this.legacyXp;
       },
       get xpSpent() { return this.xpBuys.reduce((s, b) => s + (b.cost || 0), 0); },
       get xpRemaining() { return this.xpPool - this.xpSpent; },
