@@ -452,3 +452,11 @@ def test_loresheet_specialty_options_and_counts():
     assert v({**sheet, "specialties": three[:2]})                    # needs three
     assert v({**sheet, "specialties": three[:2] + [_spec(g, "0.2", "skill_brawl", "Fangs")]})   # duplicate
     assert v({**sheet, "specialties": three[:2] + [_spec(g, "0.2", "skill_occult", "Hematology")]})  # wrong skill
+
+
+def test_loresheet_can_grant_an_extra_free_ritual():
+    from chargen.v5_traits import validate_creation_rituals
+    two = {"disc_blood_sorcery": 2, "rituals": [{"name": "a", "level": 1}, {"name": "b", "level": 2}]}
+    assert validate_creation_rituals(two)
+    assert validate_creation_rituals({**two, "loresheets": [_ls("descendant-of-al-ashrad", 5)]}) == []
+    assert validate_creation_rituals({**two, "loresheets": [{**_ls("descendant-of-al-ashrad", 5), "src": "xp"}]})

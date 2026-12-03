@@ -1568,6 +1568,18 @@ def validate_mystic(sheet: dict, clan: str) -> list[str]:
     return errors
 
 
+def free_ritual_grants(sheet: dict) -> int:
+    """Extra free rituals granted by selected loresheet dots (Al-Ashrad 5, Milwaukee Chantry 3)."""
+    n = 0
+    for ls in sheet.get("loresheets") or []:
+        cat = _LORESHEET_BY_ID.get(str((ls or {}).get("id", ""))) if isinstance(ls, dict) and not ls.get("src") else None
+        for lv in (ls.get("levels") or []) if cat else []:
+            d = next((x for x in cat.get("dots", []) if int(x["dot"]) == int(lv)), None)
+            n += sum(int(g.get("count", 1)) for g in (d or {}).get("grants") or []
+                     if isinstance(g, dict) and g.get("kind") == "free_ritual")
+    return n
+
+
 def validate_creation_rituals(sheet: dict) -> list[str]:
     """Blood Sorcery and Oblivion each come with one Level 1 ritual / ceremony at
     creation (Core p.246; Players Guide). Further ones are bought with XP."""
@@ -1581,7 +1593,7 @@ def validate_creation_rituals(sheet: dict) -> list[str]:
                    if isinstance(b, dict) and b.get("cat") in (noun, key))
         if not any(int(i.get("level", 0) or 0) == 1 for i in items):
             errors.append(f"Pick your free Level 1 {noun} (it comes with the Discipline).")
-        elif len(items) > 1 + paid:
+        elif len(items) > 1 + paid + (free_ritual_grants(sheet) if key == "rituals" else 0):
             errors.append(f"You only get one free {noun} at creation — remove the extras or buy them with XP.")
     return errors
 

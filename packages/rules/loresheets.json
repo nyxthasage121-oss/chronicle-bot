@@ -1146,6 +1146,10 @@
             "kind": "flaw",
             "name": "Adversary",
             "dots": 3
+          },
+          {
+            "kind": "free_ritual",
+            "count": 1
           }
         ]
       }
@@ -2937,7 +2941,13 @@
       {
         "dot": 3,
         "name": "Victor's Grimoire",
-        "description": "Victor was the deadly enforcer of the Milwaukee Tremere with access to a potent array of unique rituals. You have located Victor's Grimoire and cache of occult rituals. Blood Sorcerers may immediately learn one ritual with a roleplaying justification to learn additional rituals through standard experience expenditure. Non-Tremere are hunted mercilessly for mere possession of this knowledge."
+        "description": "Victor was the deadly enforcer of the Milwaukee Tremere with access to a potent array of unique rituals. You have located Victor's Grimoire and cache of occult rituals. Blood Sorcerers may immediately learn one ritual with a roleplaying justification to learn additional rituals through standard experience expenditure. Non-Tremere are hunted mercilessly for mere possession of this knowledge.",
+        "grants": [
+          {
+            "kind": "free_ritual",
+            "count": 1
+          }
+        ]
       },
       {
         "dot": 4,

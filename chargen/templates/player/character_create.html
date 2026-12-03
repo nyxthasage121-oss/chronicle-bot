@@ -2036,6 +2036,7 @@
           <p x-show="(sheet.disc_blood_sorcery || 0) > 0" x-cloak
              class="font-garamond text-gold-600 text-[0.7rem] italic mb-2">
             Blood Sorcery includes one free Level-1 ritual (V5) — pick it here.
+            <span x-show="freeRitualGrants() > 0" x-cloak x-text="' Your loresheet grants ' + freeRitualGrants() + ' more free ritual (ask your ST which).'"></span>
           </p>
           {% include "player/partials/wizard_leveled_list.html" with context %}
         </div>
@@ -4269,6 +4270,12 @@
 
       // Mystic of the Void (Tattered Facade p.100): Oblivion Powers that count as
       // known for ceremony prerequisites — one, or three for Hecata/Lasombra at two dots.
+      freeRitualGrants() {
+        let n = 0;
+        for (const ls of this.loresheets) if (!ls.src) for (const lv of (ls.levels || []))
+          for (const g of this._loresheetDotGrants(ls.id, lv)) if (g.kind === 'free_ritual') n += g.count || 1;
+        return n;
+      },
       mysticMerit() {
         return [...this.merits, ...this.advantages]
           .find(m => (m.name || '').trim().toLowerCase() === 'mystic of the void') || null;
@@ -4354,7 +4361,7 @@
       applyLoresheetGrants(id, dot) {
         const gkey = 'ls:' + id + ':' + dot;
         for (const g of this._loresheetDotGrants(id, dot)) {
-          if (g.kind === 'specialty') continue;   // handled below, one row per pick
+          if (g.kind === 'specialty' || g.kind === 'free_ritual') continue;   // handled elsewhere
           if (g.kind === 'choice' || g.kind === 'discipline_access') continue;   // player distributes / picks these
           const list = this._grantList(g.kind);
           if (list.some(x => x.gkey === gkey && x.name === g.name)) continue;
