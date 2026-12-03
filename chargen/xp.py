@@ -252,6 +252,16 @@ def _inclan(char: dict, key: str) -> bool:
     return bool(inclan) and key in inclan
 
 
+def domitor_disciplines(char: dict) -> list[str]:
+    """Disciplines a ghoul can learn powers in: those their domitor's clan has (Players Guide p.141).
+    If we don't know the domitor's clan, fall back to Disciplines already on the sheet."""
+    clan = v.clan_slug(char.get("domitor_clan") or "")
+    if clan in v.CLAN_DISCIPLINES:
+        return list(v.CLAN_DISCIPLINES[clan])
+    sheet = _sheet(char)
+    return [k for k, _ in v.V5_DISCIPLINES if k != "disc_thin_blood_alchemy" and int(sheet.get(k) or 0) > 0]
+
+
 def disc_category(char: dict, key: str, ingrained: bool = False) -> str:
     """Which cost line a Discipline dot falls under — worked out from the character."""
     if ingrained:
@@ -317,8 +327,10 @@ def spend_options(char: dict) -> dict:
         "conditions": HUMANITY_CONDITIONS,
     }
     if ctype in ("kindred", "ghoul"):
+        allowed = set(domitor_disciplines(char)) if ctype == "ghoul" else None
         opts["disciplines"] = [{"key": k, "label": l, "dots": int(sheet.get(k) or 0),
-                                "category": disc_category(char, k)} for k, l in v.V5_DISCIPLINES]
+                                "category": disc_category(char, k)} for k, l in v.V5_DISCIPLINES
+                               if allowed is None or k in allowed]
     return opts
 
 
@@ -370,8 +382,12 @@ def preview_spend(conn, char: dict, req: dict) -> dict:
             cat = disc_category(char, key, ingrained)
             if key in restrictions.banned_items(settings)["discipline"]:
                 errors.append(f"{label} has been banned by staff.")
-            if ctype == "ghoul" and current >= 1:
-                errors.append("A ghoul can only buy the first dot of a Discipline with XP; more is up to staff.")
+            if ctype == "ghoul":
+                # Ghouls never buy dots: each purchase is one more level-1 power, 10 XP, in a Discipline
+                # their domitor has. The Discipline stays at one dot (Players Guide p.141).
+                if key not in domitor_disciplines(char):
+                    errors.append(f"{label} isn't one of your domitor's Disciplines.")
+                current = 0
     elif kind == "specialty":
         key = trait if trait in _SKILL_KEYS else None
         if not key:
@@ -407,6 +423,8 @@ def preview_spend(conn, char: dict, req: dict) -> dict:
             errors.append(f"Pick a {kind} from the list.")
         else:
             new = int(entry["level"])
+            if ctype == "ghoul" and new > 1:
+                errors.append("Ghouls can only learn level 1 Rituals and Ceremonies (Tattered Facade).")
             if int(sheet.get(disc) or 0) < new:
                 errors.append(f"A level-{new} {kind} needs {_DISC_LABELS[disc]} {new}.")
             if any(isinstance(r, dict) and str(r.get("name", "")).lower() == entry["name"].lower() for r in have_list):
@@ -425,7 +443,9 @@ def preview_spend(conn, char: dict, req: dict) -> dict:
         if not ok:
             errors.append(why or "Confirm all the Humanity conditions.")
 
-    if kind in ("attribute", "skill", "discipline", "blood_potency", "humanity") and not new:
+    if kind == "discipline" and ctype == "ghoul":
+        new = 1
+    elif kind in ("attribute", "skill", "discipline", "blood_potency", "humanity") and not new:
         new = current + 1
     if kind == "advantage" and not new:
         new = current + 1
@@ -467,10 +487,10 @@ def preview_spend(conn, char: dict, req: dict) -> dict:
             elif not power_cat:
                 errors.append(f"{power} isn't a {label} power.")
             elif power_cat["level"] > new:
-                errors.append(f"{power} is level {power_cat['level']} — your new dot is level {new}.")
+                errors.append(f"{power} is level {power_cat['level']} — " + ("ghouls only learn level 1 powers." if ctype == "ghoul" else f"your new dot is level {new}."))
             elif any(isinstance(p, dict) and str(p.get("name", "")).lower() == power.lower() for p in sheet.get("powers") or []):
                 errors.append(f"You already have {power}.")
-            else:
+            elif ctype != "ghoul":      # a ghoul may hold several level-1 powers on one dot
                 errors += [e for e in v.validate_powers(after) if e not in v.validate_powers(sheet)]
         errors += [e for e in restrictions.validate_restrictions(after, settings)
                    if e not in restrictions.validate_restrictions(sheet, settings)]
@@ -556,7 +576,7 @@ def approve_spend(conn, spend_id: int, reviewer_id: str) -> dict:
     if char["xp_total"] - char["xp_spent"] < spend["verified_cost"]:
         raise ValueError("The character doesn't have that much XP any more.")
     if spend["trait_key"] and kind in ("attribute", "skill", "discipline", "blood_potency", "humanity") \
-            and int(sheet.get(spend["trait_key"]) or 0) != spend["current_dots"]:
+            and spend["category"] != "Ghoul Discipline" and int(sheet.get(spend["trait_key"]) or 0) != spend["current_dots"]:
         raise ValueError("The sheet has changed since this was submitted — reject it and ask the player to resubmit.")
     after = apply_to_sheet(sheet, {**spend, "kind": kind})
     now = _now()

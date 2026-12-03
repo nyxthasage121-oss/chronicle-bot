@@ -161,7 +161,7 @@ async def staff_xp(request: Request, user: dict = Depends(require_staff)):
             if err or (s["verified_cost"] and cost != s["verified_cost"]):
                 stale[s["id"]] = f"Rules now price this at {cost} XP"
             elif s["trait_key"] and s["kind"] in ("attribute", "skill", "discipline", "blood_potency", "humanity") \
-                    and int(sheet_now or 0) != s["current_dots"]:
+                    and s["category"] != "Ghoul Discipline" and int(sheet_now or 0) != s["current_dots"]:
                 stale[s["id"]] = f"Sheet now shows {int(sheet_now or 0)} dots"
         ctx["stale"] = stale
     return templates.TemplateResponse(request, "staff/xp.html", _ctx(request, **ctx))

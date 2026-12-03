@@ -133,9 +133,12 @@ def test_humanity_needs_conditions_and_one_dot(conn):
 def test_mortals_cannot_buy_disciplines_ghouls_get_flat_cost(conn):
     mortal = make_char(conn, ctype="mortal", clan="")
     assert not xp.preview_spend(conn, mortal, {"kind": "discipline", "trait": "disc_potence"})["ok"]
-    ghoul = make_char(conn, ctype="ghoul", clan="", sheet={"disc_potence": 0})
-    p = xp.preview_spend(conn, ghoul, {"kind": "discipline", "trait": "disc_potence", "power_name": "Lethal Body"})
-    assert p["category"] == "Ghoul Discipline" and p["cost"] == 10
+    ghoul = make_char(conn, ctype="ghoul", clan="", sheet={"disc_potence": 1, "powers": [{"discipline": "disc_potence", "name": "Lethal Body", "level": 1}]}, domitor_clan="brujah")
+    p = xp.preview_spend(conn, ghoul, {"kind": "discipline", "trait": "disc_potence", "power_name": "Soaring Leap"})
+    assert p["ok"] and p["category"] == "Ghoul Discipline" and p["cost"] == 10
+    # a Discipline the domitor's clan lacks is refused
+    bad = xp.preview_spend(conn, ghoul, {"kind": "discipline", "trait": "disc_auspex", "power_name": "Heightened Senses"})
+    assert not bad["ok"] and any("domitor" in e for e in bad["errors"])
 
 
 # ── claims ────────────────────────────────────────────────────────────────────
