@@ -49,25 +49,16 @@ async def dev_settings(request: Request, user: dict = Depends(require_dev),
         _flash(request, "Homebrew tier budgets must be a JSON object. Nothing saved.", "error")
         return RedirectResponse(url="/dev", status_code=303)
     try:
-        cap = max(0, min(20, int(form.get("max_chars_per_player") or 0)))
         with get_db() as conn:
             upsert_settings(
                 conn, actor_id=str(user["id"]),
-                in_memoriam_enabled=1 if form.get("in_memoriam_enabled") == "on" else 0,
-                creation_mode=form.get("creation_mode") or "guided",
                 active_ruleset=form.get("active_ruleset") or "standard",
                 require_sheet_on_create=1 if form.get("require_sheet_on_create") == "on" else 0,
-                max_chars_per_player=cap, homebrew_tier_budgets=overrides,
-                optional_occult_rules=1 if form.get("optional_occult_rules") == "on" else 0,
-                        creation_max_dots=max(1, min(5, int(form.get("creation_max_dots") or 4))),
-                        creation_max_disc=max(1, min(5, int(form.get("creation_max_disc") or 4))),
-                        **_restrictions.form_values(form),
-                        **({"low_clans": _lc} if (_lc := low_clans_from_form(form)) is not None else {}))
-            apply_predator_unlocks(conn, form, str(user["id"]))
+                homebrew_tier_budgets=overrides)
     except ValueError as exc:
         _flash(request, str(exc), "error")
         return RedirectResponse(url="/dev", status_code=303)
-    _flash(request, "Settings saved.")
+    _flash(request, "Dev settings saved.")
     return RedirectResponse(url="/dev", status_code=303)
 
 

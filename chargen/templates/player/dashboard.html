@@ -8,12 +8,7 @@
     {% else %}<a href="/characters/new" class="btn-send font-cinzel tracking-widest text-xs">+ New Character</a>{% endif %}
   </div>
 
-  <div class="gilded-inset p-4 mb-6 flex flex-wrap gap-x-8 gap-y-2 text-sm font-garamond text-bone-400">
-    <span><span class="label-gold">Creation</span> {{ 'Guided wizard' if chronicle.get('creation_mode','guided') == 'guided' else 'Open entry' }}</span>
-    <span><span class="label-gold">Ruleset</span> {{ (chronicle.get('active_ruleset') or 'standard') | title }}</span>
-    <span><span class="label-gold">In Memoriam</span> {{ 'Available for Ancilla' if chronicle.get('in_memoriam_enabled') else 'Off' }}</span>
-    <span><span class="label-gold">Slots</span> {{ slots_used }}{% if slot_cap %} / {{ slot_cap }}{% endif %}</span>
-  </div>
+  {% if slot_cap %}<p class="font-garamond text-sm text-bone-500 mb-5"><span class="label-gold">Character slots</span> {{ slots_used }} of {{ slot_cap }} used</p>{% endif %}
 
   {% if needs %}<div class="gilded-inset border-l-2 border-gold-500 p-4 mb-6"><p class="label-gold mb-2">Needs you</p>
     {% for n in needs %}<p class="font-garamond text-sm text-bone-300 py-1"><a href="{{ n.link }}" class="underline hover:text-gold-400">{{ n.text }}</a></p>{% endfor %}</div>{% endif %}

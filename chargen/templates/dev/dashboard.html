@@ -12,8 +12,8 @@
   <div class="grid md:grid-cols-2 gap-6">
     <form method="post" action="/dev/settings" class="gilded p-5">
       <input type="hidden" name="_csrf" value="{{ csrf_token }}">
-      <p class="label-gold mb-3">All creation settings</p>
-      {% include "partials/settings_fields.html" %}
+      <p class="label-gold mb-1">Rules engine</p>
+      <p class="font-garamond text-xs text-bone-500 mb-4">Dev-only. Creation toggles, books and bans are on the <a class="underline hover:text-gold-400" href="/staff/settings">staff settings page</a>.</p>
       <label class="block mb-3"><span class="label-gold">Ruleset</span>
         <select name="active_ruleset" class="w-full mt-1 bg-ink-900 border border-ink-700 text-bone-300 p-2 text-sm">
           <option value="standard" {{ 'selected' if cs.get('active_ruleset','standard') == 'standard' }}>Standard — V5 RAW defaults</option>

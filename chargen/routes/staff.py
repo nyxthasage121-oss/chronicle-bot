@@ -32,11 +32,23 @@ async def dashboard(request: Request, user: dict = Depends(require_staff)):
         stats = chargen_stats(conn)
         cs = dict(get_settings(conn) or {})
         pending = list_characters(conn, queue="pending")[:8]
-        budgets = {t: tier_budget(cs, t) for t in TIERS}
-        locks = predator_locks(conn)
+        from .. import staff_tools as _stt
+        n_todo = len(_stt.queue(conn)); n_out = len(_stt.readiness(conn))
+        n_reports = len(_stt.reports(conn, "open"))
     return templates.TemplateResponse(request, "staff/dashboard.html", _ctx(
-        request, stats=stats, pending=pending, budgets=budgets, tiers=TIERS, predator_locks=locks,
+        request, stats=stats, pending=pending, n_todo=n_todo, n_out=n_out, n_reports=n_reports,
         backup_health=__import__('chargen.backup', fromlist=['health']).health(), cs=cs))
+
+
+@router.get("/settings", response_class=HTMLResponse)
+async def settings_page(request: Request, user: dict = Depends(require_staff)):
+    """Everything staff may change about how the chronicle runs. Technical controls stay on the dev site."""
+    with get_db() as conn:
+        cs = dict(get_settings(conn) or {})
+        locks = predator_locks(conn)
+        budgets = {t: tier_budget(cs, t) for t in TIERS}
+    return templates.TemplateResponse(request, "staff/settings.html", _ctx(
+        request, cs=cs, predator_locks=locks, budgets=budgets, tiers=TIERS))
 
 
 @router.post("/notifications")
@@ -46,7 +58,7 @@ async def save_notifications(request: Request, user: dict = Depends(require_staf
         upsert_settings(conn, actor_id=str(user["id"]), notify_enabled=1 if form.get("notify_enabled") == "on" else 0,
                         notify_dm=1 if form.get("notify_dm") == "on" else 0)
     _flash(request, "Notification settings saved.")
-    return RedirectResponse(url="/staff", status_code=303)
+    return RedirectResponse(url="/staff/settings#notifications", status_code=303)
 
 
 @router.post("/settings")
@@ -70,8 +82,8 @@ async def save_settings(request: Request, user: dict = Depends(require_staff),
                         **_restrictions.form_values(form),
                         **({"low_clans": _lc} if (_lc := low_clans_from_form(form)) is not None else {}))
         apply_predator_unlocks(conn, form, str(user["id"]))
-    _flash(request, "Creation settings saved.")
-    return RedirectResponse(url="/staff", status_code=303)
+    _flash(request, "Chronicle settings saved.")
+    return RedirectResponse(url="/staff/settings", status_code=303)
 
 
 @router.get("/characters", response_class=HTMLResponse)

@@ -78,3 +78,16 @@ def test_player_dashboard_needs_you(client_factory):
     assert c.get("/characters").status_code == 200
     d = client_factory("dev")
     assert d.get("/dev").status_code == 200
+
+
+def test_staff_dev_split(client_factory):
+    from tests.conftest import csrf
+    st, dv = client_factory("staff"), client_factory("dev")
+    assert "Chronicle Settings" in st.get("/staff/settings").text
+    assert "Books in use" not in st.get("/staff").text and "Books in use" not in dv.get("/dev").text
+    # dev save must not wipe what staff set
+    st.post("/staff/settings", data={"_csrf": csrf(st), "creation_mode": "guided", "max_chars_per_player": "3", "creation_max_dots": "3", "creation_max_disc": "3"})
+    dv.post("/dev/settings", data={"_csrf": csrf(dv), "active_ruleset": "standard", "require_sheet_on_create": "on", "homebrew_tier_budgets": "{}"})
+    page = st.get("/staff/settings").text
+    assert 'value="3"' in page
+    assert dv.get("/dev").status_code == 200

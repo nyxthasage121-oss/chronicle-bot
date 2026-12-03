@@ -315,7 +315,7 @@ def test_books_and_bans(client_factory):
     from tests.conftest import csrf
     from tests.test_flow import raw_traits
     st = client_factory("staff")
-    page = st.get("/staff").text
+    page = st.get("/staff/settings").text
     assert "Books in use" in page and "Banned items" in page and "Courts of the Damned" in page
     # staff turn off Courts of the Damned and ban Iron Will, via the real form
     form = {"_csrf": csrf(st), "restrictions_present": "1", "ban_merit": "Iron Gullet", "max_chars_per_player": "0"}
