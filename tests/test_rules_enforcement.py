@@ -33,10 +33,15 @@ def test_amalgam_is_enforced_on_the_server():
     assert not any("amalgam" in e for e in validate_powers(sheet))
 
 
-def test_power_needs_dots_and_lower_levels():
-    sheet = {"disc_auspex": 1, "powers": [_pow("disc_auspex", "Premonition", 2)]}
-    errs = validate_powers(sheet)
-    assert any("dots" in e for e in errs) and any("level-1" in e for e in errs)
+def test_one_power_per_dot_of_that_level_or_lower():
+    """Core p.244: each dot gives one power at that level or below."""
+    d = "disc_auspex"
+    assert validate_powers({d: 2, "powers": [_pow(d, "Sense the Unseen", 1), _pow(d, "Premonition", 2)]}) == []
+    assert validate_powers({d: 2, "powers": [_pow(d, "a", 1), _pow(d, "b", 1)]}) == []
+    assert validate_powers({d: 2, "powers": [_pow(d, "a", 2), _pow(d, "b", 2)]})          # L2+L2 with 2 dots
+    assert validate_powers({d: 1, "powers": [_pow(d, "a", 1), _pow(d, "b", 1)]})          # more powers than dots
+    # No level-2 required before a level-3 (the old "chain" rule was wrong):
+    assert validate_powers({d: 3, "powers": [_pow(d, "a", 1), _pow(d, "b", 1), _pow(d, "c", 3)]}) == []
 
 
 def test_named_prerequisite_power():
@@ -203,3 +208,87 @@ def test_occult_merits_need_the_setting_and_stay_off_the_legacy_list(client_fact
     assert r.status_code == 303, re.findall(r"(?:Disciplines must|Attributes must|Skills|can.t be|needs|only available|Choose|Ingrained|isn.t)[^<]{0,160}", r.text)[:6]
     with get_db() as conn:
         upsert_settings(conn, optional_occult_rules=0)
+
+
+def test_thinblood_merits_and_flaws_must_be_equal_one_to_three():
+    from chargen.v5_traits import MERIT_CATALOG, FLAW_CATALOG, validate_chargen_raw
+    tm = [m["name"] for m in MERIT_CATALOG if m.get("restriction") == "thinblood"]
+    tf = [f["name"] for f in FLAW_CATALOG if f.get("restriction") == "thinblood"]
+    def errs(m, f):
+        sheet = {"merits": [{"name": n, "dots": 1} for n in tm[:m]],
+                 "flaws": [{"name": n, "dots": 1} for n in tf[:f]]}
+        return [e for e in validate_chargen_raw(sheet, clan="thin-blood", advantage_pool=7,
+                                                flaw_cap=2, flaw_min=0) if "Thin-Blood" in e or "Thin-bloods take" in e]
+    assert errs(1, 1) == [] and errs(3, 3) == []
+    assert errs(0, 0)                    # at least one pair
+    assert errs(2, 1) and errs(1, 2)     # unequal either way
+    assert errs(4, 4)                    # more than three
+
+
+def test_thinblood_exclusions_from_core_p183():
+    from chargen.v5_traits import MERIT_CATALOG, FLAW_CATALOG
+    by = {x["name"]: x for x in MERIT_CATALOG + FLAW_CATALOG}
+    for a, b in (("Dead Flesh", "Lifelike"), ("Mortal Frailty", "Vampiric Resilience"),
+                 ("Shunned by the Anarchs", "Anarch Comrades")):
+        assert b in by[a]["excludes"] and a in by[b]["excludes"]
+
+
+def test_ceremony_names_match_the_players_guide():
+    from chargen.v5_traits import CEREMONY_CATALOG, DISCIPLINE_POWERS
+    powers = {p["name"] for ps in DISCIPLINE_POWERS.values() for p in ps}
+    assert "Where the Veil Thins" in powers and "Where the Shroud Thins" not in powers
+    for c in CEREMONY_CATALOG:
+        for r in c.get("prerequisite_powers") or []:
+            assert r in powers, (c["name"], r)
+
+
+# ── Starting XP cap, loresheet clan limits, staff warnings ───────────────────
+def _buys(*items):
+    return j.dumps([{"cat": c, "key": k, "label": k, "cost": cost} for c, k, cost in items])
+
+
+def test_starting_xp_cannot_be_overspent(client_factory):
+    c = client_factory("player")
+    # Neonate pool is 15. Raise attr_wits 2->3 (15 XP) and skill_awareness 1->2 (6) = 21.
+    t = raw_traits("brujah")
+    t["attr_wits"] = "4"; t["skill_awareness"] = "2"
+    r = submit(c, "Over", xp_buys=_buys(("attr", "attr_wits", 15), ("attr", "attr_wits", 20),
+                                        ("skill", "skill_awareness", 6)), **{k: v for k, v in t.items() if k.startswith(("attr_wits", "skill_awareness"))})
+    assert r.status_code == 200 and "Starting XP" in r.text
+
+
+def test_xp_cost_cannot_be_underreported(client_factory):
+    c = client_factory("player")
+    t = {"attr_wits": "3"}          # base spread has Wits 2, so one bought dot = 3 x 5 = 15
+    r = submit(c, "Cheat", xp_buys=_buys(("attr", "attr_wits", 1)), **t)
+    assert r.status_code == 200 and "lower than the rules allow" in r.text
+
+
+def test_exact_pool_is_allowed_and_total_is_recomputed(client_factory):
+    c = client_factory("player")
+    r = submit(c, "Exact", xp_buys=_buys(("attr", "attr_wits", 15)), xp_spent="1", attr_wits="3")
+    assert r.status_code == 303
+    with get_db() as conn:
+        row = conn.execute("SELECT sheet_json FROM characters WHERE name='Exact'").fetchone()
+    assert j.loads(row["sheet_json"])["xp_spent"] == 15
+
+
+def test_clan_limited_loresheet_is_enforced(client_factory):
+    from chargen.v5_traits import LORESHEET_CATALOG
+    hecata = next(l for l in LORESHEET_CATALOG if l.get("clan_restriction") == ["Hecata"])
+    c = client_factory("player")
+    r = submit(c, "Wrong Clan", loresheets=j.dumps([{"id": hecata["id"], "name": hecata["name"], "levels": [1]}]))
+    assert r.status_code == 200 and "only for" in r.text
+
+
+def test_staff_review_flags_st_permission_loresheets(client_factory):
+    from chargen.v5_traits import LORESHEET_CATALOG
+    free = next(l for l in LORESHEET_CATALOG if not l.get("clan_restriction") and l.get("requires_st_permission"))
+    player, staff = client_factory("player"), client_factory("staff")
+    r = submit(player, "Lore", merits="[]",
+               loresheets=j.dumps([{"id": free["id"], "name": free["name"], "levels": [1]}]))
+    assert r.status_code == 303, r.text[:200]
+    with get_db() as conn:
+        cid = conn.execute("SELECT id FROM characters WHERE name='Lore'").fetchone()["id"]
+    page = staff.get(f"/staff/characters/{cid}").text
+    assert "needs Storyteller approval" in page and free["name"] in page

@@ -16,6 +16,14 @@
     <a class="btn-ghost text-xs" href="/staff/characters/{{ c.id }}/sheet.pdf" target="_blank">Official V5 sheet (PDF)</a>
     <a class="btn-ghost text-xs" href="/staff/characters/{{ c.id }}/print" target="_blank">Print view</a>
   </div>
+  {% if warnings %}
+  <div class="gilded-inset border-l-2 border-gold-500 p-3 mb-4">
+    <p class="label-gold mb-1">For the Storyteller to check ({{ warnings | length }})</p>
+    <ul class="font-garamond text-sm space-y-0.5">
+      {% for w in warnings %}<li class="{{ 'text-blood-400' if w.level == 'problem' else 'text-bone-300' }}">
+        <span class="font-cinzel text-[0.55rem] tracking-widest uppercase mr-1">{{ 'Rule' if w.level == 'problem' else 'Check' }}</span>{{ w.text }}</li>{% endfor %}
+    </ul>
+  </div>{% endif %}
   {% if c.character_type == 'kindred' %}
   <form method="post" action="/staff/characters/{{ c.id }}/set-ingrained" class="gilded-inset p-3 mb-4 flex flex-wrap items-center gap-3">
     <input type="hidden" name="_csrf" value="{{ csrf_token }}">

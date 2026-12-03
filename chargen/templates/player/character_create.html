@@ -1611,8 +1611,8 @@
         <div class="flex items-baseline justify-between mb-3">
           <p class="label-gold text-xs">Powers</p>
           <p class="font-garamond text-[0.65rem] text-bone-700 italic">
-            The list shows only powers you can take now — a level-N power needs one
-            at each lower level, and amalgams need their other Discipline.
+            Each Discipline dot gives one power of that level or lower. The list shows only
+            powers you can take now; amalgams need their other Discipline.
           </p>
         </div>
 
@@ -2475,7 +2475,7 @@
       </div>
 
       <p x-show="xpRemaining < 0" x-cloak class="font-garamond text-[0.75rem] text-blood-400 italic mb-3">
-        You've overspent your Starting XP by <span x-text="-xpRemaining"></span> — refund a dot before submitting.
+        You've overspent your Starting XP by <span x-text="-xpRemaining"></span> — you can't submit until you refund something.
       </p>
 
       <input type="hidden" name="xp_buys"  :value="JSON.stringify(xpBuys)">
@@ -2780,6 +2780,7 @@
       activeRuleset:     opts.activeRuleset || 'standard',
       inMemoriamEnabled: !!opts.inMemoriamEnabled,
       optionalOccultRules: !!opts.optionalOccultRules,
+      xpOverspendNote: false,
       // Draft tracking — when resuming, draft_id is pre-filled so the
       // POST handler updates this row instead of creating a new one.
       draftId:           initial.draft_id || '',
@@ -3396,6 +3397,7 @@
       addXpLoresheet() {
         const l = this.loresheetByName(this.newXpLoreName);
         if (!l) { this.newXpLoreError = 'Pick a loresheet from the list.'; return; }
+        if (this.loresheetClanBlock(l)) { this.newXpLoreError = this.loresheetClanBlock(l); return; }
         if (!this.loresheets.some(x => x.id === l.id && x.src === 'xp')) {
           this.loresheets.push({ id: l.id, name: l.name, levels: [], src: 'xp' });
         }
@@ -3888,8 +3890,9 @@
         }
         return null;
       },
-      powerBlockReason(disc, level, cat) {
-        if (level > (this.sheet[disc] || 0)) {
+      powerBlockReason(disc, level, cat, exclude) {
+        const dots = this.sheet[disc] || 0;
+        if (level > dots) {
           return 'needs ' + level + ' dots in ' + (this.discLabels[disc] || 'that discipline');
         }
         for (const req of (cat && cat.prerequisite_powers) || []) {
@@ -3897,10 +3900,14 @@
             return 'requires the ' + req + ' power';
           }
         }
-        for (let lv = 1; lv < level; lv++) {
-          if (!this.powers.some(p => p.discipline === disc && p.level === lv && !p.ingrained)) {
-            return 'needs a level-' + lv + ' ' + (this.discLabels[disc] || 'discipline') + ' power first';
-          }
+        // Core p.244: each dot gives ONE power of that level or lower, so there are
+        // never more powers than dots, and sorted by level the n-th power is <= n.
+        const have = this.powersFor(disc).filter(p => p !== exclude).map(p => p.level);
+        have.push(level);
+        have.sort((a, b) => a - b);
+        if (have.length > dots) return 'every dot in ' + (this.discLabels[disc] || 'it') + ' already has a power';
+        for (let i = 0; i < have.length; i++) {
+          if (have[i] > i + 1) return 'you need a free dot of level ' + have[i] + ' or higher for that';
         }
         const am = this.powerAmalgamUnmet(cat);
         if (am) return 'needs ' + (this.discLabels[am.discipline] || am.discipline) + ' ' + am.level;
@@ -3947,7 +3954,7 @@
           // Highest level first — removing a foundation orphans those above it.
           for (const p of this.powers.filter(x => !x.ingrained).sort((a, b) => b.level - a.level)) {
             const cat = this.catalogPower(p.discipline, p.name);
-            if (this.powerBlockReason(p.discipline, p.level, cat)) {
+            if (this.powerBlockReason(p.discipline, p.level, cat, p)) {
               const i = this.powers.indexOf(p);
               if (i >= 0) { this.powers.splice(i, 1); changed = true; break; }
             }
@@ -4208,14 +4215,30 @@
       },
       toggleLoresheetLevel(ls, level) {
         ls.levels = ls.levels || [];
+        const lsDef = this.loresheetPicker.find(x => x.id === ls.id);
+        if (lsDef && !(ls.levels.includes(level)) && this.loresheetClanBlock(lsDef, level)) {
+          this.newLoresheetError = this.loresheetClanBlock(lsDef, level);
+          return;
+        }
         const i = ls.levels.indexOf(level);
         if (i >= 0) { ls.levels.splice(i, 1); this.removeLoresheetGrants(ls.id, level); }
         else { ls.levels.push(level); ls.levels.sort((a, b) => a - b); this.applyLoresheetGrants(ls.id, level); }
+      },
+      // Clan limits on loresheets (and on single entries). Thin-Blood counts as a clan.
+      loresheetClanBlock(l, dot) {
+        const d = dot ? ((l.dots || []).find(x => x.dot === dot) || {}) : {};
+        const slugs = d.clan_slugs || l.clan_slugs;
+        if (slugs && slugs.length && !slugs.includes(this.charName.clan)) {
+          return (dot ? 'That entry' : l.name) + ' is only for ' + (d.clan_restriction || l.clan_restriction).join(' / ') + '.';
+        }
+        return '';
       },
       addLoresheet() {
         this.newLoresheetError = '';
         const l = this.loresheetByName(this.newLoresheetName);
         if (!l) { this.newLoresheetError = 'Pick a loresheet from the list.'; return; }
+        const clanBlock = this.loresheetClanBlock(l);
+        if (clanBlock) { this.newLoresheetError = clanBlock; return; }
         if (this.loresheets.some(x => x.id === l.id)) { this.newLoresheetName = ''; return; }
         this.loresheets.push({ id: l.id, name: l.name, levels: [] });
         this.newLoresheetName = '';
@@ -4457,7 +4480,15 @@
       // Alpine bindings already do this, but a defensive sync on submit
       // prevents stale values if the user typed in the wizard with autosave off.
       onSubmit(ev) {
-        // No-op; bindings handle it. Kept for future telemetry.
+        // Starting XP can never be overspent on a real submission (drafts may save
+        // mid-way). The pool can shrink after buying — e.g. switching tier — so
+        // re-check here and send the player back to the Advance step.
+        if (!this.asDraft && this.xpRemaining < 0) {
+          ev.preventDefault();
+          this.step = 12;
+          this.xpOverspendNote = true;
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
       },
 
       // Profile image — client-side preview + soft validation.

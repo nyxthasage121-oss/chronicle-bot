@@ -547,13 +547,19 @@ async def character_create(
         # Open mode = no enforcement (players just enter their sheet). In Memoriam
         # characters follow the Era rules instead of the Standard spreads, so they
         # skip this Standard RAW check too (IM validation lives in the Era flow).
+        # Starting XP can never be overspent, in any creation mode or character type.
+        xp_errs = _xp_errors(sheet, clan=clan, character_type=character_type,
+                             character_tier=character_tier, settings=_settings,
+                             in_memoriam=ancilla_mode == "in_memoriam")
+        if xp_errs:
+            return _rerender_wizard(xp_errs)
         # Merit clan limits / exclusions and Discipline-power prerequisites
         # (amalgams, one power per lower level, named prerequisites) hold in
         # every mode except Open, including In Memoriam and homebrew.
         if _creation_mode != "open" and character_type == "kindred":
-            from ..v5_traits import (validate_ingrained, validate_merit_rules,
+            from ..v5_traits import (validate_ingrained, validate_loresheets, validate_merit_rules,
                                      validate_powers, validate_ritual_prereqs)
-            rule_errors = (validate_merit_rules(sheet, clan)
+            rule_errors = (validate_merit_rules(sheet, clan) + validate_loresheets(sheet, clan)
                            + validate_powers(sheet) + validate_ritual_prereqs(sheet)
                            + validate_ingrained(sheet, clan, has_ingrained, ingrained_discipline))
             if not _settings.get("optional_occult_rules") and any(
@@ -835,6 +841,62 @@ async def _persist_uploaded_image(upload, character_id: int) -> tuple[str | None
 
 
 
+
+
+def _xp_errors(sheet: dict, *, clan: str, character_type: str, character_tier: str,
+               settings: dict, in_memoriam: bool) -> list[str]:
+    """Starting XP can't be overspent. Rebuild the cost of the posted purchases on
+    the server (don't trust the client's totals) and hold them to the tier's pool."""
+    from ..db import tier_budget
+    from ..v5_traits import effective_clan_disciplines, trait_names
+    errors: list[str] = []
+    buys = [b for b in (sheet.get("xp_buys") or []) if isinstance(b, dict)]
+    if not buys:
+        sheet.pop("xp_spent", None)
+        return errors
+    try:
+        costs = [int(b.get("cost", 0) or 0) for b in buys]
+    except (TypeError, ValueError):
+        return ["Starting XP purchases are malformed."]
+    if any(c < 0 for c in costs):
+        return ["Starting XP purchases can't have a negative cost."]
+    spent = sum(costs)
+    # Per-dot purchases: the n-th bought dot of a trait costs (its new level) x multiplier.
+    inclan = effective_clan_disciplines(clan, trait_names(sheet))
+    def mult(cat, key):
+        if cat == "attr":
+            return 5
+        if cat == "skill":
+            return 3
+        if cat == "disc":
+            if inclan is not None and key in inclan:
+                return 5
+            return 6 if inclan is None else 7
+        return None
+    per_key: dict[tuple, list[int]] = {}
+    for b, c in zip(buys, costs):
+        m = mult(b.get("cat"), b.get("key"))
+        if m is not None:
+            per_key.setdefault((b["cat"], b["key"]), []).append(c)
+    for (cat, key), got in per_key.items():
+        base = int(sheet.get(key, 0) or 0) - len(got)
+        expected = sum((base + i + 1) * mult(cat, key) for i in range(len(got)))
+        if sum(got) < expected:
+            errors.append(f"The XP cost recorded for {key.replace('_', ' ')} is lower than the rules allow.")
+    # Ingrained powers cost level x the Discipline's multiplier.
+    ing = [p for p in sheet.get("powers") or [] if isinstance(p, dict) and p.get("ingrained")]
+    if ing:
+        exp = sum(int(p.get("level", 1)) * mult("disc", p.get("discipline")) for p in ing)
+        got = sum(c for b, c in zip(buys, costs) if b.get("cat") == "ingrained")
+        if got < exp:
+            errors.append("The XP cost recorded for Ingrained powers is lower than the rules allow.")
+    if not in_memoriam:   # In Memoriam builds its pool era by era (checked in the Era flow)
+        tier = character_tier if character_type == "kindred" else character_type
+        pool = int(tier_budget(settings, tier).get("xp", 0) or 0)
+        if spent > pool:
+            errors.append(f"You've spent {spent} Starting XP but your tier only has {pool}.")
+    sheet["xp_spent"] = spent          # store the recomputed total, not the client's
+    return errors
 
 
 # ── Sheet payload parsing (shared by create + edit) ──────────────────────────

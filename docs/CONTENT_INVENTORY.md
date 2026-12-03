@@ -56,7 +56,7 @@ Categories: Archaic (2), Bonding (4), Boons and Debts (3), Caitiff specific (6),
 
 Rituals 108 — sources: — (105), courts-of-the-damned (3)
 
-Ceremonies 29 — sources: — (24), tattered-facade (4), courts-of-the-damned (1)
+Ceremonies 29 — sources: — (15), players-guide (9), tattered-facade (4), courts-of-the-damned (1)
 
 ## Loresheets
 

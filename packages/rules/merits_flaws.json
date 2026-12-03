@@ -41,7 +41,10 @@
       "summary": "A coterie of Anarchs considers you their pet",
       "category": "Thin-blood specific",
       "advanced": false,
-      "restriction": "thinblood"
+      "restriction": "thinblood",
+      "excludes": [
+        "Shunned by the Anarchs"
+      ]
     },
     {
       "name": "Apocryphal Texts",
@@ -620,7 +623,10 @@
       "summary": "Your body appears fully human, with a beating heart and a working stomach",
       "category": "Thin-blood specific",
       "advanced": false,
-      "restriction": "thinblood"
+      "restriction": "thinblood",
+      "excludes": [
+        "Dead Flesh"
+      ]
     },
     {
       "name": "Linguistics",
@@ -1196,7 +1202,10 @@
       "summary": "Suffer only superficial damage from most sources, like a normal Vampire",
       "category": "Thin-blood specific",
       "advanced": false,
-      "restriction": "thinblood"
+      "restriction": "thinblood",
+      "excludes": [
+        "Mortal Frailty"
+      ]
     },
     {
       "name": "Vessel Recognition",
@@ -1559,7 +1568,10 @@
       "summary": "Your flesh slowly rots, -1 to social tests with Mortals",
       "category": "Thin-blood specific",
       "advanced": false,
-      "restriction": "thinblood"
+      "restriction": "thinblood",
+      "excludes": [
+        "Lifelike"
+      ]
     },
     {
       "name": "Debt Peon",
@@ -1940,7 +1952,10 @@
       "summary": "Cannot rouse your blood to heal yourself",
       "category": "Thin-blood specific",
       "advanced": false,
-      "restriction": "thinblood"
+      "restriction": "thinblood",
+      "excludes": [
+        "Vampiric Resilience"
+      ]
     },
     {
       "name": "Mortal Pretender",
@@ -2185,7 +2200,10 @@
       "summary": "Anarchs shun you",
       "category": "Thin-blood specific",
       "advanced": false,
-      "restriction": "thinblood"
+      "restriction": "thinblood",
+      "excludes": [
+        "Anarch Comrades"
+      ]
     },
     {
       "name": "Sloppy Drinker",

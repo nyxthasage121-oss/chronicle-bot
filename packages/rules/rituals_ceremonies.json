@@ -935,7 +935,9 @@
       "ingredients": "A wraith's fetter, your vitae, and an image, signature, or name of the wraith",
       "prerequisite_powers": [
         "The Binding Fetter"
-      ]
+      ],
+      "source": "players-guide",
+      "prerequisite_verified": "players-guide"
     },
     {
       "name": "The Gift of False Life",
@@ -947,7 +949,9 @@
       "ingredients": "One or more human bodies, plus a mixture of blood, phlegm, and bile",
       "prerequisite_powers": [
         "Ashes to Ashes"
-      ]
+      ],
+      "source": "players-guide",
+      "prerequisite_verified": "players-guide"
     },
     {
       "name": "Traveler's Call",
@@ -983,8 +987,10 @@
       "required_time": "10min",
       "ingredients": "A body part or small carcass, the weapon used on it, and a foul bodily mixture",
       "prerequisite_powers": [
-        "Where the Shroud Thins"
-      ]
+        "Where the Veil Thins"
+      ],
+      "source": "players-guide",
+      "prerequisite_verified": "players-guide"
     },
     {
       "name": "Blinding the Alloy Eye",
@@ -1007,8 +1013,10 @@
       "required_time": "10min",
       "ingredients": "A wraith's fetter, your vitae, and leverage against the fetter",
       "prerequisite_powers": [
-        "Where the Shroud Thins"
-      ]
+        "Where the Veil Thins"
+      ],
+      "source": "players-guide",
+      "prerequisite_verified": "players-guide"
     },
     {
       "name": "Maw of Ahriman",
@@ -1059,7 +1067,7 @@
       "required_time": "20min",
       "ingredients": "Powdered bones, salt, steel chain, vitae, a finger, and a metal basin",
       "prerequisite_powers": [
-        "Where the Shroud Thins"
+        "Where the Veil Thins"
       ]
     },
     {
@@ -1084,7 +1092,9 @@
       "ingredients": "A tribute for a wraith, a parasitic bug, and two of your teeth",
       "prerequisite_powers": [
         "Aura of Decay"
-      ]
+      ],
+      "source": "players-guide",
+      "prerequisite_verified": "players-guide"
     },
     {
       "name": "Knit the Veil",
@@ -1095,7 +1105,7 @@
       "required_time": "20min",
       "ingredients": "Ground bones, an iron needle, catgut, vitae, and a goat-tallow candle",
       "prerequisite_powers": [
-        "Where the Shroud Thins"
+        "Where the Veil Thins"
       ]
     },
     {
@@ -1133,7 +1143,9 @@
       "ingredients": "Prepared corpses and a fresh human sacrifice",
       "prerequisite_powers": [
         "Aura of Decay"
-      ]
+      ],
+      "source": "players-guide",
+      "prerequisite_verified": "players-guide"
     },
     {
       "name": "Wisdom of the Dead",
@@ -1144,7 +1156,7 @@
       "required_time": "15 min",
       "ingredients": "A corpse skull or severed head",
       "prerequisite_powers": [
-        "Where the Shroud Thins",
+        "Where the Veil Thins",
         "Oblivion's Sight"
       ],
       "prerequisite_mode": "any"
@@ -1171,7 +1183,9 @@
       "ingredients": "A wraith's fetter, your vitae, a human sacrifice, salt, and a link to the target",
       "prerequisite_powers": [
         "Necrotic Plague"
-      ]
+      ],
+      "source": "players-guide",
+      "prerequisite_verified": "players-guide"
     },
     {
       "name": "Bind to Mortal Form",
@@ -1198,7 +1212,7 @@
       "required_time": "20min",
       "ingredients": "A wraith's fetter, target keepsake, vitae, overproof rum, candle, and bowl",
       "prerequisite_powers": [
-        "Fatal Precognition"
+        "Fatal Prediction"
       ]
     },
     {
@@ -1211,7 +1225,9 @@
       "ingredients": "A used scalpel, chalk or charcoal, silk, and a human sacrifice",
       "prerequisite_powers": [
         "Necrotic Plague"
-      ]
+      ],
+      "source": "players-guide",
+      "prerequisite_verified": "players-guide"
     },
     {
       "name": "Ex Nihilo",
@@ -1251,7 +1267,9 @@
       "ingredients": "A human sacrifice, incense, a mammal heart, and powdered silver",
       "prerequisite_powers": [
         "Skuld Fulfilled"
-      ]
+      ],
+      "source": "players-guide",
+      "prerequisite_verified": "players-guide"
     },
     {
       "name": "Pit of Contemplation",

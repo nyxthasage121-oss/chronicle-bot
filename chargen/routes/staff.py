@@ -7,6 +7,7 @@ from ..db import (
     list_characters, reject_character, start_review, tier_budget, upsert_settings,
 )
 from ..deps import csrf_protect, require_staff
+from ..review_warnings import review_warnings
 from ..main import _ctx, templates
 from .player import STATE_LABELS, char_state
 from .player import _V5_DISCIPLINES as _v5_disciplines_list
@@ -79,9 +80,10 @@ async def review(request: Request, character_id: int, user: dict = Depends(requi
         if not c.get("is_approved") and not c.get("is_draft"):
             start_review(conn, character_id, str(user["id"]))
             c = get_character(conn, character_id)
+        warnings = review_warnings(c, c.get("sheet_json") or {}, dict(get_settings(conn) or {}))
     return templates.TemplateResponse(request, "staff/review.html", _ctx(
         request, c=c, owner=(owner or {}).get("username"), state=char_state(c),
-        sheet=c.get("sheet_json") or {}, v5_disciplines=_v5_disciplines()))
+        sheet=c.get("sheet_json") or {}, v5_disciplines=_v5_disciplines(), warnings=warnings))
 
 
 @router.post("/characters/{character_id}/approve")

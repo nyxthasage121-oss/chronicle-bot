@@ -157,6 +157,18 @@ CEREMONY_CATALOG: list[dict] = _RITUALS_CEREMONIES.get("ceremonies", [])
 _LORESHEETS_PATH = Path(__file__).parent.parent / "packages" / "rules" / "loresheets.json"
 LORESHEET_CATALOG: list[dict] = json.loads(_LORESHEETS_PATH.read_text(encoding="utf-8"))
 _LORESHEET_BY_ID: dict[str, dict] = {l["id"]: l for l in LORESHEET_CATALOG}
+def clan_slug(name: str) -> str:
+    """'The Ministry' -> 'ministry', 'Banu Haqim' -> 'banu-haqim', 'Thin-Blood' -> 'thin-blood'."""
+    n = (name or "").strip().lower()
+    if n.startswith("the "):
+        n = n[4:]
+    return n.replace(" ", "-")
+
+
+def _slugs(restriction) -> list[str] | None:
+    return [clan_slug(c) for c in restriction] if restriction else None
+
+
 LORESHEET_PICKER: list[dict] = [
     {k: v for k, v in {
         "id":   l["id"],
@@ -164,9 +176,12 @@ LORESHEET_PICKER: list[dict] = [
         "source": l.get("source", ""),
         "requires_st_permission": bool(l.get("requires_st_permission")),
         "clan_restriction": l.get("clan_restriction"),
+        "clan_slugs": _slugs(l.get("clan_restriction")),
         "dots": [
             {k2: v2 for k2, v2 in {
                 "dot": d["dot"], "name": d["name"], "grants": d.get("grants"),
+                "clan_restriction": d.get("clan_restriction"),
+                "clan_slugs": _slugs(d.get("clan_restriction")),
             }.items() if v2 is not None}
             for d in l.get("dots", [])
         ],
@@ -1202,7 +1217,8 @@ def validate_chargen_raw(
                 f"Flaws total {flaw_dots} dots — the limit is {flaw_cap} at creation."
             )
 
-        # Thin-blood-specific Merits must each be funded by a thin-blood Flaw (1:1).
+        # Thin-bloods take 1–3 Thin-Blood Merits and the SAME number of Thin-Blood
+        # Flaws (Core pp.134, 182; Players Guide p.134). They have no dot value.
         if _is_thinblood:
             def _tb_count(list_key: str) -> int:
                 return sum(
@@ -1211,10 +1227,12 @@ def validate_chargen_raw(
                     and str(it.get("name", "")).strip().lower() in _TB_RESTRICTED_NAMES
                 )
             tb_m, tb_f = _tb_count("merits"), _tb_count("flaws")
-            if tb_m > tb_f:
+            if not 1 <= tb_m <= 3:
+                errors.append(f"Thin-bloods take between one and three Thin-Blood Merits (you have {tb_m}).")
+            if tb_m != tb_f:
                 errors.append(
-                    f"Thin-Blood Merits ({tb_m}) must each be matched by a "
-                    f"Thin-Blood Flaw (you have {tb_f})."
+                    f"Thin-Blood Merits ({tb_m}) and Thin-Blood Flaws ({tb_f}) must be equal — "
+                    "each Flaw balances a Merit."
                 )
 
     return errors
@@ -1277,32 +1295,43 @@ def _power_index() -> dict[tuple[str, str], dict]:
 
 
 def validate_powers(sheet: dict) -> list[str]:
-    """V5 power prerequisites: a power needs dots in its Discipline, one power at
-    each lower level, its amalgam Discipline at the stated rating, and any named
-    prerequisite power."""
+    """V5 power rules (Core p.244): every Discipline dot gives ONE power from that
+    level or below — so a Discipline has at most as many powers as dots, and
+    sorted by level the n-th power can be no higher than level n (two dots may
+    hold L1+L1 or L1+L2, never L2+L2). Amalgam powers need their other
+    Discipline, and some powers name a prerequisite power. Ingrained Discipline
+    powers sit outside the dot count (see validate_ingrained)."""
     errors: list[str] = []
     all_powers = [p for p in sheet.get("powers") or [] if isinstance(p, dict)]
-    # Ingrained Discipline powers sit outside the dot/slot rules (see
-    # validate_ingrained); they still need their amalgam / named prerequisites.
-    powers = [p for p in all_powers if not p.get("ingrained")]
     index = _power_index()
     labels = dict(V5_DISCIPLINES)
     have_names = {str(p.get("name", "")).lower() for p in all_powers}
+
+    def _level(p):
+        cat = index.get((p.get("discipline"), str(p.get("name", "")).lower()))
+        return int(cat["level"] if cat else p.get("level", 1) or 1)
+
+    by_disc: dict[str, list[dict]] = {}
+    for p in all_powers:
+        if not p.get("ingrained"):
+            by_disc.setdefault(p.get("discipline"), []).append(p)
+    for disc, plist in by_disc.items():
+        if disc == "disc_thin_blood_alchemy":
+            continue   # Alchemy grants formulae, not one power per dot
+        dots = int(sheet.get(disc, 0) or 0)
+        label = labels.get(disc, disc)
+        if len(plist) > dots:
+            errors.append(f"{label}: {len(plist)} powers but only {dots} dot{'s' if dots != 1 else ''} — "
+                          "each dot gives one power.")
+            continue
+        for i, lv in enumerate(sorted(_level(p) for p in plist), start=1):
+            if lv > i:
+                errors.append(f"{label}: a level-{lv} power needs a dot of that level — each dot "
+                              "gives one power of its level or lower (L1+L2 is fine, L2+L2 isn't).")
+                break
     for p in all_powers:
         disc, name = p.get("discipline"), str(p.get("name", ""))
         cat = index.get((disc, name.lower()))
-        level = int(cat["level"] if cat else p.get("level", 1) or 1)
-        label = labels.get(disc, disc)
-        dots = int(sheet.get(disc, 0) or 0)
-        ingrained = bool(p.get("ingrained"))
-        if not ingrained and level > dots:
-            errors.append(f"{name}: a level-{level} power needs {level} dots in {label} (you have {dots}).")
-        for lv in range(1, 1 if ingrained else level):
-            if not any(q.get("discipline") == disc and
-                       int((index.get((disc, str(q.get('name', '')).lower())) or q).get("level", 1) or 1) == lv
-                       for q in powers):
-                errors.append(f"{name}: needs a level-{lv} {label} power first.")
-                break
         for a in (cat or {}).get("amalgam") or []:
             if int(sheet.get(a["discipline"], 0) or 0) < a["level"]:
                 errors.append(f"{name}: amalgam — needs {labels.get(a['discipline'], a['discipline'])} {a['level']}.")
@@ -1310,6 +1339,23 @@ def validate_powers(sheet: dict) -> list[str]:
             if req.lower() not in have_names:
                 errors.append(f"{name}: requires the {req} power.")
     return errors
+
+
+def power_slots_open(sheet: dict) -> list[tuple[str, int]]:
+    """Disciplines with dots that have no power chosen yet: [(label, n)]."""
+    labels = dict(V5_DISCIPLINES)
+    counts: dict[str, int] = {}
+    for p in sheet.get("powers") or []:
+        if isinstance(p, dict) and not p.get("ingrained"):
+            counts[p.get("discipline")] = counts.get(p.get("discipline"), 0) + 1
+    out = []
+    for key, label in labels.items():
+        if key == "disc_thin_blood_alchemy":
+            continue
+        gap = int(sheet.get(key, 0) or 0) - counts.get(key, 0)
+        if gap > 0:
+            out.append((label, gap))
+    return out
 
 
 def validate_ritual_prereqs(sheet: dict) -> list[str]:
@@ -1365,4 +1411,23 @@ def validate_ingrained(sheet: dict, clan: str, has_flaw: bool, discipline: str |
     if sum(int(p.get("level", 1) or 1) for p in extra) > INGRAINED_RANK_CAP:
         errors.append(f"Ingrained powers are limited to {INGRAINED_RANK_CAP} ranks in total "
                       "(three level-1s, one level-3, or a level-2 and a level-1).")
+    return errors
+
+
+def validate_loresheets(sheet: dict, clan: str) -> list[str]:
+    """Clan-limited loresheets (whole sheet or single entries)."""
+    errors: list[str] = []
+    for ls in sheet.get("loresheets") or []:
+        cat = _LORESHEET_BY_ID.get(str((ls or {}).get("id", "")))
+        if not cat:
+            continue
+        slugs = _slugs(cat.get("clan_restriction"))
+        if slugs and (clan or "").lower() not in slugs:
+            errors.append(f"{cat['name']} is only for " + " / ".join(cat["clan_restriction"]) + ".")
+            continue
+        for lv in ls.get("levels") or []:
+            d = next((x for x in cat.get("dots", []) if int(x["dot"]) == int(lv)), None)
+            dslugs = _slugs((d or {}).get("clan_restriction"))
+            if dslugs and (clan or "").lower() not in dslugs:
+                errors.append(f"{cat['name']} entry {lv} is only for " + " / ".join(d["clan_restriction"]) + ".")
     return errors
