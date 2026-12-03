@@ -69,6 +69,22 @@
     {% else %}<p class="font-garamond text-bone-600 italic text-sm">Your character has no Backgrounds to donate.</p>{% endif %}</div>
   {% endif %}
 
+  {% if co.creation_state == 'active' and me %}
+  <div class="gilded p-5 mb-5" x-data='{kind: "chasse"}'><p class="label-gold mb-1">Grow the coterie</p>
+    <p class="font-garamond text-sm text-bone-500 mb-3">After a project the coterie has completed, one member can pay 3 XP to add a dot to a Domain trait, Background or Merit. Describe the project; staff confirm it was finished before the dot is added.</p>
+    <form method="post" action="/coteries/{{ co.id }}/advance" class="space-y-2"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+      <div class="flex flex-wrap gap-2">
+        <select name="kind" x-model="kind" class="text-sm"><option value="chasse">Chasse</option><option value="lien">Lien</option><option value="portillon">Portillon</option><option value="background">Background</option><option value="merit">Merit</option></select>
+        <select name="name" class="text-sm" x-show="kind==='background'" :disabled="kind!=='background'">{% for b in avail_all.backgrounds %}<option>{{ b.name }}</option>{% endfor %}</select>
+        <select name="name" class="text-sm" x-show="kind==='merit'" :disabled="kind!=='merit'">{% for m in avail_all.merits %}<option>{{ m.name }}</option>{% endfor %}</select></div>
+      <textarea name="project" rows="2" class="w-full text-sm" placeholder="The project this follows — what the coterie did, and where (a link is fine)" required></textarea>
+      <button class="btn-send text-xs">Pay 3 XP as {{ me.name }}</button></form>
+    {% for a in advances %}<div class="flex justify-between font-garamond text-sm text-bone-400 py-1 border-t border-ink-800 mt-2">
+      <span>{{ a.name or a.kind|capitalize }} {{ a.current_dots }}→{{ a.new_dots }} · {{ a.payer }} · {{ a.status }}{% if a.reason %} — {{ a.reason }}{% endif %}</span>
+      {% if a.status == 'pending' and a.character_id == me.id %}<form method="post" action="/coteries/{{ co.id }}/cancel-advance"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="advance_id" value="{{ a.id }}"><button class="btn-ghost text-xs">Cancel</button></form>{% endif %}</div>{% endfor %}
+  </div>
+  {% endif %}
+
   {% if leader %}
   <details class="gilded p-5 mb-5"><summary class="label-gold cursor-pointer">Edit details</summary>
     <form method="post" action="/coteries/{{ co.id }}/details" class="space-y-2 mt-3"><input type="hidden" name="_csrf" value="{{ csrf_token }}">

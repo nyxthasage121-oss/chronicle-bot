@@ -139,7 +139,7 @@ def pool_rules(conn, n_members: int) -> dict:
     return {"per_member": per, "bonus_pool": max(0, setting(conn, "coterie_bonus_pool", 0)),
             "flaw_cap": max(0, setting(conn, "coterie_flaw_cap", 0)),
             "domain_cap": max(1, min(DOMAIN_CAP, setting(conn, "coterie_domain_creation_cap", 5))),
-            "donation_cap": max(0, setting(conn, "coterie_donation_cap", 1)),
+            "donation_cap": max(0, setting(conn, "coterie_donation_cap", 0)),
             "multi": bool(setting(conn, "coterie_multi_allowed", 0))}
 
 
@@ -554,3 +554,103 @@ def staff_grant(conn, coterie_id: int, kind: str, name: str | None, dots: int, a
     conn.execute("INSERT INTO coterie_traits (coterie_id, kind, name, dots, source, note, created_at) VALUES (?,?,?,?, 'staff_grant', ?, ?)",
                  (coterie_id, kind, None if kind in DOMAIN else name, dots, (note or "Staff grant")[:200], _now()))
     write_audit(conn, actor, "coterie_grant", "coterie", coterie_id, after={"kind": kind, "name": name, "dots": dots})
+
+
+# ── Growing a signed-off coterie ────────────────────────────────────────────
+# After sign-off a coterie only grows when it has finished a project. One member pays the XP
+# (3 per dot, the Advantage rate); staff confirm the project was really completed before the dot lands.
+
+ADVANCE_XP_PER_DOT = 3
+
+
+def advances(conn, coterie_id: int | None = None, status: str | None = None) -> list[dict]:
+    where, args = ["1=1"], []
+    if coterie_id:
+        where.append("a.coterie_id=?"); args.append(coterie_id)
+    if status:
+        where.append("a.status=?"); args.append(status)
+    return conn.execute(f"""SELECT a.*, co.name AS coterie_name, c.name AS payer FROM coterie_advances a
+                            JOIN coteries co ON co.id=a.coterie_id JOIN characters c ON c.id=a.character_id
+                            WHERE {' AND '.join(where)} ORDER BY a.id DESC LIMIT 60""", args).fetchall()
+
+
+def _spendable(conn, char: dict) -> int:
+    pending = int(conn.execute("SELECT COALESCE(SUM(verified_cost),0) n FROM spend_requests WHERE character_id=? AND status='pending'",
+                               (char["id"],)).fetchone()["n"])
+    pending += int(conn.execute("SELECT COALESCE(SUM(cost),0) n FROM coterie_advances WHERE character_id=? AND status='pending'",
+                                (char["id"],)).fetchone()["n"])
+    return max(0, int(char["xp_total"]) - int(char["xp_spent"]) - pending)
+
+
+def _check_advance(conn, coterie_id: int, kind: str, name: str | None) -> tuple[str | None, int, int, int]:
+    """Validate one more dot. Returns (name, current, new, cost); raises ValueError."""
+    if kind not in DOMAIN + ("merit", "background"):
+        raise ValueError("Pick a Domain trait, a Background or a Merit.")
+    entry = None
+    if kind in DOMAIN:
+        name = None
+    elif kind == "background":
+        entry = _pick(BACKGROUNDS, name, "Background"); name = entry["name"]
+    else:
+        entry = _pick(MERITS, name, "Merit"); name = entry["name"]
+        if entry.get("clan") and entry["clan"] not in _clans(conn, coterie_id):
+            raise ValueError(f"{name} needs a coterie member of that clan.")
+    cur = rating(conn, coterie_id, kind, name)
+    cap = DOMAIN_CAP if kind in DOMAIN else max(entry["dots"])
+    if cur + 1 > cap:
+        raise ValueError(f"{(name or kind).title()} is already at its limit of {cap}.")
+    if entry and entry["dots"] and len(entry["dots"]) == 1 and cur >= 1:
+        raise ValueError(f"{name} is a fixed-cost Merit; it can't grow.")
+    return name, cur, cur + 1, ADVANCE_XP_PER_DOT
+
+
+def request_advance(conn, coterie_id: int, character_id: int, kind: str, name: str | None, project: str) -> int:
+    co = get(conn, coterie_id)
+    if not co or co["creation_state"] != "active":
+        raise ValueError("A coterie can grow once it has been signed off.")
+    if not is_member(conn, coterie_id, character_id):
+        raise ValueError("Only members can ask for this.")
+    project = (project or "").strip()
+    if len(project) < 10:
+        raise ValueError("Describe the project the coterie completed (what they did, and where it played out).")
+    name, cur, new, cost = _check_advance(conn, coterie_id, kind, name)
+    ch = get_character(conn, character_id)
+    if cost > _spendable(conn, ch):
+        raise ValueError(f"This costs {cost} XP and you have {_spendable(conn, ch)} to spend.")
+    if conn.execute("SELECT 1 FROM coterie_advances WHERE coterie_id=? AND kind=? AND COALESCE(name,'')=COALESCE(?,'') AND status='pending'",
+                    (coterie_id, kind, name)).fetchone():
+        raise ValueError("There is already a request waiting for that.")
+    return conn.execute("INSERT INTO coterie_advances (coterie_id, character_id, kind, name, current_dots, new_dots, cost, project, created_at) "
+                        "VALUES (?,?,?,?,?,?,?,?,?)", (coterie_id, character_id, kind, name, cur, new, cost, project[:600], _now())).lastrowid
+
+
+def cancel_advance(conn, advance_id: int, character_id: int) -> None:
+    conn.execute("UPDATE coterie_advances SET status='cancelled', reviewed_at=? WHERE id=? AND character_id=? AND status='pending'",
+                 (_now(), advance_id, character_id))
+
+
+def decide_advance(conn, advance_id: int, reviewer: str, approve: bool, project_done: bool = False, reason: str = "") -> None:
+    a = conn.execute("SELECT * FROM coterie_advances WHERE id=? AND status='pending'", (advance_id,)).fetchone()
+    if not a:
+        raise ValueError("That request isn't waiting.")
+    now = _now()
+    if not approve:
+        conn.execute("UPDATE coterie_advances SET status='rejected', reviewed_by=?, reviewed_at=?, reason=? WHERE id=?",
+                     (reviewer, now, (reason or "").strip()[:300] or None, advance_id))
+        return
+    if not project_done:
+        raise ValueError("Confirm the project was completed before approving.")
+    ch = get_character(conn, a["character_id"])
+    if not is_member(conn, a["coterie_id"], a["character_id"]):
+        raise ValueError("The paying member has left the coterie.")
+    name, cur, new, cost = _check_advance(conn, a["coterie_id"], a["kind"], a["name"])
+    if cost > max(0, int(ch["xp_total"]) - int(ch["xp_spent"])):
+        raise ValueError(f"{ch['name']} no longer has {cost} XP free.")
+    conn.execute("UPDATE characters SET xp_spent = xp_spent + ?, updated_at=? WHERE id=?", (cost, now, ch["id"]))
+    conn.execute("INSERT INTO ledger_entries (character_id, entry_type, xp_delta, reference_type, reference_id, note, created_by, created_at) "
+                 "VALUES (?, 'spend', ?, 'coterie_advance', ?, ?, ?, ?)",
+                 (ch["id"], -cost, advance_id, f"Coterie: {name or a['kind'].title()} {cur}→{new}", reviewer, now))
+    conn.execute("INSERT INTO coterie_traits (coterie_id, character_id, kind, name, dots, source, note, created_at) "
+                 "VALUES (?,?,?,?,1,'paid_xp','Paid with XP after a completed project',?)", (a["coterie_id"], ch["id"], a["kind"], name, now))
+    conn.execute("UPDATE coterie_advances SET status='approved', reviewed_by=?, reviewed_at=? WHERE id=?", (reviewer, now, advance_id))
+    write_audit(conn, reviewer, "approve_coterie_advance", "coterie", a["coterie_id"], after={"kind": a["kind"], "name": name, "new": new, "cost": cost})

@@ -10,7 +10,7 @@ def conn(client_factory):
     client_factory("player")
     with get_db() as c:
         upsert_settings(c, coterie_free_dots_per_member=1, coterie_small_group_bonus=0, coterie_bonus_pool=0, coterie_flaw_cap=0,
-                        coterie_domain_creation_cap=5, coterie_multi_allowed=0, coterie_donation_cap=1, coterie_max_members=6)
+                        coterie_domain_creation_cap=5, coterie_multi_allowed=0, coterie_donation_cap=0, coterie_max_members=6)
         yield c
 
 
@@ -117,13 +117,12 @@ def test_removing_a_flaw_trims_overspent_dots(conn):
 
 def test_donating_leftover_dots_shares_one_limit(conn):
     c, a, b = formed(conn, "6")
-    co.add_personal_dots(conn, c["id"], a["id"], 1)
-    assert co.budget(conn, c["id"])["total"] == 3
-    with pytest.raises(ValueError):
-        co.add_personal_dots(conn, c["id"], a["id"], 1)                # 1 dot each by default
+    co.add_personal_dots(conn, c["id"], a["id"], 2)                    # no limit by default: it's separate from the free dot
+    assert co.budget(conn, c["id"])["total"] == 4
     upsert_settings(conn, coterie_donation_cap=2)
-    co.add_personal_dots(conn, c["id"], a["id"], 1)
-    upsert_settings(conn, coterie_donation_cap=1)
+    with pytest.raises(ValueError):
+        co.add_personal_dots(conn, c["id"], a["id"], 1)                # staff can cap it
+    upsert_settings(conn, coterie_donation_cap=0)
 
 
 def test_second_coterie_is_off_by_default_and_needs_staff_when_on(conn):
@@ -176,9 +175,11 @@ def test_signoff_then_new_members_need_staff_and_donations(conn):
     assert co.is_member(conn, c["id"], n["id"])
     with pytest.raises(ValueError):
         co.request_donation(conn, c["id"], b["id"], "Resources", 4)    # sheet only has 3
+    upsert_settings(conn, coterie_donation_cap=1)
     with pytest.raises(ValueError):
-        co.request_donation(conn, c["id"], b["id"], "Resources", 2)    # default: 1 dot per member
+        co.request_donation(conn, c["id"], b["id"], "Resources", 2)    # staff cap of 1
     co.request_donation(conn, c["id"], b["id"], "Resources", 1)
+    upsert_settings(conn, coterie_donation_cap=0)
     assert co.sheet(conn, c["id"])["backgrounds"] == {}                # not counted until staff approve
     d = co.pending_donations(conn)[0]
     co.decide_donation(conn, d["id"], "staff", True)
@@ -193,3 +194,21 @@ def test_leaving_takes_your_dots_and_passes_leadership(conn):
     assert co.is_leader(conn, c["id"], b["id"])
     co.leave(conn, c["id"], b["id"])
     assert co.get(conn, c["id"])["status"] == "disbanded"
+
+
+def test_growth_needs_a_project_confirmed_and_one_payer(conn):
+    c, a, b = formed(conn, "10")
+    co.add_free_dots(conn, c["id"], a["id"], "lien", None, 1)
+    agree_all(conn, c, a, b); co.submit(conn, c["id"], a["discord_id"]); co.approve(conn, c["id"], "staff")
+    conn.execute("UPDATE characters SET xp_total=10 WHERE id=?", (b["id"],))
+    with pytest.raises(ValueError):
+        co.request_advance(conn, c["id"], b["id"], "lien", None, "short")        # needs a real project description
+    aid = co.request_advance(conn, c["id"], b["id"], "lien", None, "Cleared the rats out of the old cannery")
+    with pytest.raises(ValueError):
+        co.decide_advance(conn, aid, "staff", True, project_done=False)          # staff must confirm the project
+    co.decide_advance(conn, aid, "staff", True, project_done=True)
+    ch = get_character(conn, b["id"])
+    assert co.rating(conn, c["id"], "lien") == 2 and ch["xp_spent"] == 3          # one member paid the whole 3 XP
+    forming = formed(conn, "11")[0]
+    with pytest.raises(ValueError):
+        co.request_advance(conn, forming["id"], get_character(conn, 1)["id"], "lien", None, "A long enough project note")

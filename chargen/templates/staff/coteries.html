@@ -29,6 +29,16 @@
         <button name="decision" value="approve" class="btn-send text-xs">Approve</button><button name="decision" value="reject" class="btn-ghost text-xs">Decline</button></form></div>
     {% else %}<p class="font-garamond text-bone-600 italic">None.</p>{% endfor %}</div>
 
+  <div class="gilded p-5 mb-5"><p class="label-gold mb-2">Coterie growth waiting ({{ pending_advances|length }})</p>
+    {% for a in pending_advances %}<div class="border-b border-ink-800 py-2">
+      <p class="font-garamond text-bone-200">{{ a.coterie_name }}: {{ a.name or a.kind|capitalize }} {{ a.current_dots }}→{{ a.new_dots }} <span class="text-bone-500 text-sm">· {{ a.payer }} pays {{ a.cost }} XP</span></p>
+      <p class="font-garamond text-sm text-bone-400 italic">Project: {{ a.project }}</p>
+      <form method="post" action="/staff/coteries/advance" class="flex flex-wrap gap-2 items-center mt-1">{{ hid('_csrf', csrf_token) }}{{ hid('advance_id', a.id) }}
+        <label class="text-xs text-bone-300"><input type="checkbox" name="project_done"> The project was completed</label>
+        <input name="reason" placeholder="Reason (if declining)" class="text-xs w-48">
+        <button name="decision" value="approve" class="btn-send text-xs">Approve</button><button name="decision" value="reject" class="btn-ghost text-xs">Decline</button></form></div>
+    {% else %}<p class="font-garamond text-bone-600 italic">None.</p>{% endfor %}</div>
+
   <div class="gilded p-5 mb-5"><p class="label-gold mb-2">Coterie rules</p>
     <p class="font-garamond text-xs text-bone-500 mb-3">Defaults follow the V5 Corebook (p.195): one free pool dot per player, Flaws add dots with no limit set, Domain traits up to 5.</p>
     <form method="post" action="/staff/coteries/rules" class="grid sm:grid-cols-2 gap-3">{{ hid('_csrf', csrf_token) }}

@@ -73,7 +73,7 @@ async def coterie_page(request: Request, coterie_id: int, user: dict = Depends(r
         ctx = dict(co=c, me=me, leader=bool(me and co.is_leader(conn, coterie_id, me["id"])), members=co.members(conn, coterie_id),
                    traits=co.traits(conn, coterie_id), sheet=co.sheet(conn, coterie_id), budget=co.budget(conn, coterie_id), avail=co.available(conn, coterie_id),
                    invites=co.invites_for_coterie(conn, coterie_id), candidates=candidates, cap=co.max_members(conn),
-                   my_backgrounds=[b for b in ((me or {}).get("sheet_json") or {}).get("backgrounds", []) if isinstance(b, dict)])
+                   advances=co.advances(conn, coterie_id), avail_all=co.available(conn, coterie_id), my_backgrounds=[b for b in ((me or {}).get("sheet_json") or {}).get("backgrounds", []) if isinstance(b, dict)])
     return templates.TemplateResponse(request, "player/coterie.html", _ctx(request, **ctx))
 
 
@@ -122,7 +122,14 @@ def _a_donate(conn, cid, me, f, u):
     co.request_donation(conn, cid, me["id"], f.get("background") or "", _int(f.get("dots"), 1)); return "Sent to staff to approve."
 
 
-for _path, _fn in {"dots": _a_dots, "flaw": _a_flaw, "personal": _a_personal, "agree": _a_agree, "remove": _a_remove, "submit": _a_submit, "invite": _a_invite,
+def _a_advance(conn, cid, me, f, u):
+    co.request_advance(conn, cid, me["id"], f.get("kind") or "", f.get("name"), f.get("project") or "")
+    return "Sent to staff. Staff confirm the project was completed before the dot is added."
+def _a_cancel_adv(conn, cid, me, f, u):
+    co.cancel_advance(conn, _int(f.get("advance_id")), me["id"]); return "Request cancelled."
+
+
+for _path, _fn in {"advance": _a_advance, "cancel-advance": _a_cancel_adv, "dots": _a_dots, "flaw": _a_flaw, "personal": _a_personal, "agree": _a_agree, "remove": _a_remove, "submit": _a_submit, "invite": _a_invite,
                    "cancel-invite": _a_cancel, "details": _a_details, "leave": _a_leave, "donate": _a_donate}.items():
     player_router.post(f"/coteries/{{coterie_id}}/{_path}")(_member_action(_fn))
 
@@ -150,7 +157,7 @@ async def staff_coteries(request: Request, user: dict = Depends(require_staff)):
         for c in allc:
             c["sheet"] = co.sheet(conn, c["id"]); c["traits"] = co.traits(conn, c["id"]); c["members"] = co.members(conn, c["id"])
         ctx = dict(coteries=allc, signoff=[c for c in allc if c["creation_state"] == "submitted"],
-                   requests=co.pending_member_requests(conn), donations=co.pending_donations(conn), cap=co.max_members(conn),
+                   requests=co.pending_member_requests(conn), pending_advances=co.advances(conn, None, "pending"), donations=co.pending_donations(conn), cap=co.max_members(conn),
                    rules=co.pool_rules(conn, 4), small_group=bool(co.setting(conn, "coterie_small_group_bonus", 0)))
     return templates.TemplateResponse(request, "staff/coteries.html", _ctx(request, **ctx))
 
@@ -176,11 +183,13 @@ _S = {
     "grant": lambda c, f, u: (co.staff_grant(c, _int(f.get("coterie_id")), f.get("kind") or "", f.get("name"), _int(f.get("dots"), 1), u, f.get("note") or ""), "Granted.")[1],
     "remove-member": lambda c, f, u: (co.leave(c, _int(f.get("coterie_id")), _int(f.get("character_id")), u), "Member removed.")[1],
     "disband": lambda c, f, u: (co.disband(c, _int(f.get("coterie_id")), u), "Coterie disbanded.")[1],
+    "advance": lambda c, f, u: (co.decide_advance(c, _int(f.get("advance_id")), u, f.get("decision") == "approve",
+                                                  f.get("project_done") == "on", f.get("reason") or ""), "Done.")[1],
     "rules": lambda c, f, u: (upsert_settings(c, actor_id=u,
         coterie_free_dots_per_member=max(0, min(5, _int(f.get("per_member"), 1))), coterie_small_group_bonus=1 if f.get("small_group") == "on" else 0,
         coterie_bonus_pool=max(0, min(10, _int(f.get("bonus_pool")))), coterie_flaw_cap=max(0, min(20, _int(f.get("flaw_cap")))),
         coterie_domain_creation_cap=max(1, min(5, _int(f.get("domain_cap"), 5))), coterie_multi_allowed=1 if f.get("multi") == "on" else 0,
-        coterie_donation_cap=max(0, min(10, _int(f.get("donation_cap"), 1)))), "Coterie rules saved.")[1],
+        coterie_donation_cap=max(0, min(10, _int(f.get("donation_cap"), 0)))), "Coterie rules saved.")[1],
     "cap": lambda c, f, u: (upsert_settings(c, actor_id=u, coterie_max_members=max(2, min(20, _int(f.get("coterie_max_members"), 6)))), "Member limit saved.")[1],
 }
 for _path, _fn in _S.items():
