@@ -43,3 +43,11 @@
   {% endfor %}
   </div>
 </fieldset>
+
+<label class="block mb-3">
+  <span class="font-cinzel text-sm text-bone-200">Highest dot at creation</span>
+  <select name="creation_max_dots" class="ml-2 bg-ink-900 border border-ink-600 text-bone-200 font-garamond text-sm px-2 py-1">
+    {% for n in [3, 4, 5] %}<option value="{{ n }}" {{ 'selected' if (cs.get('creation_max_dots') or 4) == n }}>{{ n }}</option>{% endfor %}
+  </select>
+  <span class="font-garamond text-xs text-bone-500 block">No attribute, skill, Discipline, merit, background or loresheet entry may be above this when a character is created. Default 4.</span>
+</label>

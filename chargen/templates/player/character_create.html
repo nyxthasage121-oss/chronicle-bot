@@ -26,6 +26,7 @@
        optionalOccultRules: {{ (optional_occult_rules | default(false)) | tojson | forceescape }},
        lowClans:          {{ (low_clans | default([])) | tojson | forceescape }},
        maxBankedXp:       {{ (max_banked_xp | default(5)) | tojson | forceescape }},
+       creationMaxDots:   {{ (creation_max_dots | default(4)) | tojson | forceescape }},
        clanInfo:          {{ (clan_info | default({})) | tojson | forceescape }},
        predatorInfo:      {{ (predator_info | default({})) | tojson | forceescape }},
        clanBaneFlaws:     {{ (clan_bane_flaws | default({})) | tojson | forceescape }},
@@ -1708,9 +1709,10 @@
                 </span>
                 <div class="flex gap-0.5">
                   <template x-for="n in 5">
-                    <button type="button" @click="if (!m.src) m.dots = (m.dots === n ? n - 1 : n)"
+                    <button type="button" @click="if (!m.src && n <= creationMaxDots) m.dots = (m.dots === n ? n - 1 : n)"
+                            :title="n > creationMaxDots ? 'Not available at character creation' : ''"
                             class="w-2.5 h-2.5 rounded-full border transition-colors"
-                            :class="(m.dots >= n ? 'bg-gold-500 border-gold-400' : 'border-bone-700') + (m.src ? ' opacity-60 cursor-default' : '')"></button>
+                            :class="(m.dots >= n ? 'bg-gold-500 border-gold-400' : 'border-bone-700') + (m.src ? ' opacity-60 cursor-default' : '') + (n > creationMaxDots ? ' opacity-25 cursor-not-allowed' : '')"></button>
                   </template>
                 </div>
                 <button type="button" x-show="!m.src" @click="merits.splice(idx, 1); resolveMeritGrants()"
@@ -1775,9 +1777,10 @@
                 </span>
                 <div class="flex gap-0.5">
                   <template x-for="n in 5">
-                    <button type="button" @click="if (!b.src) b.dots = (b.dots === n ? n - 1 : n)"
+                    <button type="button" @click="if (!b.src && n <= creationMaxDots) b.dots = (b.dots === n ? n - 1 : n)"
+                            :title="n > creationMaxDots ? 'Not available at character creation' : ''"
                             class="w-2.5 h-2.5 rounded-full border transition-colors"
-                            :class="(b.dots >= n ? 'bg-gold-500 border-gold-400' : 'border-bone-700') + (b.src ? ' opacity-60 cursor-default' : '')"></button>
+                            :class="(b.dots >= n ? 'bg-gold-500 border-gold-400' : 'border-bone-700') + (b.src ? ' opacity-60 cursor-default' : '') + (n > creationMaxDots ? ' opacity-25 cursor-not-allowed' : '')"></button>
                   </template>
                 </div>
                 <button type="button" x-show="!b.src" @click="backgrounds.splice(idx, 1)"
@@ -2867,6 +2870,7 @@
       lowClans:          Array.isArray(opts.lowClans) ? opts.lowClans : [],
       accessPicks:       (initial.discipline_access_picks && typeof initial.discipline_access_picks === 'object') ? initial.discipline_access_picks : {},
       maxBankedXp:       Number.isFinite(+opts.maxBankedXp) ? +opts.maxBankedXp : 5,
+      creationMaxDots:   Number.isFinite(+opts.creationMaxDots) ? +opts.creationMaxDots : 4,
       xpOverspendNote: false,
       xpUnspentNote: false,
       mysticPowers:      Array.isArray(initial.mystic_powers) ? initial.mystic_powers.slice() : [],
@@ -3600,6 +3604,10 @@
         return !!e && (e.levels || []).includes(level);
       },
       toggleXpLoresheetEntry(id, level) {
+        if (level > this.creationMaxDots && !this.xpBuys.some(b => b.key === 'xp:ls:' + id + ':' + level)) {
+          this.newXpLoreError = 'Entries above ' + this.creationMaxDots + ' aren\'t available at character creation.';
+          return;
+        }
         const l = this.loresheetPicker.find(x => x.id === id);
         if (!l) return;
         let entry = this.loresheets.find(x => x.id === id && x.src === 'xp');
@@ -4168,11 +4176,15 @@
       // specifics. Haven is deliberately excluded (no "which" to give).
       needsDetail(name) {
         const e = this._mfCatalogByName()[(name || '').trim().toLowerCase()];
-        return !!(e && e.needs_detail);
+        return !!((e && e.needs_detail) || (name || '').trim().toLowerCase() === 'allies');
       },
       detailPrompt(name) {
         const map = {
           'contacts': 'of whom? e.g. Police, Press, Dockworkers',
+          'allies': 'who are they?',
+          'mawla': 'who taught you?',
+          'dark secret': 'what is it?',
+          'prey exclusion': 'which prey won\'t you feed on?',
           'influence': 'over what or whom?',
           'mask': 'what false identity?',
           'retainer': 'who serves you?',
@@ -4395,6 +4407,13 @@
         const [skill, name] = (val || '').split('|');
         row.skill = skill || ''; row.name = name || '';
       },
+      // Merits / backgrounds / flaws that name someone or something must say which.
+      detailProblem() {
+        for (const e of [...this.merits, ...this.backgrounds, ...this.advantages, ...this.flaws]) {
+          if (!e.src && this.needsDetail(e.name) && !(e.detail || '').trim()) return e.name + ': say which in the box beside it.';
+        }
+        return '';
+      },
       loreSpecProblem() {
         for (const ls of this.loresheets) {
           if (ls.src) continue;
@@ -4448,6 +4467,10 @@
       },
       toggleLoresheetLevel(ls, level) {
         ls.levels = ls.levels || [];
+        if (level > this.creationMaxDots && !ls.levels.includes(level)) {
+          this.newLoresheetError = 'Entries above ' + this.creationMaxDots + ' aren\'t available at character creation.';
+          return;
+        }
         const lsDef = this.loresheetPicker.find(x => x.id === ls.id);
         if (lsDef && !(ls.levels.includes(level)) && this.loresheetClanBlock(lsDef, level)) {
           this.newLoresheetError = this.loresheetClanBlock(lsDef, level);
@@ -4719,6 +4742,13 @@
         // Starting XP can never be overspent on a real submission (drafts may save
         // mid-way). The pool can shrink after buying — e.g. switching tier — so
         // re-check here and send the player back to the Advance step.
+        if (!this.asDraft && this.detailProblem()) {
+          ev.preventDefault();
+          this.step = 8;
+          this.newLoresheetError = this.detailProblem();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
         if (!this.asDraft && this.loreSpecProblem()) {
           ev.preventDefault();
           this.step = 8;

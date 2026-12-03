@@ -58,6 +58,7 @@ async def dev_settings(request: Request, user: dict = Depends(require_dev),
                 require_sheet_on_create=1 if form.get("require_sheet_on_create") == "on" else 0,
                 max_chars_per_player=cap, homebrew_tier_budgets=overrides,
                 optional_occult_rules=1 if form.get("optional_occult_rules") == "on" else 0,
+                        creation_max_dots=max(1, min(5, int(form.get("creation_max_dots") or 4))),
                         **({"low_clans": _lc} if (_lc := low_clans_from_form(form)) is not None else {}))
             apply_predator_unlocks(conn, form, str(user["id"]))
     except ValueError as exc:

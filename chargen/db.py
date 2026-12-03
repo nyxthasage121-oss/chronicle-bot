@@ -490,6 +490,14 @@ LOW_HIGH_CLANS = ["banu-haqim", "brujah", "gangrel", "hecata", "lasombra", "malk
                   "tzimisce", "ventrue"]
 
 
+def creation_max_dots(settings: dict | None) -> int:
+    """Highest rating allowed in any trait at creation (default 4, range 1-5)."""
+    try:
+        return max(1, min(5, int((settings or {}).get("creation_max_dots", 4))))
+    except (TypeError, ValueError):
+        return 4
+
+
 def low_clans(settings: dict | None) -> list[str]:
     """Slugs of the clans staff count as Low (default list when unset)."""
     val = (settings or {}).get("low_clans")
@@ -516,7 +524,7 @@ def upsert_settings(conn, actor_id: str | None = None, **kwargs) -> dict:
         "require_sheet_on_create", "revenants_enabled", "revenant_families",
         "active_ruleset", "homebrew_tier_budgets", "unlocked_predator_types",
         "max_chars_per_player", "in_memoriam_enabled", "creation_mode",
-        "optional_occult_rules", "low_clans",
+        "optional_occult_rules", "low_clans", "creation_max_dots",
     }
     # Back-compat: 'in_memoriam' was a discrete active_ruleset value before
     # migration 040. It's now an orthogonal flag — translate a legacy POST

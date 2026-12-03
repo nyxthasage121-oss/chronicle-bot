@@ -460,3 +460,26 @@ def test_loresheet_can_grant_an_extra_free_ritual():
     assert validate_creation_rituals(two)
     assert validate_creation_rituals({**two, "loresheets": [_ls("descendant-of-al-ashrad", 5)]}) == []
     assert validate_creation_rituals({**two, "loresheets": [{**_ls("descendant-of-al-ashrad", 5), "src": "xp"}]})
+
+
+# ── Required detail boxes and the creation dot cap ───────────────────────────
+def test_named_traits_need_their_detail_filled_in():
+    from chargen.v5_traits import validate_details
+    for name in ("Contacts", "Mawla", "Allies", "Enemy", "Dark Secret", "Prey Exclusion", "Status"):
+        key = "flaws" if name in ("Enemy", "Dark Secret", "Prey Exclusion") else "backgrounds"
+        assert validate_details({key: [{"name": name, "dots": 1}]}), name
+        assert validate_details({key: [{"name": name, "dots": 1, "detail": "x"}]}) == [], name
+    assert validate_details({"backgrounds": [{"name": "Haven", "dots": 1}]}) == []       # Haven needs none
+    assert validate_details({"backgrounds": [{"name": "Contacts", "dots": 1, "src": "predator"}]}) == []
+
+
+def test_nothing_above_the_creation_cap():
+    from chargen.db import creation_max_dots
+    from chargen.v5_traits import validate_creation_max
+    assert creation_max_dots({}) == 4 and creation_max_dots({"creation_max_dots": 5}) == 5
+    assert validate_creation_max({"attr_wits": 5}, 4)
+    assert validate_creation_max({"attr_wits": 4, "skill_brawl": 4, "disc_potence": 3}, 4) == []
+    assert validate_creation_max({"backgrounds": [{"name": "Resources", "dots": 5}]}, 4)
+    assert validate_creation_max({"loresheets": [{"id": "low-clan", "name": "Low Clan", "levels": [5]}]}, 4)
+    assert validate_creation_max({"loresheets": [{"id": "low-clan", "name": "Low Clan", "levels": [5]}]}, 5) == []
+    assert validate_creation_max({"flaws": [{"name": "Enemy", "dots": 5}]}, 4) == []     # flaws aren't capped

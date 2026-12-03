@@ -747,7 +747,8 @@
       ],
       "summary": "kindred mentor to advise or help you",
       "category": "Kindred",
-      "advanced": false
+      "advanced": false,
+      "needs_detail": true
     },
     {
       "name": "Memories of the Fallen",
@@ -1566,7 +1567,8 @@
       ],
       "summary": "You have a dark secret, like owing a debt to bad people or having escaped a blood hunt for masquerade breaching in another city",
       "category": "Kindred",
-      "advanced": false
+      "advanced": false,
+      "needs_detail": true
     },
     {
       "name": "Dead Flesh",
@@ -2099,7 +2101,8 @@
       ],
       "summary": "can't feed on certain types of people",
       "category": "Feeding",
-      "advanced": false
+      "advanced": false,
+      "needs_detail": true
     },
     {
       "name": "Repulsive",

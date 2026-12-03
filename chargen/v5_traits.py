@@ -1530,6 +1530,43 @@ def validate_loresheet_specialties(sheet: dict) -> list[str]:
     return errors
 
 
+def validate_details(sheet: dict) -> list[str]:
+    """Merits, backgrounds and flaws that name a person, group or thing must say which
+    (Contacts: who, Enemy: whom...). Granted entries (predator type, loresheet) are exempt."""
+    errors: list[str] = []
+    idx = _merit_flaw_by_name()
+    for key in ("merits", "backgrounds", "advantages", "flaws"):
+        for it in sheet.get(key) or []:
+            if not isinstance(it, dict) or it.get("src"):
+                continue
+            nm = str(it.get("name", "")).strip().lower()
+            m = idx.get(nm)
+            if ((m and m.get("needs_detail")) or nm == "allies") and not str(it.get("detail", "")).strip():
+                errors.append(f"{(m or {}).get('name') or it.get('name')}: say which (who, what or where) in the box beside it.")
+    return errors
+
+
+def validate_creation_max(sheet: dict, cap: int) -> list[str]:
+    """Nothing above `cap` dots at creation (staff setting; default 4). Flaws excluded."""
+    errors: list[str] = []
+    for k, v in sheet.items():
+        if k.startswith(("attr_", "skill_", "disc_")) and isinstance(v, (int, float)) and v > cap:
+            errors.append(f"{k.split('_', 1)[1].replace('_', ' ').title()} can't be above {cap} at creation.")
+    for key in ("merits", "backgrounds", "advantages"):
+        for it in sheet.get(key) or []:
+            try:
+                dots = int(it.get("dots", 0) or 0) if isinstance(it, dict) else 0
+            except (TypeError, ValueError):
+                dots = 0
+            if dots > cap:
+                errors.append(f"{it.get('name', 'A trait')} can't be above {cap} dots at creation.")
+    for ls in sheet.get("loresheets") or []:
+        for lv in (ls.get("levels") or []) if isinstance(ls, dict) else []:
+            if int(lv) > cap:
+                errors.append(f"{ls.get('name', 'Loresheet')} entry {int(lv)} isn't available at creation (limit {cap}).")
+    return errors
+
+
 def validate_mystic(sheet: dict, clan: str) -> list[str]:
     """Mystic of the Void (Tattered Facade p.100): one Oblivion Power you don't know
     (level <= your Oblivion dots) counts as known for ceremony prerequisites.
