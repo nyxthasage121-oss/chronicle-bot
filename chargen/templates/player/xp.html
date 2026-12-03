@@ -14,6 +14,8 @@
   {% if summary.cap_on %}<p class="font-garamond text-xs text-bone-500 mb-4">This chronicle caps earned XP at {{ summary.cap }} ({{ summary.cap_left }} left).
     {% if summary.retirement_eligible_at %}<span class="text-blood-400">Retirement window opened.</span>{% endif %}</p>{% endif %}
 
+  <p class="font-garamond text-xs text-bone-600 mb-3"><a href="/calendar.ics" class="underline hover:text-bone-300">Calendar of XP nights (.ics)</a> ·
+    <form method="post" action="/account/reminders" class="inline"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="off" value="{{ '0' if reminders_off else '1' }}"><button class="underline hover:text-bone-300">{{ 'Turn claim reminders back on' if reminders_off else 'Turn claim reminders off' }}</button></form></p>
   {# ── Claim ── #}
   <div class="gilded p-5 mb-5">
     <p class="label-gold mb-2">Claim XP{% if period %} — {{ period.label }}{% endif %}</p>
@@ -36,10 +38,19 @@
       <button class="btn-send text-xs" {{ 'disabled' if not c.is_approved }}>Send claim</button>
     </form>{% endif %}
     {% if claims %}<div class="mt-4 border-t border-ink-800 pt-3 space-y-1">
-      {% for cl in claims %}<div class="flex items-center justify-between font-garamond text-sm text-bone-400">
+      {% for cl in claims %}<div x-data="{ edit: false }" class="font-garamond text-sm text-bone-400">
+        <div class="flex items-center justify-between">
         <span>{{ cl.period_label or 'Period' }} — {{ cl.xp_claimed }} XP
-          <span class="text-bone-600">· {{ cl.status }}{% if cl.status == 'approved' %} ({{ cl.xp_awarded }} awarded){% endif %}{% if cl.rejection_reason %} — {{ cl.rejection_reason }}{% endif %}</span></span>
-        {% if cl.status == 'pending' %}<form method="post" action="/characters/{{ c.id }}/xp/claim/{{ cl.id }}/withdraw"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn-ghost text-xs">Withdraw</button></form>{% endif %}
+          <span class="text-bone-600">· {{ cl.status }}{% if cl.status == 'approved' %} ({{ cl.xp_awarded }} awarded){% endif %}{% if cl.amended_at %} · edited{% endif %}{% if cl.rejection_reason %} — {{ cl.rejection_reason }}{% endif %}</span></span>
+        {% if cl.status == 'pending' %}<span class="flex gap-2"><button type="button" class="btn-ghost text-xs" @click="edit = !edit">Edit</button>
+          <form method="post" action="/characters/{{ c.id }}/xp/claim/{{ cl.id }}/withdraw"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn-ghost text-xs">Withdraw</button></form></span>{% endif %}</div>
+        {% if cl.status == 'pending' %}{% set picked = cl.claimed_criteria | map(attribute='id') | list %}
+        <form x-show="edit" x-cloak method="post" action="/characters/{{ c.id }}/xp/claim/{{ cl.id }}/amend" class="gilded-inset p-3 mt-2 space-y-2">
+          <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+          <div class="grid sm:grid-cols-2 gap-1">{% for k in criteria %}<label class="flex items-start gap-2"><input type="checkbox" name="criteria" value="{{ k.id }}" {{ 'checked' if k.id in picked }} class="accent-[#8B1A1A] mt-1"><span class="text-sm text-bone-300">{{ k.label }} <span class="text-gold-500">+{{ k.xp_value }}</span></span></label>{% endfor %}</div>
+          <textarea name="rp_links" rows="3" class="w-full text-sm">{{ cl.rp_links | join('\n') }}</textarea>
+          <input type="text" name="helper_note" maxlength="300" value="{{ cl.helper_note or '' }}" placeholder="Note" class="w-full text-sm">
+          <button class="btn-send text-xs">Save changes</button><span class="text-xs text-bone-600 ml-2">Staff haven't looked at it yet, so it keeps its place in the queue.</span></form>{% endif %}
       </div>{% endfor %}</div>{% endif %}
   </div>
 

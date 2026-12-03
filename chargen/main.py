@@ -36,7 +36,7 @@ async def lifespan(app: FastAPI):
 
 async def _maintenance_loop():
     """Open the right play period and retire characters whose forced-retirement window has run out."""
-    from . import legacy, nights
+    from . import alerts, legacy, nights, reminders
     from .db import get_db
     await asyncio.sleep(90)
     while True:
@@ -45,6 +45,8 @@ async def _maintenance_loop():
                 with get_db() as conn:
                     nights.sync(conn)
                     legacy.sweep_forced(conn)
+                    reminders.send_due(conn)
+                    alerts.prune(conn)
             await asyncio.to_thread(_go)
         except Exception:                                        # noqa: BLE001
             log.exception("Maintenance sweep failed")
@@ -190,7 +192,7 @@ async def landing(request: Request):
     return templates.TemplateResponse(request, "landing.html", _ctx(request))
 
 
-from .routes import site_routes, retire_routes, nights_routes, access_routes, auth, character_admin, staff_data, bot_api, boon_routes, companion_routes, coterie_routes, staff_tools_routes, dev, player, staff, transition_routes, xp_routes  # noqa: E402
+from .routes import alert_routes, site_routes, retire_routes, nights_routes, access_routes, auth, character_admin, staff_data, bot_api, boon_routes, companion_routes, coterie_routes, staff_tools_routes, dev, player, staff, transition_routes, xp_routes  # noqa: E402
 
 app.include_router(auth.router)
 app.include_router(bot_api.router)
@@ -210,6 +212,8 @@ app.include_router(transition_routes.player_router)
 app.include_router(xp_routes.player_router)
 app.include_router(access_routes.router)
 app.include_router(nights_routes.router)
+app.include_router(alert_routes.staff_router)
+app.include_router(alert_routes.public_router)
 app.include_router(site_routes.player_router)
 app.include_router(site_routes.staff_router)
 app.include_router(retire_routes.player_router)

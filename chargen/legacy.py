@@ -17,6 +17,7 @@ def _now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+WARN_DAYS = 14
 MODES = {
     "off": "No bonus",
     "percent": "A percentage of the XP they earned",
@@ -67,6 +68,8 @@ def end_career(conn, char: dict, new_status: str, actor: str, note: str = "") ->
     if str(actor) != str(char.get("discord_id")):   # the player did it themselves: no need to tell them
         extra = f" They left a {amount} XP retirement bonus for your next character." if amount > 0 else ""
         notify.tell_owner(conn, char["id"], f"{char['name']} is now {new_status}", (note or "A staff member updated their status.")[:200] + extra, f"/characters/{char['id']}")
+    from . import alerts
+    alerts.add(conn, new_status, f"{char['name']} is now {new_status}" + (f" (bonus {amount} XP)" if amount > 0 else "") + (" — by the system" if actor == "system" else ""), f"/staff/characters/{char['id']}")
     if amount <= 0:
         return None
     bid = conn.execute("INSERT INTO legacy_bonuses (discord_id, source_character_id, source_name, amount) VALUES (?,?,?,?)",
@@ -139,8 +142,18 @@ def sweep_forced(conn) -> list[str]:
     days = int(s.get("retirement_forced_days") or 0)
     if days <= 0:
         return []
-    cutoff = (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    now = datetime.now(timezone.utc)
+    cutoff = (now - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
     out = []
+    # a fortnight's warning (or straight away if the whole window is shorter than that)
+    from . import notify
+    warn_cut = (now - timedelta(days=max(0, days - WARN_DAYS))).strftime("%Y-%m-%dT%H:%M:%SZ")
+    for r in conn.execute("SELECT id FROM characters WHERE status='active' AND is_approved=1 AND retirement_warned_at IS NULL AND retirement_eligible_at IS NOT NULL "
+                          "AND retirement_eligible_at <= ? AND retirement_eligible_at > ?", (warn_cut, cutoff)).fetchall():
+        c = get_character(conn, r["id"])
+        left = max(1, days - (now - datetime.strptime(c["retirement_eligible_at"][:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc)).days)
+        notify.tell_owner(conn, c["id"], f"{c['name']} retires in about {left} days", "They reached the XP cap and the retirement window is running out. You can retire them yourself, or talk to staff.", f"/characters/{c['id']}")
+        update_character(conn, c["id"], retirement_warned_at=_now())
     for r in conn.execute("SELECT id FROM characters WHERE status='active' AND is_approved=1 AND retirement_eligible_at IS NOT NULL AND retirement_eligible_at <= ?", (cutoff,)).fetchall():
         c = get_character(conn, r["id"])
         end_career(conn, c, "retired", "system", "Retirement window after the XP cap ran out")

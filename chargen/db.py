@@ -279,7 +279,7 @@ def update_character(conn, character_id: int, **fields) -> dict:
     ALLOWED = {
         "name", "clan", "predator_type", "concept", "sire", "covenant",
         "sheet_json", "status", "is_approved", "approved_by", "approved_at",
-        "retirement_eligible_at", "has_ingrained_flaw", "ingrained_xp_used",
+        "retirement_eligible_at", "retirement_warned_at", "has_ingrained_flaw", "ingrained_xp_used",
         "profile_image_url", "profile_blurb", "rejection_reason", "rejected_at",
         "character_type", "ghoul_regnant", "domitor_clan", "predator_available_at",
         "is_draft", "submission_notes", "mawla_of_character_id",
@@ -565,7 +565,7 @@ def upsert_settings(conn, actor_id: str | None = None, **kwargs) -> dict:
         "active_ruleset", "homebrew_tier_budgets", "unlocked_predator_types",
         "max_chars_per_player", "in_memoriam_enabled", "creation_mode",
         "optional_occult_rules", "low_clans", "creation_max_dots", "creation_max_disc",
-        "disabled_books", "banned_items", "xp_cap_enabled", "xp_cap_amount", "coterie_max_members", "coterie_free_dots_per_member", "coterie_small_group_bonus", "coterie_bonus_pool", "coterie_flaw_cap", "coterie_domain_creation_cap", "coterie_personal_dots_cap", "coterie_donation_cap", "coterie_multi_allowed", "predator_delay_days", "loresheet_limit_enabled", "loresheet_limit", "homebrew_animals_enabled", "mawlai_group_size", "notify_enabled", "notify_dm", "retirement_forced_days", "legacy_mode", "legacy_amount", "legacy_percent", "legacy_nights", "legacy_max", "legacy_per_night", "legacy_night_cap", "site_mode", "rack_enabled",
+        "disabled_books", "banned_items", "xp_cap_enabled", "xp_cap_amount", "coterie_max_members", "coterie_free_dots_per_member", "coterie_small_group_bonus", "coterie_bonus_pool", "coterie_flaw_cap", "coterie_domain_creation_cap", "coterie_personal_dots_cap", "coterie_donation_cap", "coterie_multi_allowed", "predator_delay_days", "loresheet_limit_enabled", "loresheet_limit", "homebrew_animals_enabled", "mawlai_group_size", "notify_enabled", "notify_dm", "retirement_forced_days", "legacy_mode", "legacy_amount", "legacy_percent", "legacy_nights", "legacy_max", "legacy_per_night", "legacy_night_cap", "site_mode", "rack_enabled", "claim_reminder_hours",
     }
     # Back-compat: 'in_memoriam' was a discrete active_ruleset value before
     # migration 040. It's now an orthogonal flag — translate a legacy POST

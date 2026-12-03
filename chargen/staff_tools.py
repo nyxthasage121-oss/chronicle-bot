@@ -56,6 +56,7 @@ def nav_counts(conn) -> dict:
         "transitions": n("SELECT COUNT(*) FROM transition_requests WHERE status='pending'"),
         "coteries": n("SELECT COUNT(*) FROM coteries WHERE status='active' AND creation_state='submitted'"),
         "reports": n("SELECT COUNT(*) FROM rules_reports WHERE status='open'"),
+        "alerts": n("SELECT COUNT(*) FROM staff_alerts WHERE dismissed_at IS NULL"),
     }
 
 

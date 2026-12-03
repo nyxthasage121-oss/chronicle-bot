@@ -169,6 +169,7 @@
           <p class="label-gold px-2 pt-4 pb-1">Staff</p>
           <a href="/staff" class="nav-link {{ 'active' if _p == '/staff' }}">Dashboard</a>
           <a href="/staff/characters?queue=pending" class="nav-link {{ 'active' if _p.startswith('/staff/characters') }}">Review Queue {% if badges.get('review') %}<span class="chip text-gold-300 border-gold-700 text-[0.55rem] ml-1.5">{{ badges.review }}</span>{% endif %}</a>
+          <a href="/staff/alerts" class="nav-link {{ 'active' if _p.startswith('/staff/alerts') }}">Alerts {% if badges.get('alerts') %}<span class="chip text-gold-300 border-gold-700 text-[0.55rem] ml-1.5">{{ badges.alerts }}</span>{% endif %}</a>
           {% if 'approve_xp' in perms %}<a href="/staff/xp" class="nav-link {{ 'active' if _p.startswith('/staff/xp') }}">XP Queue {% if badges.get('xp') %}<span class="chip text-gold-300 border-gold-700 text-[0.55rem] ml-1.5">{{ badges.xp }}</span>{% endif %}</a>{% endif %}
           {% if 'manage_transitions' in perms %}<a href="/staff/transitions" class="nav-link {{ 'active' if _p.startswith('/staff/transitions') }}">Embrace &amp; Ghouling {% if badges.get('transitions') %}<span class="chip text-gold-300 border-gold-700 text-[0.55rem] ml-1.5">{{ badges.transitions }}</span>{% endif %}</a>{% endif %}
           <p class="label-gold px-2 pt-3 pb-1 opacity-80">Chronicle</p>

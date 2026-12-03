@@ -199,3 +199,53 @@ def test_staff_can_move_a_coterie(client_factory, rules):
     assert "Movers" in conn_page and "Chasse 2" in conn_page
     with get_db() as conn:
         conn.execute("UPDATE coteries SET status='disbanded' WHERE id=?", (cot["id"],)); _reset(conn)
+
+
+def test_amend_alerts_reminders_calendar(client_factory, rules):
+    from datetime import datetime, timedelta
+    from chargen import xp, reminders, alerts, legacy
+    from chargen.db import get_db, get_character, upsert_player, upsert_settings
+    p, st = client_factory("player"), client_factory("staff")
+    uid = "111111111111111111"
+    with get_db() as conn:
+        upsert_player(conn, uid, "TestPlayer")
+        c = make_char(conn, approved=1, xp_total=10)
+        conn.execute("UPDATE characters SET discord_id=? WHERE id=?", (uid, c["id"]))
+        conn.execute("DELETE FROM xp_claims WHERE character_id=?", (c["id"],))
+        today = datetime.now().date()
+        conn.execute("UPDATE play_periods SET is_active=0")
+        pid = conn.execute("INSERT INTO play_periods (label, opens_at, closes_at, is_active, created_by) VALUES ('Reminder night', ?, ?, 1, 't')",
+                           (str(today - timedelta(days=1)), str(today))).lastrowid
+        crit = xp.list_criteria(conn, active_only=True)
+        base = next(k for k in crit if k["category"] == "base")
+        other = next(k for k in crit if k["category"] == "player" and not k["requires_text_note"])
+        claim = xp.submit_claim(conn, get_character(conn, c["id"]), [base["id"]], ["https://x.example/1"], None)
+        # amend: add a second criterion; staff queue sees the change
+        out = xp.amend_claim(conn, claim["id"], get_character(conn, c["id"]), [base["id"], other["id"]], ["https://x.example/2"], None)
+        assert out["xp_claimed"] == base["xp_value"] + other["xp_value"] and out["amended_at"] and out["rp_links"] == ["https://x.example/2"]
+        try:
+            xp.amend_claim(conn, claim["id"], get_character(conn, 999999) or {"id": 5}, [base["id"]], [], None); assert False
+        except ValueError:
+            pass
+        conn.execute("DELETE FROM xp_claims WHERE id=?", (claim["id"],))
+        # reminders: nothing when off, one per player when on, never twice, opt-out respected
+        assert reminders.send_due(conn) == 0
+        upsert_settings(conn, actor_id="t", claim_reminder_hours=48)
+        has = lambda: conn.execute("SELECT 1 FROM period_reminders WHERE period_id=? AND discord_id=?", (pid, uid)).fetchone() is not None
+        assert reminders.send_due(conn) >= 1 and has() and reminders.send_due(conn) == 0
+        conn.execute("DELETE FROM period_reminders"); reminders.set_player_pref(conn, uid, True)
+        reminders.send_due(conn)
+        assert not has()
+        reminders.set_player_pref(conn, uid, False)
+        upsert_settings(conn, actor_id="t", claim_reminder_hours=0)
+        # alerts + forced retirement warning
+        alerts.dismiss(conn, "t")
+        legacy.end_career(conn, get_character(conn, c["id"]), "retired", "t", "")
+        assert any("retired" in a["message"] for a in alerts.open_alerts(conn))
+        conn.execute("UPDATE play_periods SET is_active=0 WHERE id=?", (pid,))
+    assert "BEGIN:VCALENDAR" in client_factory().get("/calendar.ics").text
+    page = st.get("/staff/alerts").text
+    assert "is now retired" in page
+    st.post("/staff/alerts/dismiss", data={"_csrf": csrf(st)})
+    assert "Nothing new" in st.get("/staff/alerts").text
+    assert "Calendar of XP nights" in p.get(f"/characters/{c['id']}/xp").text

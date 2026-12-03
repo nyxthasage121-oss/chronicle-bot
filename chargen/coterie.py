@@ -481,6 +481,11 @@ def submit(conn, coterie_id: int, actor: str) -> None:
         raise ValueError("Choose the hunting site your coterie is claiming before you submit.")
     conn.execute("UPDATE coteries SET creation_state='submitted', return_reason=NULL, updated_at=? WHERE id=?", (_now(), coterie_id))
     write_audit(conn, actor, "submit_coterie", "coterie", coterie_id)
+    if co["site_id"]:
+        from . import alerts
+        others = sites.warnings_for(conn, co["site_id"], coterie_id)
+        if others:
+            alerts.add(conn, "site_overlap", f"{co['name']} is claiming a busy area: " + "; ".join(others), "/staff/sites")
 
 
 def approve(conn, coterie_id: int, reviewer: str) -> None:

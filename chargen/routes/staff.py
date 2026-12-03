@@ -56,7 +56,8 @@ async def save_notifications(request: Request, user: dict = Depends(require_perm
     form = await request.form()
     with get_db() as conn:
         upsert_settings(conn, actor_id=str(user["id"]), notify_enabled=1 if form.get("notify_enabled") == "on" else 0,
-                        notify_dm=1 if form.get("notify_dm") == "on" else 0)
+                        notify_dm=1 if form.get("notify_dm") == "on" else 0,
+                        claim_reminder_hours=max(0, min(168, int(form.get("claim_reminder_hours") or 0) if str(form.get("claim_reminder_hours") or "0").isdigit() else 0)))
     _flash(request, "Notification settings saved.")
     return RedirectResponse(url="/staff/settings#notifications", status_code=303)
 

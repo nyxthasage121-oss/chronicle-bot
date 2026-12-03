@@ -43,7 +43,8 @@
     <p class="label-gold mb-2">Bot notifications</p>
     {{ pill('notify_enabled', 'Post decisions in the player\'s channel', 'Tell players when something is decided, in the channel where they used the slash command.', cs.notify_enabled, 1) }}
     {{ pill('notify_dm', 'Also DM players with no channel on file', 'Off by default.', cs.notify_dm, 0) }}
-    <button class="btn-ghost text-xs">Save</button>
+    <label class="block mt-3">Remind players this many hours before a night closes <input type="number" name="claim_reminder_hours" min="0" max="168" value="{{ cs.get('claim_reminder_hours') or 0 }}" class="w-20 text-sm ml-2"><span class="block text-xs text-bone-600">0 = no reminders. Only players with an approved character that hasn't claimed yet. Players can turn them off.</span></label>
+    <button class="btn-ghost text-xs mt-3">Save</button>
   </form>
 
   <div class="gilded p-5" x-show="tab === 'budgets'" x-cloak>

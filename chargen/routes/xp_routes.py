@@ -44,7 +44,7 @@ async def xp_page(request: Request, character_id: int, user: dict = Depends(requ
             claims=xp.list_claims(conn, character_id=character_id, limit=20),
             spends=xp.list_spends(conn, character_id=character_id, limit=30),
             ledger=xp.ledger(conn, character_id, 40), options=xp.spend_options(char, get_settings(conn)), wish=xp.wishlist(conn, char),
-            conditions=HUMANITY_CONDITIONS)
+            conditions=HUMANITY_CONDITIONS, reminders_off=__import__('chargen.reminders', fromlist=['x']).reminders_off(conn, user['id']))
     return templates.TemplateResponse(request, "player/xp.html", _ctx(request, **ctx))
 
 
@@ -58,6 +58,21 @@ async def xp_claim(request: Request, character_id: int, user: dict = Depends(req
         try:
             claim = xp.submit_claim(conn, char, ids, links, form.get("helper_note"))
             _flash(request, f"Claim sent to staff for {claim['xp_claimed']} XP.")
+        except ValueError as e:
+            _flash(request, str(e), "error")
+    return RedirectResponse(url=f"/characters/{character_id}/xp", status_code=303)
+
+
+@player_router.post("/characters/{character_id}/xp/claim/{claim_id}/amend")
+async def xp_claim_amend(request: Request, character_id: int, claim_id: int, user: dict = Depends(require_auth), _: None = Depends(csrf_protect)):
+    form = await request.form()
+    ids = [int(x) for x in form.getlist("criteria") if str(x).isdigit()]
+    links = [l for l in (form.get("rp_links") or "").replace(",", "\n").splitlines()]
+    with get_db() as conn:
+        char = _own(conn, character_id, user)
+        try:
+            claim = xp.amend_claim(conn, claim_id, char, ids, links, form.get("helper_note"))
+            _flash(request, f"Claim updated: {claim['xp_claimed']} XP, back in the queue.")
         except ValueError as e:
             _flash(request, str(e), "error")
     return RedirectResponse(url=f"/characters/{character_id}/xp", status_code=303)

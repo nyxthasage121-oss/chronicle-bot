@@ -101,4 +101,4 @@ def test_nav_badges(client_factory):
     from chargen.staff_tools import nav_counts
     from chargen.db import get_db
     with get_db() as conn:
-        assert set(nav_counts(conn)) == {"review", "xp", "transitions", "coteries", "reports"}
+        assert set(nav_counts(conn)) == {"review", "xp", "transitions", "coteries", "reports", "alerts"}

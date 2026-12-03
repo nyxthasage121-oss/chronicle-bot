@@ -160,23 +160,8 @@ def list_claims(conn, *, character_id: int | None = None, status: str | None = N
     return [_claim(r) for r in rows]
 
 
-def submit_claim(conn, char: dict, criteria_ids: list[int], rp_links: list[str], helper_note: str | None) -> dict:
-    """A player claims XP for the active period. The server decides what each criterion is
-    worth and enforces the one-claim-per-period and staff/helper rules."""
-    from .legacy import active_xp_block
-    if (_b := active_xp_block(char)):
-        raise ValueError(_b)
-    if not char.get("is_approved"):
-        raise ValueError("Your character has to be approved before it can claim XP.")
-    period = active_period(conn)
-    if not period:
-        raise ValueError("There's no open XP period right now.")
-    now = _now()
-    if not (period["opens_at"][:10] <= now[:10] <= period["closes_at"][:10]):
-        raise ValueError(f"{period['label']} isn't open for claims today.")
-    if conn.execute("SELECT 1 FROM xp_claims WHERE character_id=? AND play_period_id=? AND status IN ('pending','approved')",
-                    (char["id"], period["id"])).fetchone():
-        raise ValueError("You've already claimed XP for this period.")
+def _build_claim(conn, criteria_ids: list[int], rp_links: list[str], helper_note: str | None):
+    """Check what a player is claiming and work out what it is worth. Returns (snapshot, xp, path, links)."""
     crits = {c["id"]: c for c in list_criteria(conn, active_only=True)}
     chosen = [crits[i] for i in dict.fromkeys(criteria_ids) if i in crits]
     if not chosen:
@@ -196,10 +181,42 @@ def submit_claim(conn, char: dict, criteria_ids: list[int], rp_links: list[str],
     path = "staff" if "staff" in cats else "helper" if "helper" in cats else "none"
     snapshot = [{"id": c["id"], "label": c["label"], "xp": c["xp_value"]} for c in chosen]
     xp = sum(c["xp"] for c in snapshot)
+    return snapshot, xp, path, links
+
+
+def submit_claim(conn, char: dict, criteria_ids: list[int], rp_links: list[str], helper_note: str | None) -> dict:
+    """A player claims XP for the active period. The server decides what each criterion is
+    worth and enforces the one-claim-per-period and staff/helper rules."""
+    from .legacy import active_xp_block
+    if (_b := active_xp_block(char)):
+        raise ValueError(_b)
+    if not char.get("is_approved"):
+        raise ValueError("Your character has to be approved before it can claim XP.")
+    period = active_period(conn)
+    if not period:
+        raise ValueError("There's no open XP period right now.")
+    now = _now()
+    if not (period["opens_at"][:10] <= now[:10] <= period["closes_at"][:10]):
+        raise ValueError(f"{period['label']} isn't open for claims today.")
+    if conn.execute("SELECT 1 FROM xp_claims WHERE character_id=? AND play_period_id=? AND status IN ('pending','approved')",
+                    (char["id"], period["id"])).fetchone():
+        raise ValueError("You've already claimed XP for this period.")
+    snapshot, xp, path, links = _build_claim(conn, criteria_ids, rp_links, helper_note)
     cur = conn.execute("INSERT INTO xp_claims (character_id, play_period_id, claimed_criteria, rp_links, path, helper_note, "
                        "xp_claimed, status, submitted_at) VALUES (?,?,?,?,?,?,?, 'pending', ?)",
                        (char["id"], period["id"], _j(snapshot), _j(links), path, (helper_note or "").strip() or None, xp, now))
     return get_claim(conn, cur.lastrowid)
+
+
+def amend_claim(conn, claim_id: int, char: dict, criteria_ids: list[int], rp_links: list[str], helper_note: str | None) -> dict:
+    """The player fixes a claim staff haven't looked at yet (wrong box, missing link). Same checks as a new claim."""
+    claim = get_claim(conn, claim_id)
+    if not claim or claim["character_id"] != char["id"] or claim["status"] != "pending":
+        raise ValueError("Only a claim that is still waiting for staff can be changed.")
+    snapshot, xp, path, links = _build_claim(conn, criteria_ids, rp_links, helper_note)
+    conn.execute("UPDATE xp_claims SET claimed_criteria=?, rp_links=?, path=?, helper_note=?, xp_claimed=?, amended_at=? WHERE id=?",
+                 (_j(snapshot), _j(links), path, (helper_note or "").strip() or None, xp, _now(), claim_id))
+    return get_claim(conn, claim_id)
 
 
 def withdraw_claim(conn, claim_id: int, character_id: int) -> bool:
@@ -224,6 +241,12 @@ def approve_claim(conn, claim_id: int, reviewer_id: str, award: int | None = Non
         retire = char.get("retirement_eligible_at")
         if cap_on and total - int(char.get("creation_xp") or 0) >= cap and not retire:
             retire = now
+            from . import alerts, notify
+            alerts.add(conn, "xp_cap", f"{char['name']} reached the XP cap.", f"/staff/characters/{char['id']}")
+            days = int((get_settings(conn) or {}).get("retirement_forced_days") or 0)
+            if days:
+                notify.tell_owner(conn, char["id"], f"{char['name']} reached the XP cap",
+                                  f"They'll be retired automatically in {days} days. You can retire them sooner yourself.", f"/characters/{char['id']}")
         conn.execute("UPDATE characters SET xp_total=?, retirement_eligible_at=?, updated_at=? WHERE id=?",
                      (total, retire, now, char["id"]))
     conn.execute("INSERT INTO ledger_entries (character_id, entry_type, xp_delta, reference_id, reference_type, note, created_by, created_at) "
