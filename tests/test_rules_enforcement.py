@@ -424,3 +424,31 @@ def test_free_level_one_ritual_and_ceremony_are_required_at_creation():
     assert validate_creation_rituals({"disc_oblivion": 2, "ceremonies": [{"name": "c", "level": 2}]})
     assert validate_creation_rituals({"disc_oblivion": 2, "ceremonies": [{"name": "c", "level": 1}]}) == []
     assert validate_creation_rituals({"disc_celerity": 3}) == []
+
+
+# ── Loresheet specialty grants ───────────────────────────────────────────────
+def _spec(gkey, sid, skill, name):
+    return {"skill": skill, "name": name, "src": "loresheet", "gkey": gkey, "sid": sid}
+
+
+def test_loresheet_specialty_grants_are_checked():
+    from chargen.v5_traits import validate_loresheet_specialties as v
+    base = {"loresheets": [_ls("nashville-sewers", 1)]}
+    assert v(base)                                                   # nothing chosen yet
+    ok = {**base, "specialties": [_spec("ls:nashville-sewers:1", "0.0", "skill_streetwise", "Sewer Echoes")]}
+    assert v(ok) == []
+    bad = {**base, "specialties": [_spec("ls:nashville-sewers:1", "0.0", "skill_streetwise", "Other")]}
+    assert v(bad)
+    assert v({"loresheets": [{**_ls("nashville-sewers", 1), "src": "xp"}]}) == []   # XP-bought: no creation grant
+
+
+def test_loresheet_specialty_options_and_counts():
+    from chargen.v5_traits import validate_loresheet_specialties as v
+    g = "ls:descendant-of-the-ankou:1"
+    sheet = {"loresheets": [_ls("descendant-of-the-ankou", 1)]}
+    three = [_spec(g, "0.0", "skill_brawl", "Fangs"), _spec(g, "0.1", "skill_melee", "Blades"),
+             _spec(g, "0.2", "skill_science", "Hematology")]
+    assert v({**sheet, "specialties": three}) == []
+    assert v({**sheet, "specialties": three[:2]})                    # needs three
+    assert v({**sheet, "specialties": three[:2] + [_spec(g, "0.2", "skill_brawl", "Fangs")]})   # duplicate
+    assert v({**sheet, "specialties": three[:2] + [_spec(g, "0.2", "skill_occult", "Hematology")]})  # wrong skill

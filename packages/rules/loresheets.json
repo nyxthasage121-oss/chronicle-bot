@@ -1074,6 +1074,18 @@
             "kind": "background",
             "name": "Status",
             "dots": 1
+          },
+          {
+            "kind": "specialty",
+            "count": 1,
+            "skills": [
+              "skill_occult"
+            ],
+            "names": [
+              "Bahari",
+              "Lilith",
+              "the Ancestor"
+            ]
           }
         ]
       },
@@ -1151,7 +1163,28 @@
       {
         "dot": 1,
         "name": "The Seven Arts",
-        "description": "Your curriculum of study has been passed down from Baron Vollgirre's love of the classics. Choose three specialties for Academics, Crafts, Etiquette, Performance, Persuasion, Science, or Subterfuge related to grammar, logic, rhetoric, geometry, mathematics, astronomy, or music. These do not count towards the standard specialty limits and benefit you even without dots in the Skill. You also gain the Disliked Flaw."
+        "description": "Your curriculum of study has been passed down from Baron Vollgirre's love of the classics. Choose three specialties for Academics, Crafts, Etiquette, Performance, Persuasion, Science, or Subterfuge related to grammar, logic, rhetoric, geometry, mathematics, astronomy, or music. These do not count towards the standard specialty limits and benefit you even without dots in the Skill. You also gain the Disliked Flaw.",
+        "grants": [
+          {
+            "kind": "specialty",
+            "count": 3,
+            "skills": [
+              "skill_academics",
+              "skill_craft",
+              "skill_etiquette",
+              "skill_performance",
+              "skill_persuasion",
+              "skill_science",
+              "skill_subterfuge"
+            ],
+            "hint": "grammar, logic, rhetoric, geometry, mathematics, astronomy or music"
+          },
+          {
+            "kind": "flaw",
+            "name": "Disliked",
+            "dots": 1
+          }
+        ]
       },
       {
         "dot": 2,
@@ -1207,7 +1240,17 @@
       {
         "dot": 3,
         "name": "Charisma of the Count",
-        "description": "Your lineage grants you an otherworldly charm. You gain a free specialty in Persuasion and receive a bonus die to all tests involving seduction or charm."
+        "description": "Your lineage grants you an otherworldly charm. You gain a free specialty in Persuasion and receive a bonus die to all tests involving seduction or charm.",
+        "grants": [
+          {
+            "kind": "specialty",
+            "count": 1,
+            "skills": [
+              "skill_persuasion"
+            ],
+            "hint": "seduction or charm"
+          }
+        ]
       },
       {
         "dot": 4,
@@ -1399,7 +1442,33 @@
       {
         "dot": 2,
         "name": "Politically Adept",
-        "description": "You develop an instinctive sense for Kindred politics. You gain a specialty for Politics, Insight, and Subterfuge usable against other vampires (or the first dot in any of these you lack). Your focus on the politics of the dead has made you ignore the nuances of mortal assembly — you can't take specialties related to mortal politics or social customs."
+        "description": "You develop an instinctive sense for Kindred politics. You gain a specialty for Politics, Insight, and Subterfuge usable against other vampires (or the first dot in any of these you lack). Your focus on the politics of the dead has made you ignore the nuances of mortal assembly — you can't take specialties related to mortal politics or social customs.",
+        "grants": [
+          {
+            "kind": "specialty",
+            "count": 1,
+            "skills": [
+              "skill_politics"
+            ],
+            "hint": "vs. other vampires"
+          },
+          {
+            "kind": "specialty",
+            "count": 1,
+            "skills": [
+              "skill_insight"
+            ],
+            "hint": "vs. other vampires"
+          },
+          {
+            "kind": "specialty",
+            "count": 1,
+            "skills": [
+              "skill_subterfuge"
+            ],
+            "hint": "vs. other vampires"
+          }
+        ]
       },
       {
         "dot": 3,
@@ -1552,7 +1621,26 @@
       {
         "dot": 1,
         "name": "Skilled Traveler",
-        "description": "Your Blood has given you an instinct to keep you safe on your travels. Select a specialty for Athletics, Brawl, or Melee, and another for Drive or Stealth (or gain the first dot if you lack a rating). These do not count against your specialty limit. All your time on the road has kept you from delving into realms of knowledge — you can't take specialties in Academics, Science, or Medicine."
+        "description": "Your Blood has given you an instinct to keep you safe on your travels. Select a specialty for Athletics, Brawl, or Melee, and another for Drive or Stealth (or gain the first dot if you lack a rating). These do not count against your specialty limit. All your time on the road has kept you from delving into realms of knowledge — you can't take specialties in Academics, Science, or Medicine.",
+        "grants": [
+          {
+            "kind": "specialty",
+            "count": 1,
+            "skills": [
+              "skill_athletics",
+              "skill_brawl",
+              "skill_melee"
+            ]
+          },
+          {
+            "kind": "specialty",
+            "count": 1,
+            "skills": [
+              "skill_drive",
+              "skill_stealth"
+            ]
+          }
+        ]
       },
       {
         "dot": 2,
@@ -1631,7 +1719,36 @@
       {
         "dot": 1,
         "name": "Bleed Them Dry",
-        "description": "You gain three of the following specialties: a fangs specialty for Brawl, a blades specialty for Melee, a blood specialty for Occult, or a hematology specialty for Science. These ignore the normal specialty limits and you benefit even if you have no dots in the Skill. Your penchant for bloody work leaves every Haven you occupy with the Creepy Flaw."
+        "description": "You gain three of the following specialties: a fangs specialty for Brawl, a blades specialty for Melee, a blood specialty for Occult, or a hematology specialty for Science. These ignore the normal specialty limits and you benefit even if you have no dots in the Skill. Your penchant for bloody work leaves every Haven you occupy with the Creepy Flaw.",
+        "grants": [
+          {
+            "kind": "specialty",
+            "count": 3,
+            "options": [
+              {
+                "skill": "skill_brawl",
+                "name": "Fangs"
+              },
+              {
+                "skill": "skill_melee",
+                "name": "Blades"
+              },
+              {
+                "skill": "skill_occult",
+                "name": "Blood"
+              },
+              {
+                "skill": "skill_science",
+                "name": "Hematology"
+              }
+            ]
+          },
+          {
+            "kind": "flaw",
+            "name": "Creepy",
+            "dots": 1
+          }
+        ]
       },
       {
         "dot": 2,
@@ -1677,7 +1794,20 @@
       {
         "dot": 1,
         "name": "Instinct for Death",
-        "description": "The Fallen Lord's Blood gives you a knack for violence. You gain two combat-related specialties divided among Athletics, Brawl, Firearms, or Melee (or gain the first dot if you have no existing rating). These do not count against your specialty maximum. Unfortunately your violent demeanor increases the Difficulty of Social tests with Kindred of Humanity 9 or 10 or particularly humane mortals by 1."
+        "description": "The Fallen Lord's Blood gives you a knack for violence. You gain two combat-related specialties divided among Athletics, Brawl, Firearms, or Melee (or gain the first dot if you have no existing rating). These do not count against your specialty maximum. Unfortunately your violent demeanor increases the Difficulty of Social tests with Kindred of Humanity 9 or 10 or particularly humane mortals by 1.",
+        "grants": [
+          {
+            "kind": "specialty",
+            "count": 2,
+            "skills": [
+              "skill_athletics",
+              "skill_brawl",
+              "skill_firearms",
+              "skill_melee"
+            ],
+            "hint": "combat-related"
+          }
+        ]
       },
       {
         "dot": 2,
@@ -3022,6 +3152,32 @@
         "description": "Decker granted you the gift of his Embrace and expects you to treat such an honor accordingly. He's trained you as one of his Anubi and placed you in a position of power in the city. Work with your Storyteller to determine where your authority lies. Decker provides you with a three-dot Haven and two-dot Status, and you gain one free Skill Specialty in Athletics, Brawl, or Melee. Many Kindred despise Decker, and this antipathy extends to his childer — you earn three dots in Adversaries, made into one vampire or split across two or three.",
         "clan_restriction": [
           "Gangrel"
+        ],
+        "grants": [
+          {
+            "kind": "specialty",
+            "count": 1,
+            "skills": [
+              "skill_athletics",
+              "skill_brawl",
+              "skill_melee"
+            ]
+          },
+          {
+            "kind": "background",
+            "name": "Haven",
+            "dots": 3
+          },
+          {
+            "kind": "background",
+            "name": "Status",
+            "dots": 2
+          },
+          {
+            "kind": "flaw",
+            "name": "Adversary",
+            "dots": 3
+          }
         ]
       }
     ]
@@ -3230,7 +3386,17 @@
       {
         "dot": 1,
         "name": "The Sound of Silence",
-        "description": "You've come to understand the ambient noises under the city — dripping water, pipe expansion, hissing steam — and also the more intentional sounds: an entire language of banging on pipes that can carry for miles through cisterns and culverts. You have learned how to listen and decipher these patterns to learn things about the city above. Gain the Specialty Streetwise (Sewer Echoes) that may be used for rumors and other information gathering."
+        "description": "You've come to understand the ambient noises under the city — dripping water, pipe expansion, hissing steam — and also the more intentional sounds: an entire language of banging on pipes that can carry for miles through cisterns and culverts. You have learned how to listen and decipher these patterns to learn things about the city above. Gain the Specialty Streetwise (Sewer Echoes) that may be used for rumors and other information gathering.",
+        "grants": [
+          {
+            "kind": "specialty",
+            "count": 1,
+            "skills": [
+              "skill_streetwise"
+            ],
+            "name": "Sewer Echoes"
+          }
+        ]
       },
       {
         "dot": 2,
@@ -3909,7 +4075,18 @@
       {
         "dot": 3,
         "name": "Private Eye",
-        "description": "You were tutored by Qui in the subtle art of sleuthing and have spent years honing your skills. In a rare moment of candor, the Sheriff professed you were one of the most capable students he'd ever trained. Gain Specialty (Sleuthing) to either Investigation or Streetwise, and once per story, add four dice to a roll using this specialty."
+        "description": "You were tutored by Qui in the subtle art of sleuthing and have spent years honing your skills. In a rare moment of candor, the Sheriff professed you were one of the most capable students he'd ever trained. Gain Specialty (Sleuthing) to either Investigation or Streetwise, and once per story, add four dice to a roll using this specialty.",
+        "grants": [
+          {
+            "kind": "specialty",
+            "count": 1,
+            "skills": [
+              "skill_investigation",
+              "skill_streetwise"
+            ],
+            "name": "Sleuthing"
+          }
+        ]
       },
       {
         "dot": 4,
@@ -4229,7 +4406,28 @@
       {
         "dot": 4,
         "name": "Maharaja/Maharani",
-        "description": "Temple of Boom isn't just a recording label, but also a coveted name in the nightclub business. By demonstrating loyalty to the Temple of Boom business family, Victor Temple has granted you the right to open one of his clubs as a franchise in your city. Your Haven, Fame, Resources, and Herd all increase by one dot, and you receive a specialty in either Finance (Accounting) or Performance (Showmanship). Due to Victor Temple's tactic of hiding in plain sight, your association with the club grants the Compromised Haven Flaw."
+        "description": "Temple of Boom isn't just a recording label, but also a coveted name in the nightclub business. By demonstrating loyalty to the Temple of Boom business family, Victor Temple has granted you the right to open one of his clubs as a franchise in your city. Your Haven, Fame, Resources, and Herd all increase by one dot, and you receive a specialty in either Finance (Accounting) or Performance (Showmanship). Due to Victor Temple's tactic of hiding in plain sight, your association with the club grants the Compromised Haven Flaw.",
+        "grants": [
+          {
+            "kind": "specialty",
+            "count": 1,
+            "options": [
+              {
+                "skill": "skill_finance",
+                "name": "Accounting"
+              },
+              {
+                "skill": "skill_performance",
+                "name": "Showmanship"
+              }
+            ]
+          },
+          {
+            "kind": "flaw",
+            "name": "Compromised",
+            "dots": 1
+          }
+        ]
       },
       {
         "dot": 5,
@@ -4828,7 +5026,25 @@
       {
         "dot": 2,
         "name": "Boxcar Blues",
-        "description": "The Labyrinth's inhabitants spread news through coded folk songs with double meanings representing political figures currently in power. You've been taught how to decipher these lyrics. Gain free Skill Specialties in Performance (Folk Song) and Streetwise (Labyrinth Rumors)."
+        "description": "The Labyrinth's inhabitants spread news through coded folk songs with double meanings representing political figures currently in power. You've been taught how to decipher these lyrics. Gain free Skill Specialties in Performance (Folk Song) and Streetwise (Labyrinth Rumors).",
+        "grants": [
+          {
+            "kind": "specialty",
+            "count": 1,
+            "skills": [
+              "skill_performance"
+            ],
+            "name": "Folk Song"
+          },
+          {
+            "kind": "specialty",
+            "count": 1,
+            "skills": [
+              "skill_streetwise"
+            ],
+            "name": "Labyrinth Rumors"
+          }
+        ]
       },
       {
         "dot": 3,
@@ -5701,7 +5917,25 @@
       {
         "dot": 4,
         "name": "Spy Skills",
-        "description": "You've spent enough time with the underground that you've begun to pick up their subtle skills of going unnoticed. Once per story, gain three pieces of secret information through your learned spy skills or close bonds with the underground. Gain free Skill Specialties in Investigation (Espionage) and Insight (Secrets)."
+        "description": "You've spent enough time with the underground that you've begun to pick up their subtle skills of going unnoticed. Once per story, gain three pieces of secret information through your learned spy skills or close bonds with the underground. Gain free Skill Specialties in Investigation (Espionage) and Insight (Secrets).",
+        "grants": [
+          {
+            "kind": "specialty",
+            "count": 1,
+            "skills": [
+              "skill_investigation"
+            ],
+            "name": "Espionage"
+          },
+          {
+            "kind": "specialty",
+            "count": 1,
+            "skills": [
+              "skill_insight"
+            ],
+            "name": "Secrets"
+          }
+        ]
       },
       {
         "dot": 5,
@@ -5848,7 +6082,25 @@
       {
         "dot": 3,
         "name": "Sanguine Understanding",
-        "description": "Gain a Kindred-or-faction specialty for Etiquette and Politics (or the first dot if you lack the Skill). Once per session, with Kindred, use Etiquette or Politics (with specialties) in place of Insight, Persuasion or Subterfuge."
+        "description": "Gain a Kindred-or-faction specialty for Etiquette and Politics (or the first dot if you lack the Skill). Once per session, with Kindred, use Etiquette or Politics (with specialties) in place of Insight, Persuasion or Subterfuge.",
+        "grants": [
+          {
+            "kind": "specialty",
+            "count": 1,
+            "skills": [
+              "skill_etiquette"
+            ],
+            "hint": "a Kindred or faction"
+          },
+          {
+            "kind": "specialty",
+            "count": 1,
+            "skills": [
+              "skill_politics"
+            ],
+            "hint": "a Kindred or faction"
+          }
+        ]
       },
       {
         "dot": 4,

@@ -1452,7 +1452,7 @@
         <input type="hidden" name="{{ key }}" :value="sheet['{{ key }}'] || 0">
         {% endfor %}
       {% endfor %}
-      <input type="hidden" name="specialties" :value="JSON.stringify(specialties)">
+      <input type="hidden" name="specialties" :value="JSON.stringify(specialties.concat(loreSpecs.filter(x => (x.name || '').trim())))">
       <input type="hidden" name="skill_spread" :value="skillSpread">
 
       {% include "player/partials/wizard_nav.html" %}
@@ -1853,6 +1853,54 @@
                                     :disabled="choiceAllocated(ls.id, d.dot) >= choiceGrantFor(ls.id, d.dot).dots"
                                     :class="choiceAllocated(ls.id, d.dot) >= choiceGrantFor(ls.id, d.dot).dots ? 'opacity-30 cursor-not-allowed' : 'hover:text-gold-400'"
                                     class="w-4 h-4 border border-ink-600 text-bone-500 leading-none">+</button>
+                          </div>
+                        </template>
+                      </div>
+                    </template>
+                    {# Free specialties this entry grants — pick the skill / name for each. #}
+                    <template x-if="hasLoresheetLevel(ls, d.dot) && specGrantsFor(ls.id, d.dot).length">
+                      <div class="ml-5 mt-1 mb-1.5 gilded-inset px-2 py-1.5">
+                        <p class="text-[0.55rem] text-bone-700 mb-1">Free specialties (don't use your allowance):</p>
+                        <template x-for="(g, gi) in specGrantsFor(ls.id, d.dot)" :key="gi">
+                          <div>
+                            <template x-for="row in loreSpecRows(ls.id, d.dot, gi)" :key="row.sid">
+                              <div class="flex flex-wrap items-center gap-1 text-[0.6rem] py-0.5">
+                                <template x-if="g.options">
+                                  <select @change="pickLoreSpecOption(row, $event.target.value)"
+                                          class="flex-1 bg-ink-900 border border-ink-600 text-bone-200 px-1 py-0.5">
+                                    <option value="">Choose…</option>
+                                    <template x-for="o in loreSpecOptions(g, row)" :key="o.skill + o.name">
+                                      <option :value="o.skill + '|' + o.name" :selected="row.skill === o.skill && row.name === o.name"
+                                              x-text="skillLabel(o.skill) + ' (' + o.name + ')'"></option>
+                                    </template>
+                                  </select>
+                                </template>
+                                <template x-if="!g.options">
+                                  <div class="flex flex-wrap items-center gap-1 flex-1">
+                                    <template x-if="(g.skills || []).length > 1">
+                                      <select x-model="row.skill" class="bg-ink-900 border border-ink-600 text-bone-200 px-1 py-0.5">
+                                        <option value="">Skill…</option>
+                                        <template x-for="sk in g.skills" :key="sk"><option :value="sk" x-text="skillLabel(sk)"></option></template>
+                                      </select>
+                                    </template>
+                                    <template x-if="(g.skills || []).length <= 1">
+                                      <span class="text-bone-400" x-text="skillLabel((g.skills || [])[0])"></span>
+                                    </template>
+                                    <template x-if="g.name"><span class="text-gold-500" x-text="'(' + g.name + ')'"></span></template>
+                                    <template x-if="!g.name && g.names">
+                                      <select x-model="row.name" class="bg-ink-900 border border-ink-600 text-bone-200 px-1 py-0.5">
+                                        <option value="">Choose…</option>
+                                        <template x-for="n in g.names" :key="n"><option :value="n" x-text="n"></option></template>
+                                      </select>
+                                    </template>
+                                    <template x-if="!g.name && !g.names">
+                                      <input type="text" x-model="row.name" maxlength="60" :placeholder="g.hint || 'Specialty'"
+                                             class="flex-1 min-w-[6rem] bg-ink-900 border border-ink-600 text-bone-200 px-1 py-0.5">
+                                    </template>
+                                  </div>
+                                </template>
+                              </div>
+                            </template>
                           </div>
                         </template>
                       </div>
@@ -2921,7 +2969,10 @@
       // Hydrate from seeded sheet so resume-draft re-fills attributes,
       // skills, disciplines, humanity, blood potency, hunger, etc.
       sheet:       Object.assign({}, seededSheet),
-      specialties: seededSheet.specialties || [],
+      specialties: (seededSheet.specialties || []).filter(x => x.src !== 'loresheet'),
+      // Specialties granted by loresheet dots live apart from the player's own picks
+      // (they're free and don't use the allowance); merged in on submit.
+      loreSpecs:   (seededSheet.specialties || []).filter(x => x.src === 'loresheet'),
       powers:      seededSheet.powers      || [],
       // Starting-XP purchases — one entry per bought dot {cat,key,label,cost}.
       xpBuys:      Array.isArray(seededSheet.xp_buys) ? seededSheet.xp_buys : [],
@@ -3008,6 +3059,8 @@
       // re-pick reverses it cleanly instead of stacking a second dot.
       init() {
         this.$watch('charName.clan', () => this._pruneOccult());
+        // Resumed drafts: make sure every selected loresheet dot has its specialty rows.
+        this.loresheets.filter(ls => !ls.src).forEach(ls => (ls.levels || []).forEach(lv => this._addLoreSpecs(ls.id, lv)));
         this.$watch(() => JSON.stringify(this.accessEntries().map(a => [a.gkey, a.disc, a.in_clan])) + JSON.stringify(this.lowClans) + this.charName.clan,
                     () => this._repriceDiscBuys());
         this.$watch('charName.has_ingrained_flaw', () => this._pruneIngrained());
@@ -4301,14 +4354,56 @@
       applyLoresheetGrants(id, dot) {
         const gkey = 'ls:' + id + ':' + dot;
         for (const g of this._loresheetDotGrants(id, dot)) {
+          if (g.kind === 'specialty') continue;   // handled below, one row per pick
           if (g.kind === 'choice' || g.kind === 'discipline_access') continue;   // player distributes / picks these
           const list = this._grantList(g.kind);
           if (list.some(x => x.gkey === gkey && x.name === g.name)) continue;
           list.push({ name: g.name, dots: g.dots || 1, src: 'loresheet', gkey });
         }
       },
+      // Specialty grants: one editable row per pick, tagged with the dot (gkey) and
+      // grant/pick number (sid) so the server can match them to what the dot grants.
+      specGrantsFor(id, dot) { return this._loresheetDotGrants(id, dot).filter(g => g.kind === 'specialty'); },
+      loreSpecRows(id, dot, gi) {
+        const gkey = 'ls:' + id + ':' + dot;
+        return this.loreSpecs.filter(x => x.gkey === gkey && String(x.sid).startsWith(gi + '.'));
+      },
+      _addLoreSpecs(id, dot) {
+        const gkey = 'ls:' + id + ':' + dot;
+        this.specGrantsFor(id, dot).forEach((g, gi) => {
+          for (let k = 0; k < (g.count || 1); k++) {
+            const sid = gi + '.' + k;
+            if (this.loreSpecs.some(x => x.gkey === gkey && x.sid === sid)) continue;
+            this.loreSpecs.push({ skill: (g.skills || [])[0] || '', name: g.name || '',
+                                  src: 'loresheet', gkey, sid });
+          }
+        });
+      },
+      loreSpecOptions(g, row) {
+        const taken = this.loreSpecs.filter(x => x !== row && x.gkey === row.gkey && String(x.sid).startsWith(String(row.sid).split('.')[0] + '.'))
+          .map(x => x.skill + '|' + (x.name || '').toLowerCase());
+        return (g.options || []).filter(o => !taken.includes(o.skill + '|' + o.name.toLowerCase()));
+      },
+      pickLoreSpecOption(row, val) {   // val = "skill|name"
+        const [skill, name] = (val || '').split('|');
+        row.skill = skill || ''; row.name = name || '';
+      },
+      loreSpecProblem() {
+        for (const ls of this.loresheets) {
+          if (ls.src) continue;
+          for (const lv of (ls.levels || [])) {
+            const gs = this.specGrantsFor(ls.id, lv);
+            for (let gi = 0; gi < gs.length; gi++) {
+              const rows = this.loreSpecRows(ls.id, lv, gi);
+              if (rows.some(r => !(r.name || '').trim() || !r.skill)) return ls.name + ' (' + lv + '): choose the specialties it grants.';
+            }
+          }
+        }
+        return '';
+      },
       removeLoresheetGrants(id, dot) {
         const gkey = 'ls:' + id + ':' + dot;
+        this.loreSpecs = this.loreSpecs.filter(x => x.gkey !== gkey);
         for (const list of [this.merits, this.backgrounds, this.flaws]) {
           for (let i = list.length - 1; i >= 0; i--) {
             if (list[i].gkey === gkey) list.splice(i, 1);
@@ -4353,7 +4448,7 @@
         }
         const i = ls.levels.indexOf(level);
         if (i >= 0) { ls.levels.splice(i, 1); this.removeLoresheetGrants(ls.id, level); }
-        else { ls.levels.push(level); ls.levels.sort((a, b) => a - b); this.applyLoresheetGrants(ls.id, level); }
+        else { ls.levels.push(level); ls.levels.sort((a, b) => a - b); this.applyLoresheetGrants(ls.id, level); this._addLoreSpecs(ls.id, level); }
       },
       // Clan limits on loresheets (and on single entries). Thin-Blood counts as a clan.
       loresheetClanBlock(l, dot) {
@@ -4617,6 +4712,13 @@
         // Starting XP can never be overspent on a real submission (drafts may save
         // mid-way). The pool can shrink after buying — e.g. switching tier — so
         // re-check here and send the player back to the Advance step.
+        if (!this.asDraft && this.loreSpecProblem()) {
+          ev.preventDefault();
+          this.step = 8;
+          this.newLoresheetError = this.loreSpecProblem();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
         if (!this.asDraft && this.xpUnspent > 0) {
           ev.preventDefault();
           this.step = 12;

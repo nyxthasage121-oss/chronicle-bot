@@ -1488,6 +1488,48 @@ def validate_ritual_prereqs(sheet: dict) -> list[str]:
     return errors
 
 
+def validate_loresheet_specialties(sheet: dict) -> list[str]:
+    """Specialties a loresheet dot grants (free; they don't use the normal allowance).
+    Each grant is `count` picks of the skills/names it allows; the sheet stores them
+    as specialties tagged src='loresheet' with gkey 'ls:<id>:<dot>' and sid '<grant>.<n>'."""
+    errors: list[str] = []
+    have = [s for s in sheet.get("specialties") or []
+            if isinstance(s, dict) and s.get("src") == "loresheet"]
+    for ls in sheet.get("loresheets") or []:
+        if not isinstance(ls, dict) or ls.get("src"):
+            continue                       # XP-bought entries don't apply creation grants
+        cat = _LORESHEET_BY_ID.get(str(ls.get("id", "")))
+        for lv in ls.get("levels") or [] if cat else []:
+            d = next((x for x in cat.get("dots", []) if int(x["dot"]) == int(lv)), None)
+            gkey = f"ls:{cat['id']}:{int(lv)}"
+            grants = [g for g in (d or {}).get("grants") or []
+                      if isinstance(g, dict) and g.get("kind") == "specialty"]
+            for gi, g in enumerate(grants):
+                mine = [s for s in have if s.get("gkey") == gkey and str(s.get("sid", "")).startswith(f"{gi}.")]
+                label = f"{cat['name']} ({int(lv)})"
+                if len(mine) != int(g.get("count", 1)):
+                    errors.append(f"{label}: choose the {g.get('count', 1)} specialt"
+                                  f"{'y' if g.get('count', 1) == 1 else 'ies'} it grants.")
+                    continue
+                seen = set()
+                for sp in mine:
+                    skill, name = sp.get("skill"), str(sp.get("name", "")).strip()
+                    if g.get("options"):
+                        ok = any(o["skill"] == skill and o["name"].lower() == name.lower() for o in g["options"])
+                    else:
+                        ok = skill in (g.get("skills") or []) and bool(name)
+                        if ok and g.get("name"):
+                            ok = name.lower() == g["name"].lower()
+                        if ok and g.get("names"):
+                            ok = name.lower() in [n.lower() for n in g["names"]]
+                    if not ok:
+                        errors.append(f"{label}: {name or 'a blank specialty'} isn't one of the allowed choices.")
+                    if (skill, name.lower()) in seen:
+                        errors.append(f"{label}: pick different specialties.")
+                    seen.add((skill, name.lower()))
+    return errors
+
+
 def validate_mystic(sheet: dict, clan: str) -> list[str]:
     """Mystic of the Void (Tattered Facade p.100): one Oblivion Power you don't know
     (level <= your Oblivion dots) counts as known for ceremony prerequisites.

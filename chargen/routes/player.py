@@ -563,11 +563,12 @@ async def character_create(
         if _creation_mode != "open" and character_type == "kindred":
             from ..v5_traits import (validate_creation_rituals, validate_discipline_access,
                                      validate_ingrained, validate_loresheets, validate_merit_rules,
-                                     validate_mystic, validate_powers, validate_ritual_prereqs)
+                                     validate_loresheet_specialties, validate_mystic, validate_powers,
+                                     validate_ritual_prereqs)
             rule_errors = (validate_merit_rules(sheet, clan) + validate_loresheets(sheet, clan)
                            + validate_discipline_access(sheet, clan, _db_low_clans(_settings))
                            + validate_powers(sheet) + validate_ritual_prereqs(sheet)
-                           + validate_mystic(sheet, clan)
+                           + validate_mystic(sheet, clan) + validate_loresheet_specialties(sheet)
                            + ([] if ancilla_mode == "in_memoriam" else validate_creation_rituals(sheet))
                            + validate_ingrained(sheet, clan, has_ingrained, ingrained_discipline))
             if not _settings.get("optional_occult_rules") and any(
@@ -1224,6 +1225,9 @@ def _parse_sheet_from_form(form, base: dict | None = None) -> dict:
                 src = str(it.get("src", "")).strip()[:20]
                 if src:
                     spec["src"] = src
+                if src == "loresheet":      # which loresheet dot / grant slot this fills
+                    spec["gkey"] = str(it.get("gkey", ""))[:60]
+                    spec["sid"] = str(it.get("sid", ""))[:12]
                 cleaned_spec.append(spec)
             sheet["specialties"] = cleaned_spec
 
