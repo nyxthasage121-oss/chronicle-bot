@@ -3,6 +3,7 @@
 {% block content %}
 <div class="max-w-6xl">
   <p class="label-gold mb-1">Staff</p><h1 class="font-cinzel text-3xl text-bone-200 mb-5">Dashboard</h1>
+  {% if not backup_health.ok %}<div class="gilded-inset border-l-2 border-blood-bright p-3 mb-4"><p class="label-gold">Backups need attention</p><p class="font-garamond text-sm text-bone-300">{{ backup_health.text }}</p></div>{% endif %}
   <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6">
     {% for label, n, href in [('Awaiting review', stats.pending, '/staff/characters?queue=pending'), ('Returned', stats.returned, '/staff/characters?queue=all'), ('Drafts', stats.drafts, '/staff/characters?queue=drafts'), ('Approved', stats.approved, '/staff/characters?queue=approved'), ('In Memoriam', stats.im_characters, '/staff/characters?queue=all')] %}
     <a href="{{ href }}" class="gilded p-4 block hover:border-gold-800 {{ 'pending-pulse' if label == 'Awaiting review' and n > 0 }}">

@@ -34,6 +34,8 @@
           <label class="font-garamond text-bone-400">Sheet <select name="sheet" class="w-full bg-ink-900 border border-ink-700 p-1"><option value="full">Full</option><option value="short">Short form</option></select></label>
           <button class="btn-ghost text-xs col-span-2 mt-1">Open wizard with these settings</button></form></div>
 
+      <div class="gilded p-5"><p class="label-gold mb-2">Backups</p><p class="text-xs text-bone-500 mb-2">{{ backup_health.text }}</p>
+        <a class="btn-ghost text-xs" href="/dev/backups">Backups &amp; restore</a></div>
       <div class="gilded p-5"><p class="label-gold mb-2">Test data</p>
         <form method="post" action="/dev/seed" class="mb-3"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn-ghost text-xs">Seed one character per state (incl. In Memoriam)</button></form>
         {% if allow_reset %}<form method="post" action="/dev/reset" class="flex gap-2"><input type="hidden" name="_csrf" value="{{ csrf_token }}">

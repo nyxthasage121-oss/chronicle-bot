@@ -1,6 +1,8 @@
 """main.py — FastAPI entry point: landing, player dashboard, staff site, dev site."""
 import hashlib
+import asyncio
 import logging
+import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -24,7 +26,27 @@ async def lifespan(app: FastAPI):
     if settings.SESSION_SECRET == "dev-secret-change-in-production" and not settings.DEV_LOGIN and settings.HTTPS_ONLY:
         raise RuntimeError("SESSION_SECRET is still the built-in default. Set a long random value before going live.")
     run_migrations()
-    yield
+    task = asyncio.create_task(_backup_loop()) if not os.getenv("CHARGEN_NO_BACKUP_TASK") else None
+    try:
+        yield
+    finally:
+        if task:
+            task.cancel()
+
+
+async def _backup_loop():
+    """Take a backup when the last good one is older than BACKUP_EVERY_HOURS (default 24). Checks every 30 minutes."""
+    from . import backup
+    every = float(os.getenv("BACKUP_EVERY_HOURS") or 24)
+    await asyncio.sleep(60)
+    while True:
+        try:
+            h = await asyncio.to_thread(backup.health, every)
+            if not h["ok"] or "failed" in h["text"]:
+                await asyncio.to_thread(backup.run, "scheduled")
+        except Exception:                                        # noqa: BLE001
+            log.exception("Backup check failed")
+        await asyncio.sleep(1800)
 
 
 app = FastAPI(title="Chargen — character creation and XP", lifespan=lifespan,

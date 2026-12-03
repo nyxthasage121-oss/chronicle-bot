@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Backups{% endblock %}
+{% block content %}
+<div class="max-w-4xl">
+  <a href="/dev" class="text-xs text-bone-600 hover:text-bone-300 font-cinzel tracking-widest">← Dev</a>
+  <h1 class="font-cinzel text-3xl text-bone-200 mt-2 mb-1">Backups</h1>
+  <p class="font-garamond {{ 'text-gold-400' if health.ok else 'text-blood-400' }} mb-3">{{ health.text }}</p>
+  <p class="font-garamond text-xs text-bone-500 mb-4">A backup copies every table (characters, XP, coteries, boons, companions, settings, pictures). One is taken automatically every 24 hours, read back to check it, and the newest 14 are kept. {{ 'A copy is also sent to your off-site webhook.' if offsite else 'No off-site copy is configured: set BACKUP_WEBHOOK_URL to also send each one to a private channel.' }} Files live in the server's backup folder; on a host with no persistent disk, download one regularly.</p>
+  <form method="post" action="/dev/backups/now" class="mb-5"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn-send text-xs">Back up now</button></form>
+  <div class="gilded p-5 mb-5"><p class="label-gold mb-2">History</p>
+    {% for r in runs %}<p class="font-garamond text-sm {{ 'text-bone-300' if r.status == 'ok' else 'text-blood-400' }}">{{ r.created_at }} · {{ r.kind }} · {{ r.status }}{% if r.status == 'ok' %} · {{ (r.bytes / 1024) | round | int }} KB · {{ r.rows_total }} rows{% if r.offsite %} · off-site {{ r.offsite }}{% endif %}{% else %} · {{ r.error }}{% endif %}</p>{% else %}<p class="font-garamond text-bone-600 italic">None yet.</p>{% endfor %}</div>
+  <div class="gilded p-5"><p class="label-gold mb-2">Files {% if not is_owner %}<span class="text-bone-600 normal-case">(only the owner can download)</span>{% endif %}</p>
+    {% for f in files %}<p class="font-garamond text-sm text-bone-300">{% if is_owner %}<a class="underline" href="/dev/backups/{{ f }}">{{ f }}</a>{% else %}{{ f }}{% endif %}</p>{% else %}<p class="font-garamond text-bone-600 italic">None.</p>{% endfor %}
+    <p class="font-garamond text-xs text-bone-600 mt-3">To restore: <code>python -m chargen.backup verify FILE</code> then <code>python -m chargen.backup restore FILE --yes</code> (it takes a fresh backup of what's there first). See docs/BACKUPS.md.</p></div>
+</div>
+{% endblock %}

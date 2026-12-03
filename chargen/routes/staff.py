@@ -35,7 +35,8 @@ async def dashboard(request: Request, user: dict = Depends(require_staff)):
         budgets = {t: tier_budget(cs, t) for t in TIERS}
         locks = predator_locks(conn)
     return templates.TemplateResponse(request, "staff/dashboard.html", _ctx(
-        request, stats=stats, pending=pending, budgets=budgets, tiers=TIERS, predator_locks=locks))
+        request, stats=stats, pending=pending, budgets=budgets, tiers=TIERS, predator_locks=locks,
+        backup_health=__import__('chargen.backup', fromlist=['health']).health()))
 
 
 @router.post("/settings")
