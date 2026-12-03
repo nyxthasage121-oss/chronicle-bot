@@ -575,12 +575,12 @@ async def character_create(
         if _creation_mode != "open" and character_type == "kindred":
             from ..v5_traits import (validate_creation_rituals, validate_discipline_access,
                                      validate_ingrained, validate_loresheets, validate_merit_rules,
-                                     validate_creation_max, validate_cult_traits, validate_details, validate_loresheet_specialties,
+                                     validate_creation_max, validate_cult_traits, validate_marconius, validate_details, validate_loresheet_specialties,
                                      validate_mystic, validate_powers,
                                      validate_ritual_prereqs)
             rule_errors = (validate_merit_rules(sheet, clan) + validate_cult_traits(sheet) + validate_loresheets(sheet, clan)
                            + validate_discipline_access(sheet, clan, _db_low_clans(_settings))
-                           + validate_powers(sheet) + validate_ritual_prereqs(sheet)
+                           + validate_powers(sheet) + validate_ritual_prereqs(sheet) + validate_marconius(sheet)
                            + validate_mystic(sheet, clan) + validate_loresheet_specialties(sheet)
                            + validate_details(sheet) + validate_creation_max(sheet, _db_creation_max(_settings), _db_creation_disc(_settings))
                            + ([] if ancilla_mode == "in_memoriam" else validate_creation_rituals(sheet))
@@ -1028,6 +1028,15 @@ def _parse_sheet_from_form(form, base: dict | None = None) -> dict:
                         entry["granted_dots"] = min(5, gd)
                 except (TypeError, ValueError):
                     pass
+            # Loresheet grants keep the dot they came from (gkey) and, for Marconius
+            # flaws, the ceremony they belong to — the wizard and the rule checks match on these.
+            if entry.get("src"):
+                gk = str(it.get("gkey", "")).strip()[:60]
+                if gk:
+                    entry["gkey"] = gk
+                cer = str(it.get("ceremony", "")).strip()[:80]
+                if cer:
+                    entry["ceremony"] = cer
             cleaned.append(entry)
         sheet[list_key] = cleaned
 

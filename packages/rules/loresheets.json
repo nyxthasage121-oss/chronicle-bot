@@ -6258,12 +6258,30 @@
       {
         "dot": 1,
         "name": "Darkling Ward",
-        "description": "You can learn ward / warding-circle Blood Sorcery Rituals as Oblivion Ceremonies with no power prerequisite. Your Wards deal Aggravated Willpower damage and leave victims disoriented until they wander off. The first Warding Ceremony you learn requires a Folkloric Bane or Block Flaw."
+        "description": "You can learn ward / warding-circle Blood Sorcery Rituals as Oblivion Ceremonies with no power prerequisite. Your Wards deal Aggravated Willpower damage and leave victims disoriented until they wander off. The first Warding Ceremony you learn requires a Folkloric Bane or Block Flaw.",
+        "grants": [
+          {
+            "kind": "ward_ceremonies",
+            "flaw": [
+              "Folkloric Bane",
+              "Folkloric Block"
+            ]
+          }
+        ]
       },
       {
         "dot": 2,
         "name": "Abyssal Scholar",
-        "description": "Free Occult specialty for Ceremonies. You may learn Ceremonies without the prerequisite power, taking an extra Folkloric Bane or Block Flaw each time (removable once you master the prerequisite). You still need the right Oblivion level."
+        "description": "Free Occult specialty for Ceremonies. You may learn Ceremonies without the prerequisite power, taking an extra Folkloric Bane or Block Flaw each time (removable once you master the prerequisite). You still need the right Oblivion level.",
+        "grants": [
+          {
+            "kind": "ceremony_prereq_waiver",
+            "flaw": [
+              "Folkloric Bane",
+              "Folkloric Block"
+            ]
+          }
+        ]
       },
       {
         "dot": 3,

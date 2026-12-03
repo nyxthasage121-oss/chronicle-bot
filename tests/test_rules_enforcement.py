@@ -552,3 +552,58 @@ def test_loresheet_flaw_choice_must_be_picked():
     assert any("say which" in e for e in validate_loresheets(ank, "malkavian"))
     ank["flaws"][0]["detail"] = "garlic"
     assert validate_loresheets(ank, "malkavian") == []
+
+
+def _marc(levels, ceremonies, flaws=(), **extra):
+    return {"loresheets": [{"id": "descendant-of-marconius", "levels": list(levels)}],
+            "ceremonies": list(ceremonies), "flaws": list(flaws), **extra}
+
+
+def _mflaw(dot, ceremony, name="Folkloric Bane", detail="garlic"):
+    return {"name": name, "dots": 1, "src": "loresheet", "gkey": f"ls:descendant-of-marconius:{dot}",
+            "ceremony": ceremony, "detail": detail}
+
+
+def test_marconius_ward_ceremonies_and_first_flaw():
+    from chargen.v5_traits import validate_marconius, validate_ritual_prereqs
+    ward = {"name": "Letter Ward", "level": 1}
+    # wards are Blood Sorcery rituals: not allowed as ceremonies without entry 1
+    assert any("only Descendant of Marconius" in e for e in validate_marconius({"ceremonies": [ward]}))
+    # with entry 1 the first ward needs exactly one flaw
+    assert any("first Warding Ceremony" in e for e in validate_marconius(_marc([1], [ward])))
+    assert validate_marconius(_marc([1], [ward], [_mflaw(1, "Letter Ward")])) == []
+    # a second ward adds no further flaw
+    two = [ward, {"name": "Ward Against Ghouls", "level": 1}]
+    assert validate_marconius(_marc([1], two, [_mflaw(1, "Letter Ward")])) == []
+    # flaw must be Bane/Block with a detail
+    assert validate_marconius(_marc([1], [ward], [_mflaw(1, "Letter Ward", detail="")]))
+    assert validate_marconius(_marc([1], [ward], [_mflaw(1, "Letter Ward", name="Enemy")]))
+    # entry 1 alone does not lift a normal ceremony's prerequisite
+    assert validate_ritual_prereqs(_marc([1], [{"name": "Knowing Stone", "level": 1}]))
+
+
+def test_marconius_second_entry_flaw_per_ceremony_and_mystic():
+    from chargen.v5_traits import validate_marconius, validate_ritual_prereqs
+    ks = {"name": "Knowing Stone", "level": 1}
+    ss = {"name": "Summon Spirit", "level": 1}
+    sheet = _marc([2], [ks, ss], [_mflaw(2, "Knowing Stone")])
+    assert validate_ritual_prereqs(sheet) == []            # prerequisite waived…
+    errs = validate_marconius(sheet)                       # …but Summon Spirit still needs its own flaw
+    assert len(errs) == 1 and "Summon Spirit" in errs[0]
+    sheet["flaws"].append(_mflaw(2, "Summon Spirit", name="Folkloric Block", detail="running water"))
+    assert validate_marconius(sheet) == []
+    # prerequisite met (real power or Mystic of the Void): no flaw needed
+    have = _marc([2], [ks], powers=[{"discipline": "disc_oblivion", "name": "Ashes to Ashes", "level": 1}])
+    assert validate_marconius(have) == []
+    mystic = _marc([2], [ks], mystic_powers=["The Binding Fetter"])
+    assert validate_marconius(mystic) == []
+
+
+def test_loresheet_flaw_choice_survives_a_save_and_reload(client_factory):
+    from tests.test_save_features import autosave, char_by_name
+    p = client_factory("player")
+    flaw = {"name": "Addiction", "dots": 1, "src": "loresheet", "gkey": "ls:minneapolis:1"}
+    assert autosave(p, name="Gkey Test", clan="brujah", flaws=j.dumps([flaw]),
+                    loresheets=j.dumps([{"id": "minneapolis", "name": "Minneapolis", "levels": [1]}])).json()["ok"]
+    saved = char_by_name("Gkey Test")["sheet_json"]["flaws"][0]
+    assert saved["gkey"] == "ls:minneapolis:1"

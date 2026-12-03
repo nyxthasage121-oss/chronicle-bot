@@ -2085,7 +2085,7 @@
         </div>
 
         {# Ceremonies — Oblivion #}
-        <div class="gilded p-5" :class="(sheet.disc_oblivion || 0) > 0 ? '' : 'opacity-60'">
+        <div class="gilded p-5" :class="(sheet.disc_oblivion || 0) > 0 ? '' : 'opacity-60'" x-effect="syncMarconiusFlaws()">
           <div class="flex items-baseline justify-between mb-2">
             <p class="label-gold text-xs">Oblivion Ceremonies</p>
             <span class="font-cinzel text-[0.6rem] text-bone-700">
@@ -2099,6 +2099,19 @@
           {% with list_key='ceremonies', list_label='ceremony' %}
             {% include "player/partials/wizard_leveled_list.html" %}
           {% endwith %}
+          <p x-show="marconiusLevels().includes(1)" x-cloak class="font-garamond text-gold-600 text-[0.7rem] italic mt-2">
+            Descendant of Marconius: Blood Sorcery ward and warding-circle rituals are offered in the list above as ceremonies. Your first one needs a Folkloric Bane or Block Flaw.</p>
+          <p x-show="marconiusLevels().includes(2)" x-cloak class="font-garamond text-gold-600 text-[0.7rem] italic mt-1">
+            Descendant of Marconius: you can learn any ceremony without its prerequisite power. Each one you do so needs its own Folkloric Bane or Block Flaw (not needed if you know the prerequisite, including through Mystic of the Void).</p>
+          <template x-for="f in marconiusFlaws()" :key="f.gkey + f.ceremony">
+            <div class="flex flex-wrap items-center gap-2 mt-2 gilded-inset px-2 py-1.5">
+              <span class="font-garamond text-xs text-bone-400" x-text="'Flaw for ' + f.ceremony + ':'"></span>
+              <select x-model="f.name" class="bg-ink-900 border border-ink-600 text-bone-200 font-garamond text-xs px-1 py-0.5">
+                <option>Folkloric Bane</option><option>Folkloric Block</option>
+              </select>
+              <input type="text" maxlength="60" x-model="f.detail" placeholder="Which bane or ward?" class="flex-1 min-w-[8rem] text-xs py-0.5 px-1">
+            </div>
+          </template>
         </div>
 
         {# Mystic of the Void — Oblivion Powers that count as known for ceremony prerequisites #}
@@ -4387,13 +4400,61 @@
         const n = this.mysticNeeded();
         return n && this.mysticPowers.slice(0, n).filter(Boolean).length < n ? 'Choose ' + n + ' Oblivion Power' + (n > 1 ? 's' : '') + '.' : '';
       },
+      // ── Descendant of Marconius (Courts of the Damned p.219) ─────────────
+      marconiusLevels() {
+        const e = this.loresheets.find(l => l.id === 'descendant-of-marconius' && !l.src);
+        return e ? (e.levels || []) : [];
+      },
+      wardRituals() { return this.ritualCatalog.filter(r => /\bward/i.test(r.name)); },
+      _isWardCeremony(c) {
+        const n = (c.name || '').toLowerCase();
+        return this.wardRituals().some(w => w.name.toLowerCase() === n) && !this.ceremonyCatalog.some(x => x.name.toLowerCase() === n);
+      },
+      ceremonyPrereqMissing(item) {
+        const cat = this.ceremonyCatalog.find(c => c.name.toLowerCase() === (item.name || '').toLowerCase());
+        if (!cat) return false;
+        const known = new Set(Object.values(this.disciplinePowers || {}).flat().map(p => p.name.toLowerCase()));
+        const have = new Set(this.powers.map(p => (p.name || '').toLowerCase())
+          .concat(this.mysticPowers.slice(0, this.mysticNeeded()).map(n => (n || '').toLowerCase())));
+        const reqs = (cat.prerequisite_powers || []).filter(r => known.has(r.toLowerCase()));
+        if (!reqs.length) return false;
+        return (cat.prerequisite_mode === 'all') ? reqs.some(r => !have.has(r.toLowerCase())) : !reqs.some(r => have.has(r.toLowerCase()));
+      },
+      marconiusSlots() {
+        const lv = this.marconiusLevels(), slots = [];
+        if (lv.includes(1)) { const w = this.ceremonies.find(c => this._isWardCeremony(c)); if (w) slots.push({ dot: 1, ceremony: w.name }); }
+        if (lv.includes(2)) for (const c of this.ceremonies) {
+          if (lv.includes(1) && this._isWardCeremony(c)) continue;   // dot 1 already waives a ward's prerequisite
+          if (this.ceremonyPrereqMissing(c)) slots.push({ dot: 2, ceremony: c.name });
+        }
+        return slots;
+      },
+      marconiusFlaws() { return this.flaws.filter(f => (f.gkey || '').startsWith('ls:descendant-of-marconius:')); },
+      syncMarconiusFlaws() {
+        const pre = 'ls:descendant-of-marconius:', slots = this.marconiusSlots();
+        for (let i = this.flaws.length - 1; i >= 0; i--) {
+          const f = this.flaws[i];
+          if (!(f.gkey || '').startsWith(pre)) continue;
+          const dot = parseInt(f.gkey.slice(pre.length), 10);
+          if (!slots.some(s => s.dot === dot && s.ceremony === f.ceremony)) this.flaws.splice(i, 1);
+        }
+        for (const s of slots) {
+          if (!this.flaws.some(f => f.gkey === pre + s.dot && f.ceremony === s.ceremony))
+            this.flaws.push({ name: 'Folkloric Bane', dots: 1, detail: '', src: 'loresheet', gkey: pre + s.dot, ceremony: s.ceremony });
+        }
+      },
       // Rituals / Ceremonies / Formulae helpers — used by the partial
       // Rituals / Ceremonies / Formulae names autocomplete from a catalog:
       // rituals → blood sorcery rituals, ceremonies → oblivion ceremonies,
       // formulae → thin-blood alchemy powers (the same discipline catalog).
       leveledCatalog(listKey) {
         if (listKey === 'rituals')    return this.ritualCatalog;
-        if (listKey === 'ceremonies') return this.ceremonyCatalog;
+        if (listKey === 'ceremonies') {
+          // Descendant of Marconius (1): Blood Sorcery ward rituals count as ceremonies.
+          return this.marconiusLevels().includes(1)
+            ? this.ceremonyCatalog.concat(this.wardRituals().filter(w => !this.ceremonyCatalog.some(c => c.name === w.name)))
+            : this.ceremonyCatalog;
+        }
         if (listKey === 'formulae')   return this.disciplinePowers['disc_thin_blood_alchemy'] || [];
         return [];
       },

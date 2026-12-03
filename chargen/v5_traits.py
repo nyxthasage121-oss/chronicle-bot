@@ -5,6 +5,7 @@ player route (for the editor) and the staff route (for the read-only sheet
 display). Keep player.py + staff.py in sync via this module.
 """
 import json
+import re
 from pathlib import Path
 
 V5_ATTRIBUTES: list[tuple[str, list[tuple[str, str]]]] = [
@@ -1519,28 +1520,97 @@ def power_slots_open(sheet: dict) -> list[tuple[str, int]]:
     return out
 
 
-def validate_ritual_prereqs(sheet: dict) -> list[str]:
-    """Ceremonies list the Oblivion power(s) they build on. Having any one of
-    them satisfies it (Misfortune's Hand reads "X or Y"); names we can't find
-    in the power catalog are ignored rather than blocking the player."""
-    errors: list[str] = []
+MARCONIUS_ID = "descendant-of-marconius"
+_FOLKLORIC = ("folkloric bane", "folkloric block")
+# Blood Sorcery ward / warding-circle rituals — Marconius (dot 1) can learn these as Oblivion ceremonies.
+WARD_RITUALS: dict[str, dict] = {r["name"].lower(): r for r in RITUAL_CATALOG
+                                 if re.search(r"\bward", r["name"], re.I)}
+
+
+def marconius_levels(sheet: dict) -> set[int]:
+    out: set[int] = set()
+    for ls in sheet.get("loresheets") or []:
+        if isinstance(ls, dict) and not ls.get("src") and ls.get("id") == MARCONIUS_ID:
+            out |= {int(x) for x in ls.get("levels") or [] if str(x).isdigit()}
+    return out
+
+
+def _ceremony_prereq_message(sheet: dict, c: dict | None) -> str | None:
+    """Why this catalogue ceremony's prerequisite power is missing, or None when it's met.
+    Mystic of the Void powers count as known; names we can't find in the power catalogue are ignored."""
+    if not c:
+        return None
     known = {p["name"].lower() for ps in DISCIPLINE_POWERS.values() for p in ps}
     have = {str(p.get("name", "")).lower() for p in sheet.get("powers") or [] if isinstance(p, dict)}
     have |= {str(n).lower() for n in sheet.get("mystic_powers") or []}   # Mystic of the Void
+    reqs = [r for r in c.get("prerequisite_powers") or [] if r.lower() in known]
+    if not reqs:
+        return None
+    # prerequisite_mode: "any" (default; the books print "X or Y") or "all".
+    if (c.get("prerequisite_mode") or "any") == "all":
+        missing = [r for r in reqs if r.lower() not in have]
+        return f"{c['name']} needs the " + " and ".join(missing) + " power." if missing else None
+    if not any(r.lower() in have for r in reqs):
+        return f"{c['name']} needs the " + " or ".join(reqs) + " power."
+    return None
+
+
+def validate_ritual_prereqs(sheet: dict) -> list[str]:
+    """Ceremonies list the Oblivion power(s) they build on. Having any one of
+    them satisfies it (Misfortune's Hand reads "X or Y"). Descendant of Marconius
+    (dot 2) lifts the requirement at the price of a Flaw per ceremony — see
+    validate_marconius."""
+    if 2 in marconius_levels(sheet):
+        return []
     cat = {c["name"].lower(): c for c in CEREMONY_CATALOG}
+    errors = []
     for it in sheet.get("ceremonies") or []:
-        c = cat.get(str((it or {}).get("name", "")).lower())
-        reqs = [r for r in (c or {}).get("prerequisite_powers") or [] if r.lower() in known]
-        if not reqs:
-            continue
-        # prerequisite_mode: "any" (default; the books print "X or Y") or "all".
-        if (c.get("prerequisite_mode") or "any") == "all":
-            missing = [r for r in reqs if r.lower() not in have]
-            if missing:
-                errors.append(f"{c['name']} needs the " + " and ".join(missing) + " power.")
-        elif not any(r.lower() in have for r in reqs):
-            errors.append(f"{c['name']} needs the " + " or ".join(reqs) + " power.")
+        msg = _ceremony_prereq_message(sheet, cat.get(str((it or {}).get("name", "")).lower()))
+        if msg:
+            errors.append(msg)
     return errors
+
+
+def validate_marconius(sheet: dict) -> list[str]:
+    """Descendant of Marconius (Courts of the Damned p.219).
+    Dot 1: Blood Sorcery ward / warding-circle rituals can be learned as Oblivion ceremonies with no
+    prerequisite; the first one needs a Folkloric Bane or Block Flaw.
+    Dot 2: ceremonies can be learned without their prerequisite power, each needing its own Folkloric
+    Bane or Block Flaw (not needed when the prerequisite is met, e.g. through Mystic of the Void)."""
+    errors: list[str] = []
+    lv = marconius_levels(sheet)
+    cat = {c["name"].lower(): c for c in CEREMONY_CATALOG}
+    cers = [i for i in sheet.get("ceremonies") or [] if isinstance(i, dict) and i.get("name")]
+    wards = [i for i in cers if str(i["name"]).lower() in WARD_RITUALS and str(i["name"]).lower() not in cat]
+    if wards and 1 not in lv:
+        for w in wards:
+            errors.append(f"{w['name']} is a Blood Sorcery ward — only Descendant of Marconius (entry 1) "
+                          "lets you learn it as an Oblivion ceremony.")
+    flaws = [f for f in sheet.get("flaws") or []
+             if isinstance(f, dict) and str(f.get("gkey", "")).startswith(f"ls:{MARCONIUS_ID}:")]
+    by_dot = {1: [f for f in flaws if str(f["gkey"]).endswith(":1")],
+              2: [f for f in flaws if str(f["gkey"]).endswith(":2")]}
+    if 1 in lv and wards and len(by_dot[1]) != 1:
+        errors.append("Descendant of Marconius (1): your first Warding Ceremony needs one Folkloric Bane or Block Flaw.")
+    if 2 in lv:
+        for c in cers:
+            nm = str(c["name"]).lower()
+            if nm in wards_names(wards) and 1 in lv:
+                continue                      # dot 1 already waives a ward's prerequisite
+            if _ceremony_prereq_message(sheet, cat.get(nm)):
+                if not any(str(f.get("ceremony", "")).lower() == nm for f in by_dot[2]):
+                    errors.append(f"Descendant of Marconius (2): {c['name']} needs a Folkloric Bane or Block Flaw "
+                                  "because you lack its prerequisite power.")
+    for f in flaws:
+        if str(f.get("name", "")).lower() not in _FOLKLORIC:
+            errors.append("Descendant of Marconius: the Flaw must be Folkloric Bane or Folkloric Block.")
+        elif not str(f.get("detail", "")).strip():
+            errors.append(f"Descendant of Marconius: say which {f['name']} you take.")
+    return errors
+
+
+def wards_names(wards: list[dict]) -> set[str]:
+    return {str(w["name"]).lower() for w in wards}
 
 
 def validate_loresheet_specialties(sheet: dict) -> list[str]:
