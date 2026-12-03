@@ -12,7 +12,7 @@
   <div class="gilded-inset border-l-2 border-gold p-3 mb-4"><p class="label-gold">Newly Embraced</p>
     <p class="font-garamond text-bone-300">You can pick your Predator Type from <strong>{{ c.predator_available_at }}</strong> (after one Downtime period). {% if c.predator_available_at <= today %}<a class="underline text-gold-400" href="/characters/{{ c.id }}/predator">Pick it now</a>.{% else %}<a class="underline" href="/characters/{{ c.id }}/predator">Details</a>.{% endif %}{% if clan_bane %} Your clan Bane applies from the Embrace: {{ clan_bane }}{% endif %}</p></div>
   {% endif %}
-  {% if curse_bane and curse_bane[1] %}<div class="gilded-inset border-l-2 border-gold p-3 mb-4"><p class="label-gold">Clan Curse — {{ curse_bane[0] }} Bane (severity 1)</p><p class="font-garamond text-bone-300">{{ curse_bane[1] }}</p></div>{% endif %}
+  {% if curse_bane and curse_bane[1] %}<div class="gilded-inset border-l-2 border-gold p-3 mb-4"><p class="label-gold">Clan Curse — {{ curse_bane[0] }} Bane{{ '' if 'half' in curse_bane[0] else ' (severity 1)' }}</p><p class="font-garamond text-bone-300">{{ curse_bane[1] }}</p></div>{% endif %}
   {% if state == 'returned' %}<div class="gilded-inset border-l-2 border-blood-bright p-3 mb-4"><p class="label-gold">Returned by staff</p><p class="font-garamond text-bone-300">{{ c.rejection_reason }}</p></div>{% endif %}
   <div class="flex gap-2 mb-5">
     {% if state in ('draft','returned') %}<a class="btn-send text-xs" href="/characters/{{ c.id }}/resume-draft">Edit in wizard</a>{% endif %}

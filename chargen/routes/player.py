@@ -1499,8 +1499,8 @@ async def character_detail(request: Request, character_id: int,
     return templates.TemplateResponse(request, "player/character_detail.html", _ctx(
         request, c=char, state=char_state(char), sheet=char.get("sheet_json") or {},
         today=__import__('chargen.predator', fromlist=['today']).today(),
-        curse_bane=next(((e.get('detail'), (_v5.V5_CLAN_INFO.get(_v5.clan_slug(e.get('detail') or '')) or {}).get('bane'))
-                         for e in (char.get('sheet_json') or {}).get('flaws', []) if isinstance(e, dict) and e.get('name') == 'Clan Curse' and e.get('detail')), None),
+        curse_bane=next(((e.get('detail') + (' (half severity)' if 'Caitiff' in e.get('name', '') else ''), (_v5.V5_CLAN_INFO.get(_v5.clan_slug(e.get('detail') or '')) or {}).get('bane'))
+                         for e in (char.get('sheet_json') or {}).get('flaws', []) if isinstance(e, dict) and str(e.get('name', '')).startswith('Clan Curse') and e.get('detail')), None),
         clan_bane=(_v5.V5_CLAN_INFO.get(_v5.clan_slug(char.get("clan") or "")) or {}).get("bane")))
 
 

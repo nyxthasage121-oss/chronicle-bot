@@ -1521,6 +1521,17 @@
       "restriction": "caitiff"
     },
     {
+      "name": "Clan Curse (Caitiff)",
+      "costs": [
+        2
+      ],
+      "summary": "you still suffer the Bane of your sire's clan at half severity (Players Guide p.127)",
+      "category": "Caitiff specific",
+      "advanced": true,
+      "restriction": "caitiff",
+      "needs_detail": true
+    },
+    {
       "name": "Bestial Temper",
       "costs": [
         1

@@ -1409,7 +1409,11 @@ def validate_merit_rules(sheet: dict, clan: str) -> list[str]:
     # Thin-blood Clan Curse: one clan's Bane (severity 1). Brujah / Gangrel only with Bestial Temper, Tremere only
     # with Catenating Blood (Core p.182).
     for it in sheet.get("flaws") or []:
-        if isinstance(it, dict) and str(it.get("name", "")).strip().lower() == "clan curse" and not it.get("src"):
+        _nm = str(it.get("name", "")).strip().lower() if isinstance(it, dict) else ""
+        if _nm == "clan curse (caitiff)" and not it.get("src"):     # Players Guide p.127: sire's clan Bane at half severity
+            if clan_slug(it.get("detail") or "") not in V5_CLAN_INFO or clan_slug(it.get("detail") or "") in ("caitiff", "thin-blood"):
+                errors.append("Clan Curse (Caitiff): pick your sire's clan.")
+        elif _nm == "clan curse" and not it.get("src"):
             pick = clan_slug(it.get("detail") or "")
             if pick not in V5_CLAN_INFO or pick in ("caitiff", "thin-blood"):
                 errors.append("Clan Curse: pick which clan's Bane you suffer.")

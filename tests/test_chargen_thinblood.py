@@ -106,3 +106,13 @@ def test_clan_curse_needs_a_clan_bane_and_prerequisites():
     assert errs("Brujah") and not errs("Brujah", flaws=["Bestial Temper"])
     assert errs("Tremere") and not errs("Tremere", merits=["Catenating Blood"])
 
+
+
+def test_caitiff_clan_curse_flaw_picks_the_sires_clan():
+    from chargen import v5_traits as v
+    def errs(detail):
+        sheet = {"flaws": [{"name": "Clan Curse (Caitiff)", "dots": 2, "detail": detail}]}
+        return [e for e in v.validate_merit_rules(sheet, "caitiff") if "Clan Curse" in e]
+    assert errs("") and errs("Caitiff") and not errs("Ventrue")
+    # it's Caitiff-only
+    assert any("only for Caitiff" in e for e in v.validate_merit_rules({"flaws": [{"name": "Clan Curse (Caitiff)", "dots": 2, "detail": "Ventrue"}]}, "brujah"))

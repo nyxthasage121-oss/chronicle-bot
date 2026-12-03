@@ -271,7 +271,9 @@ def disc_category(char: dict, key: str, ingrained: bool = False) -> str:
     thin = (char.get("clan") or "") == "thin-blood" or char.get("character_tier") == "thinblood"
     if thin and key == "disc_thin_blood_alchemy":
         return "Clan Discipline"           # Players Guide p.124: thin-bloods learn Alchemy at the in-clan rate
-    if (char.get("clan") or "") in ("caitiff", "thin-blood") or thin:
+    if thin:
+        return "Other Discipline"          # Core p.184: a Discipline Affinity costs the same as an out-of-clan Discipline
+    if (char.get("clan") or "") == "caitiff":
         return "Caitiff Discipline"
     return "Clan Discipline" if _inclan(char, key) else "Other Discipline"
 
@@ -383,6 +385,9 @@ def preview_spend(conn, char: dict, req: dict) -> dict:
                 errors.append("That Discipline isn't your Ingrained one.")
                 ingrained = False
             cat = disc_category(char, key, ingrained)
+            if cat == "Other Discipline" and (char.get("clan") == "thin-blood" or char.get("character_tier") == "thinblood") \
+                    and key != "disc_thin_blood_alchemy" and current < 1:
+                errors.append(f"A thin-blood can only advance a Discipline they have an Affinity for — {label} isn't one.")
             if key in restrictions.banned_items(settings)["discipline"]:
                 errors.append(f"{label} has been banned by staff.")
             if ctype == "ghoul":

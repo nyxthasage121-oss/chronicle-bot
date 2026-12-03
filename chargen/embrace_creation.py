@@ -45,6 +45,7 @@ def options(char: dict, clan: str, thin: bool, settings: dict | None) -> dict:
             [k for k, _ in v.V5_DISCIPLINES if k != "disc_thin_blood_alchemy"]
         out["disciplines"] = [{"key": k, "label": _LABELS[k]} for k in (keys or []) if k not in banned]
         out["spread"] = "Two dots in one Discipline, one dot in another"
+    out["clan_curse"] = [{"name": c["name"]} for k, c in v.V5_CLAN_INFO.items() if k not in ("caitiff", "thin-blood")]
     if kind_of(clan, thin) == "caitiff":
         out["merits"] = [{"name": m["name"], "costs": m["costs"], "summary": m["summary"], "detail": bool(m.get("needs_detail"))}
                          for m in _traits("merit", "caitiff", settings)]

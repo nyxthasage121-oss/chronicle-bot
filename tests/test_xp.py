@@ -201,4 +201,7 @@ def test_thinblood_alchemy_dots_use_the_in_clan_rate(conn):
     p = xp.preview_spend(conn, tb, {"kind": "discipline", "trait": "disc_thin_blood_alchemy", "power_name": "Body Paint"})
     assert p["category"] == "Clan Discipline" and p["cost"] == 10      # new level 2 x 5
     other = xp.preview_spend(conn, tb, {"kind": "discipline", "trait": "disc_potence", "power_name": "Lethal Body"})
-    assert other["category"] == "Caitiff Discipline" and other["cost"] == 6
+    assert not other["ok"] and any("Affinity" in e for e in other["errors"])        # only Disciplines they have an Affinity for
+    aff = make_char(conn, clan="thin-blood", sheet={"disc_thin_blood_alchemy": 1, "disc_potence": 1}, xp_total=100)
+    q = xp.preview_spend(conn, aff, {"kind": "discipline", "trait": "disc_potence", "power_name": "Lethal Body"})
+    assert q["ok"] and q["category"] == "Other Discipline" and q["cost"] == 14       # Core p.184: out-of-clan rate, new level 2 x 7

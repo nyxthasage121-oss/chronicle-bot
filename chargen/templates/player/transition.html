@@ -73,8 +73,8 @@
           <template x-for="m in p.creation_options.flaws" :key="m.name"><div class="font-garamond text-sm text-bone-300">
             <label><input type="checkbox" :checked="has('flaws', m.name)" @change="toggle('flaws', m.name)"> <span x-text="m.name"></span></label>
             <span class="text-bone-600 text-xs" x-text="m.summary"></span>
-            <input x-show="m.detail && m.name !== 'Clan Curse' && has('flaws', m.name)" class="text-xs w-40" placeholder="Which?" @input="detail('flaws', m.name, $event.target.value)">
-            <select x-show="m.name === 'Clan Curse' && has('flaws', m.name)" class="text-xs" @change="detail('flaws', m.name, $event.target.value)">
+            <input x-show="m.detail && !m.name.startsWith('Clan Curse') && has('flaws', m.name)" class="text-xs w-40" placeholder="Which?" @input="detail('flaws', m.name, $event.target.value)">
+            <select x-show="m.name.startsWith('Clan Curse') && has('flaws', m.name)" class="text-xs" @change="detail('flaws', m.name, $event.target.value)">
               <option value="">— which clan's Bane? —</option>
               <template x-for="c in (p.creation_options.clan_curse || [])" :key="c.name"><option :value="c.name" x-text="c.name"></option></template></select></div></template></div>
       </template>
