@@ -38,7 +38,7 @@ async def boons_page(request: Request, user: dict = Depends(require_auth)):
             k = co.for_character(conn, c["id"])
             if k and k["id"] not in [x["id"] for x in cots]:
                 cots.append(k)
-        others = [c for c in list_characters(conn, queue="approved") if c["discord_id"] != user["id"]]
+        others = [c for c in list_characters(conn, queue="approved") if c["discord_id"] != user["id"] and not c.get("mawla_of_character_id")]
         all_coteries = [k for k in co.list_all(conn, "active")]
         ctx = dict(book=bn.for_player(conn, user["id"]), mine=mine, my_coteries=cots, others=others, coteries=all_coteries,
                    tiers=bn.TIERS, tier_names=dict(bn.TIERS), sizes=bn.SIZES, dot_table={t: {s: [bn.dots("boon", s, t), bn.dots("debt", s, t)] for s in bn.SIZES} for t, _ in bn.TIERS})

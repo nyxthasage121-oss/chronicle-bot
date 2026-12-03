@@ -106,7 +106,7 @@ def _check_party(conn, discord_id: str | None, char_id, coterie_id, name: str, l
     """Resolve one side of a boon. A server character or coterie wins over a typed name."""
     if char_id:
         ch = get_character(conn, char_id)
-        if not ch or not ch.get("is_approved") or ch.get("status") != "active":
+        if not ch or not ch.get("is_approved") or ch.get("status") != "active" or ch.get("mawla_of_character_id"):
             raise ValueError(f"The {label} has to be an approved, active character.")
         return ch["id"], None, None
     if coterie_id:

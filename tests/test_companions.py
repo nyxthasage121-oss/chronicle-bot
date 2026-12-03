@@ -180,3 +180,28 @@ def test_elder_mawla_warning_for_staff():
     w = review_warnings({"character_type": "kindred", "clan": "brujah"}, {"backgrounds": [{"name": "Mawla", "dots": 3}]}, {})
     assert any("Elder creation isn't built yet" in x["text"] for x in w)
     assert not any("Elder" in x["text"] for x in review_warnings({"clan": "brujah"}, {"backgrounds": [{"name": "Mawla", "dots": 2}]}, {}))
+
+
+def test_staff_approves_a_mawla_sheet(client_factory):
+    from chargen.db import create_character, get_character, get_db, update_character, upsert_player
+    from tests.conftest import csrf
+    with get_db() as conn:
+        upsert_player(conn, "111111111111111111", "dev")
+        owner = create_character(conn, discord_id="111111111111111111", name="Owner2", clan="brujah", character_type="kindred",
+                                 sheet_json={"backgrounds": [{"name": "Mawla", "dots": 1}]})
+        update_character(conn, owner["id"], is_approved=1, status="active")
+        sid = cp.start_mawla(conn, get_character(conn, owner["id"]), "neonate")
+        update_character(conn, sid, name="Sam", clan="ventrue", is_draft=0)          # submitted for review
+        ch = get_character(conn, owner["id"])
+        assert any("waiting for staff" in t for t in cp.to_build(conn, ch))
+    staff = client_factory("staff")
+    assert staff.get("/staff/characters?queue=pending").status_code == 200
+    assert staff.get(f"/staff/characters/{sid}").status_code == 200                  # review screen renders
+    r = staff.post(f"/staff/characters/{sid}/approve", data={"_csrf": csrf(staff)}, follow_redirects=False)
+    assert r.status_code == 303
+    with get_db() as conn:
+        assert get_character(conn, sid)["is_approved"] == 1
+        assert cp.to_build(conn, get_character(conn, owner["id"])) == []
+        assert cp.list_for(conn, owner["id"])[0]["state"] == "approved"
+    owner_page = client_factory("player").get(f"/characters/{owner['id']}")
+    assert "Sam" in owner_page.text
