@@ -96,7 +96,23 @@ def _ctx(request: Request, **extra) -> dict:
     except Exception:
         cs = {}
     s = request.session
+    badges: dict = {}
+    if s.get("user"):
+        try:
+            with get_db() as conn:
+                if s.get("is_staff") or s.get("is_dev"):
+                    from .staff_tools import nav_counts
+                    badges = nav_counts(conn)
+                uid = str((s.get("user") or {}).get("id") or "")
+                if uid:
+                    from . import boons as _boons
+                    badges["my_boons"] = len(_boons.for_player(conn, uid)["proposed_to_me"])
+                    badges["my_returned"] = conn.execute(
+                        "SELECT COUNT(*) AS n FROM characters WHERE discord_id=? AND rejected_at IS NOT NULL AND is_approved=0 AND mawla_of_character_id IS NULL", (uid,)).fetchone()["n"]
+        except Exception:
+            badges = {}
     return {
+        "badges": badges,
         "request": request,
         "current_user": s.get("user"),
         "is_staff": bool(s.get("is_staff") or s.get("is_dev")),

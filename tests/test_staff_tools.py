@@ -91,3 +91,14 @@ def test_staff_dev_split(client_factory):
     page = st.get("/staff/settings").text
     assert 'value="3"' in page
     assert dv.get("/dev").status_code == 200
+
+
+def test_nav_badges(client_factory):
+    from tests.test_xp import make_char
+    s = client_factory("staff")
+    html = s.get("/staff").text
+    assert "Review Queue" in html
+    from chargen.staff_tools import nav_counts
+    from chargen.db import get_db
+    with get_db() as conn:
+        assert set(nav_counts(conn)) == {"review", "xp", "transitions", "coteries", "reports"}

@@ -46,6 +46,19 @@ def _age_days(ts: str | None) -> int:
         return 0
 
 
+def nav_counts(conn) -> dict:
+    """Small numbers for the sidebar badges (cheap COUNTs, no row loading)."""
+    def n(sql):
+        return int(conn.execute(sql.replace("COUNT(*)", "COUNT(*) AS n", 1)).fetchone()["n"])
+    return {
+        "review": n("SELECT COUNT(*) FROM characters WHERE COALESCE(is_draft,0)=0 AND is_approved=0 AND rejected_at IS NULL"),
+        "xp": n("SELECT COUNT(*) FROM xp_claims WHERE status='pending'") + n("SELECT COUNT(*) FROM spend_requests WHERE status='pending'"),
+        "transitions": n("SELECT COUNT(*) FROM transition_requests WHERE status='pending'"),
+        "coteries": n("SELECT COUNT(*) FROM coteries WHERE status='active' AND creation_state='submitted'"),
+        "reports": n("SELECT COUNT(*) FROM rules_reports WHERE status='open'"),
+    }
+
+
 def queue(conn) -> list[dict]:
     """Everything waiting on staff, oldest first: [{kind, text, link, age}]."""
     out = []
