@@ -132,3 +132,21 @@ def test_pages_render_with_a_site(client_factory, rules):
     assert "Midtown" in admin.get("/staff/sites").text
     with get_db() as conn:
         conn.execute("UPDATE coteries SET status='disbanded' WHERE id=?", (cot["id"],)); _reset(conn)
+
+
+def test_coterie_names_are_unique(client_factory, rules):
+    from chargen import coterie as co
+    from chargen.db import get_db, get_character
+    with get_db() as conn:
+        _reset(conn)
+        a, b = make_char(conn, approved=1, xp_total=0), make_char(conn, approved=1, xp_total=0)
+        first = co.create(conn, dict(get_character(conn, a["id"])), "Unique Name", "", "", True)
+        for fn in (lambda: co.create(conn, dict(get_character(conn, b["id"])), " unique name ", "", "", True),):
+            try:
+                fn(); assert False
+            except ValueError as e:
+                assert "already a coterie" in str(e)
+        co.update_details(conn, first["id"], "Unique Name", "same name is fine for itself", "")
+        conn.execute("UPDATE coteries SET status='disbanded' WHERE id=?", (first["id"],))
+        co.create(conn, dict(get_character(conn, b["id"])), "Unique Name", "", "", True)   # a disbanded name can be reused
+        conn.execute("UPDATE coteries SET status='disbanded' WHERE name='Unique Name'")

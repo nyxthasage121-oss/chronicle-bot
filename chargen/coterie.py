@@ -309,10 +309,16 @@ def _busy(conn, character_id: int) -> bool:
     return in_any(conn, character_id) and not pool_rules(conn, 0)["multi"]
 
 
+def _name_taken(conn, name: str, exclude_id: int = 0) -> bool:
+    return bool(conn.execute("SELECT 1 FROM coteries WHERE status='active' AND id!=? AND LOWER(name)=LOWER(?)", (exclude_id, name)).fetchone())
+
+
 def create(conn, founder: dict, name: str, concept: str, description: str, acquainted: bool, site_id: int | None = None) -> dict:
     name = (name or "").strip()[:80]
     if not name:
         raise ValueError("Give the coterie a name.")
+    if _name_taken(conn, name):
+        raise ValueError(f"There is already a coterie called {name}. Pick a different name.")
     if not founder.get("is_approved"):
         raise ValueError("Your character has to be approved before it can found a coterie.")
     if _busy(conn, founder["id"]):
@@ -340,6 +346,8 @@ def update_details(conn, coterie_id: int, name: str, concept: str, description: 
     name = (name or "").strip()[:80]
     if not name:
         raise ValueError("Give the coterie a name.")
+    if _name_taken(conn, name, coterie_id):
+        raise ValueError(f"There is already a coterie called {name}. Pick a different name.")
     conn.execute("UPDATE coteries SET name=?, concept=?, description=?, updated_at=? WHERE id=?",
                  (name, (concept or "").strip()[:200], (description or "").strip()[:2000], _now(), coterie_id))
 

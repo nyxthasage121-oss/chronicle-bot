@@ -24,7 +24,7 @@ def mk(conn, name, owner, bg=None):
 
 def formed(conn, tag):
     a, b = mk(conn, f"A{tag}", f"pa{tag}"), mk(conn, f"B{tag}", f"pb{tag}", [{"name": "Resources", "dots": 3}])
-    c = co.create(conn, a, f"Cot{tag}", "", "", True)
+    c = co.create(conn, a, f"Cot{tag}-{__import__('uuid').uuid4().hex[:6]}", "", "", True)
     iid = co.invite(conn, c["id"], b["id"], a["discord_id"])
     assert co.respond_invite(conn, iid, b["discord_id"], True) == "joined"
     return c, a, b
