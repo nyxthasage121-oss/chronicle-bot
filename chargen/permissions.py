@@ -19,12 +19,13 @@ PERMISSIONS = {
     "rules_reports": "To Check list, Rules Check and rules reports",
     "view_as": "View the site as a player",
     "export_data": "Download CSV exports",
+    "manage_sites": "Hunting sites: add and edit sites, set owners, Predator Type styles",
     "manage_settings": "Chronicle settings (creation rules, books, XP cap, coterie rules, notifications)",
     "manage_staff": "Staff Access: who is staff, their role, what each role may do",
 }
 ROLES = ("helper", "staff", "admin")
 ROLE_LABELS = {"helper": "Helper", "staff": "Staff", "admin": "Admin"}
-ADMIN_ONLY = {"manage_settings", "manage_staff"}  # can't be handed to helper/staff from the matrix
+ADMIN_ONLY = {"manage_settings", "manage_staff", "manage_sites"}  # can't be handed to helper/staff from the matrix
 
 
 def role_perms(conn, role: str | None) -> set[str]:

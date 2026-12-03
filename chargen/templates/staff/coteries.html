@@ -11,6 +11,7 @@
   <div class="gilded p-5 mb-5"><p class="label-gold mb-2">Waiting for sign-off ({{ signoff|length }})</p>
     {% for c in signoff %}<div class="border-b border-ink-800 py-3">
       <p class="font-garamond text-bone-200">{{ c.name }} <span class="text-bone-500 text-sm">· {{ c.members | map(attribute='character_name') | join(', ') }}</span></p>
+      <p class="font-garamond text-xs {{ 'text-gold-400' if c.site else 'text-blood-400' }}">Site: {{ c.site.name if c.site else 'none chosen' }}{% if c.site and c.site.area %} · {{ c.site.area }}{% endif %}{% for w in c.site_warnings %} · {{ w }}{% endfor %}</p>
       <p class="font-garamond text-xs text-bone-500">Chasse {{ c.sheet.domain.chasse }} · Lien {{ c.sheet.domain.lien }} · Portillon {{ c.sheet.domain.portillon }}
         {% for k, d in c.sheet.merits.items() %}· {{ k }} {{ d }} {% endfor %}{% for k, d in c.sheet.backgrounds.items() %}· {{ k }} {{ d }} {% endfor %}{% for k, d in c.sheet.flaws.items() %}· Flaw: {{ k }} {{ d }} {% endfor %}</p>
       <div class="flex flex-wrap gap-2 mt-2">

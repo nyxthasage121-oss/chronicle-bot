@@ -4,6 +4,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 
 from .. import blanking
 from .. import coterie as co
+from .. import sites
 from ..db import get_character, get_db, list_characters, list_player_characters, upsert_settings
 from ..deps import csrf_protect, require_auth, require_permission, require_staff
 from ..main import _ctx, templates
@@ -43,7 +44,8 @@ async def coteries_home(request: Request, user: dict = Depends(require_auth)):
     with get_db() as conn:
         mine = list_player_characters(conn, user["id"])
         free = [c for c in mine if c.get("is_approved") and co.free_to_join(conn, c["id"])]
-        ctx = dict(coteries=co.list_for_player(conn, user["id"]), invites=co.invites_for_player(conn, user["id"]), founders=free)
+        ctx = dict(coteries=co.list_for_player(conn, user["id"]), invites=co.invites_for_player(conn, user["id"]), founders=free,
+                   site_options=sites.claimable(conn), site_warnings=sites.info_for_picker(conn))
     return templates.TemplateResponse(request, "player/coteries.html", _ctx(request, **ctx))
 
 
@@ -55,10 +57,15 @@ async def coterie_create(request: Request, user: dict = Depends(require_auth), _
         if not ch or ch["discord_id"] != user["id"]:
             raise HTTPException(status_code=404)
         try:
-            c = co.create(conn, ch, form.get("name"), form.get("concept"), form.get("description"), form.get("acquainted") == "on")
+            site_id = _int(form.get("site_id")) or None
+            c = co.create(conn, ch, form.get("name"), form.get("concept"), form.get("description"), form.get("acquainted") == "on", site_id)
+            heads_up = sites.warnings_for(conn, site_id, c["id"]) if site_id else []
         except ValueError as e:
             return _go(request, "/coteries", str(e), "error")
-    return _go(request, f"/coteries/{c['id']}", "Coterie founded. Invite the other members next.")
+    msg = "Coterie founded. Invite the other members next."
+    if heads_up:
+        msg += " Heads up: " + "; ".join(heads_up) + ". That doesn't mean they hold your site or you theirs. Staff sort it out at sign-off."
+    return _go(request, f"/coteries/{c['id']}", msg)
 
 
 @player_router.get("/coteries/{coterie_id}", response_class=HTMLResponse)
@@ -73,6 +80,8 @@ async def coterie_page(request: Request, coterie_id: int, user: dict = Depends(r
                       and x["discord_id"] != user["id"]] if me and co.is_leader(conn, coterie_id, me["id"]) else []
         ctx = dict(co=c, me=me, leader=bool(me and co.is_leader(conn, coterie_id, me["id"])), members=co.members(conn, coterie_id),
                    traits=co.traits(conn, coterie_id), sheet=co.sheet(conn, coterie_id), budget=co.budget(conn, coterie_id), avail=co.available(conn, coterie_id),
+                   site=sites.get(conn, c["site_id"]) if c["site_id"] else None, site_options=sites.claimable(conn),
+                   site_warnings=sites.warnings_for(conn, c["site_id"], coterie_id) if c["site_id"] else [],
                    invites=co.invites_for_coterie(conn, coterie_id), candidates=candidates, cap=co.max_members(conn),
                    shared_bgs=blanking.coterie_backgrounds(conn, coterie_id), advances=co.advances(conn, coterie_id), avail_all=co.available(conn, coterie_id), my_backgrounds=[b for b in ((me or {}).get("sheet_json") or {}).get("backgrounds", []) if isinstance(b, dict)])
     return templates.TemplateResponse(request, "player/coterie.html", _ctx(request, **ctx))
@@ -103,6 +112,12 @@ def _a_dots(conn, cid, me, f, u):
     co.add_free_dots(conn, cid, me["id"], f.get("kind") or "", f.get("name"), _int(f.get("dots"), 1)); return "Dots added."
 def _a_personal(conn, cid, me, f, u):
     co.add_personal_dots(conn, cid, me["id"], _int(f.get("dots"), 1)); return "Donated to the pool. Staff will confirm they were spare dots."
+def _a_site(conn, cid, me, f, u):
+    _need_leader(conn, cid, me)
+    co._forming(conn, cid)
+    sites.set_claim(conn, cid, _int(f.get("site_id")) or None, u["id"])
+    warn = sites.warnings_for(conn, _int(f.get("site_id")), cid)
+    return "Site saved." + (" Heads up: " + "; ".join(warn) + "." if warn else "")
 def _a_agree(conn, cid, me, f, u):
     co.agree(conn, cid, me["id"]); return "You've agreed to the sheet."
 def _a_flaw(conn, cid, me, f, u):
@@ -134,7 +149,7 @@ def _a_cancel_adv(conn, cid, me, f, u):
     co.cancel_advance(conn, _int(f.get("advance_id")), me["id"]); return "Request cancelled."
 
 
-for _path, _fn in {"blank": _a_blank, "advance": _a_advance, "cancel-advance": _a_cancel_adv, "dots": _a_dots, "flaw": _a_flaw, "personal": _a_personal, "agree": _a_agree, "remove": _a_remove, "submit": _a_submit, "invite": _a_invite,
+for _path, _fn in {"blank": _a_blank, "site": _a_site, "advance": _a_advance, "cancel-advance": _a_cancel_adv, "dots": _a_dots, "flaw": _a_flaw, "personal": _a_personal, "agree": _a_agree, "remove": _a_remove, "submit": _a_submit, "invite": _a_invite,
                    "cancel-invite": _a_cancel, "details": _a_details, "leave": _a_leave, "donate": _a_donate}.items():
     player_router.post(f"/coteries/{{coterie_id}}/{_path}")(_member_action(_fn))
 
@@ -161,6 +176,8 @@ async def staff_coteries(request: Request, user: dict = Depends(require_permissi
         allc = co.list_all(conn)
         for c in allc:
             c["sheet"] = co.sheet(conn, c["id"]); c["traits"] = co.traits(conn, c["id"]); c["members"] = co.members(conn, c["id"])
+            c["site"] = sites.get(conn, c["site_id"]) if c["site_id"] else None
+            c["site_warnings"] = sites.warnings_for(conn, c["site_id"], c["id"]) if c["site_id"] else []
         ctx = dict(coteries=allc, signoff=[c for c in allc if c["creation_state"] == "submitted"],
                    requests=co.pending_member_requests(conn), pending_advances=co.advances(conn, None, "pending"), donations=co.pending_donations(conn), cap=co.max_members(conn),
                    rules=co.pool_rules(conn, 4), small_group=bool(co.setting(conn, "coterie_small_group_bonus", 0)))

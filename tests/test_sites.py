@@ -1,0 +1,134 @@
+"""Hunting sites: DCs, Chasse reductions, claim warnings, Admin permissions."""
+import re
+
+import pytest
+
+from tests.conftest import csrf
+from tests.test_xp import make_char
+
+
+@pytest.fixture
+def rules(client_factory):
+    yield None
+
+
+def _reset(conn):
+    for t in ("hunting_sites",):
+        conn.execute(f"DELETE FROM {t}")
+    conn.execute("UPDATE coteries SET site_id=NULL")
+
+
+def _site(admin, **kw):
+    data = {"_csrf": csrf(admin), "name": "Midtown", "area": "Manhattan", "dc_force": "4", "dc_stealth": "3", "dc_seduction": "5", "tags": ["Nightlife", "Hospital"], **kw}
+    return admin.post("/staff/sites/save", data=data, follow_redirects=True)
+
+
+def test_admin_adds_site_and_everyone_sees_it(client_factory, rules):
+    from chargen.db import get_db
+    with get_db() as conn:
+        _reset(conn)
+    admin, p = client_factory("admin"), client_factory("player")
+    assert "Saved Midtown" in _site(admin).text
+    page = p.get("/sites").text
+    assert "Midtown" in page and "+1 die for Montero, Pursuer, Scene Queen, Siren, Trapdoor" in page
+    assert client_factory("staff").get("/staff/sites").status_code == 403
+    assert client_factory("staff").post("/staff/sites/save", data={"_csrf": csrf(p), "name": "x"}).status_code in (403, 400)
+
+
+def test_coterie_claim_warning_and_chasse_dc(client_factory, rules):
+    from chargen import coterie as co, sites
+    from chargen.db import get_db, get_character, update_character
+    admin = client_factory("admin")
+    with get_db() as conn:
+        _reset(conn)
+    _site(admin)
+    _site(admin, name="Harlem", area="Manhattan", dc_force="6")
+    with get_db() as conn:
+        a, b = [dict(r) for r in conn.execute("SELECT * FROM hunting_sites ORDER BY id")]
+        c1 = make_char(conn, approved=1, xp_total=0)
+        update_character(conn, c1["id"], predator_type="Montero")
+        founder = get_character(conn, c1["id"])
+        # claim is required once sites exist
+        try:
+            co.create(conn, founder, "NoSite", "", "", True)
+            assert False
+        except ValueError as e:
+            assert "hunting site" in str(e)
+        cot = co.create(conn, founder, "Night Owls", "", "", True, a["id"])
+        assert sites.warnings_for(conn, a["id"], cot["id"]) == []
+        assert any("same area" in w for w in sites.warnings_for(conn, b["id"]))
+        # Chasse 2 lowers the DC for the coterie's own members only once signed off and owning the site
+        conn.execute("INSERT INTO coterie_traits (coterie_id, kind, dots, source, status) VALUES (?,?,?,?,?)", (cot["id"], "chasse", 2, "staff_grant", "active"))
+        conn.execute("UPDATE coteries SET creation_state='active' WHERE id=?", (cot["id"],))
+        sites.on_approved(conn, cot["id"])
+        v = sites.view(conn, sites.get(conn, a["id"]))
+        me = sites.my_dcs(conn, v, [dict(get_character(conn, c1["id"]), is_approved=1)] )
+        assert me and me[0]["style"] == "force" and me[0]["base"] == 4 and me[0]["dc"] == 2 and me[0]["die"] is True
+        # a second coterie in the same site contests and gets the base
+        c2 = make_char(conn, approved=1, xp_total=0)
+        conn.execute("UPDATE characters SET discord_id='other' WHERE id=?", (c2["id"],))
+        update_character(conn, c2["id"], predator_type="Montero")
+        cot2 = co.create(conn, dict(get_character(conn, c2["id"])), "Rivals", "", "", True, a["id"]) if not co._busy(conn, c2["id"]) else None
+        conn.execute("UPDATE coteries SET creation_state='submitted' WHERE id=?", (cot2["id"],))
+        v = sites.view(conn, sites.get(conn, a["id"]))
+        assert v["is_contested"] and [o["name"] for o in v["contesting"]] == ["Rivals"]
+        assert sites.warnings_for(conn, a["id"], cot2["id"])
+        # pool mode: both hold, both get a reduction
+        conn.execute("UPDATE chronicle_settings SET site_mode='pool'")
+        v = sites.view(conn, sites.get(conn, a["id"]))
+        assert [o["name"] for o in v["holders"]] == ["Night Owls"]
+        conn.execute("UPDATE chronicle_settings SET site_mode='single'")
+        _reset(conn)
+        conn.execute("UPDATE coteries SET status='disbanded' WHERE id IN (?,?)", (cot["id"], cot2["id"]))
+
+
+def test_styles_and_rack_setting(client_factory, rules):
+    from chargen import sites
+    from chargen.db import get_db
+    admin = client_factory("admin")
+    with get_db() as conn:
+        assert sites.style_of(conn, "Siren") == "seduction" and sites.style_of(conn, "Bagger") == "stealth" and sites.style_of(conn, "Montero") == "force"
+        _reset(conn)
+    admin.post("/staff/sites/styles", data={"_csrf": csrf(admin), "style_Siren": "stealth"})
+    with get_db() as conn:
+        assert sites.style_of(conn, "Siren") == "stealth"
+        conn.execute("UPDATE predator_styles SET style='seduction' WHERE predator_type='Siren'")
+    _site(admin, name="Rack", site_type="rack")
+    with get_db() as conn:
+        assert conn.execute("SELECT site_type FROM hunting_sites WHERE name='Rack'").fetchone()["site_type"] == "hunting"   # rack off -> plain site
+    admin.post("/staff/sites/settings", data={"_csrf": csrf(admin), "site_mode": "single", "rack_enabled": "on"})
+    _site(admin, name="Rack2", site_type="rack")
+    with get_db() as conn:
+        assert conn.execute("SELECT site_type FROM hunting_sites WHERE name='Rack2'").fetchone()["site_type"] == "rack"
+    admin.post("/staff/sites/settings", data={"_csrf": csrf(admin), "site_mode": "single"})
+    with get_db() as conn:
+        _reset(conn)
+
+
+def test_pages_render_with_a_site(client_factory, rules):
+    from chargen import coterie as co
+    from chargen.db import get_db, get_character
+    admin = client_factory("admin")
+    with get_db() as conn:
+        _reset(conn)
+    _site(admin)
+    p = client_factory("player")
+    with get_db() as conn:
+        from chargen.db import upsert_player
+        upsert_player(conn, "111111111111111111", "TestPlayer")
+        mine = make_char(conn, approved=1, xp_total=0)
+        conn.execute("UPDATE characters SET discord_id='111111111111111111' WHERE id=?", (mine["id"],))
+    page = p.get("/coteries").text
+    assert "Hunting site you're claiming" in page and "Midtown" in page
+    with get_db() as conn:
+        conn.execute("UPDATE characters SET status='retired' WHERE id=?", (mine["id"],))
+        c1 = make_char(conn, approved=1, xp_total=0)
+        sid = conn.execute("SELECT id FROM hunting_sites").fetchone()["id"]
+        cot = co.create(conn, dict(get_character(conn, c1["id"])), "Pagers", "", "", True, sid)
+    assert "Midtown" in admin.get(f"/coteries/{cot['id']}").text
+    with get_db() as conn:
+        conn.execute("UPDATE coteries SET creation_state='submitted' WHERE id=?", (cot["id"],))
+    assert "Site: Midtown" in client_factory("staff").get("/staff/coteries").text
+    assert "Midtown" in admin.get("/staff/sites").text
+    with get_db() as conn:
+        conn.execute("UPDATE coteries SET status='disbanded' WHERE id=?", (cot["id"],)); _reset(conn)

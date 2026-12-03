@@ -309,7 +309,7 @@ def _busy(conn, character_id: int) -> bool:
     return in_any(conn, character_id) and not pool_rules(conn, 0)["multi"]
 
 
-def create(conn, founder: dict, name: str, concept: str, description: str, acquainted: bool) -> dict:
+def create(conn, founder: dict, name: str, concept: str, description: str, acquainted: bool, site_id: int | None = None) -> dict:
     name = (name or "").strip()[:80]
     if not name:
         raise ValueError("Give the coterie a name.")
@@ -319,13 +319,20 @@ def create(conn, founder: dict, name: str, concept: str, description: str, acqua
         raise ValueError(f"{founder['name']} is already in a coterie.")
     if not acquainted:
         raise ValueError("Confirm that the characters know each other before founding a coterie.")
+    from . import sites
+    if site_id or sites.claimable(conn):
+        s = sites.get(conn, site_id) if site_id else None
+        if not s or not s["active"] or s["site_type"] != "hunting":
+            raise ValueError("Pick the hunting site your coterie is claiming.")
     now = _now()
     cur = conn.execute("INSERT INTO coteries (name, concept, description, members_acquainted, created_by, created_at, updated_at) "
                        "VALUES (?,?,?,1,?,?,?)", (name, (concept or "").strip()[:200], (description or "").strip()[:2000],
                                                   founder["discord_id"], now, now))
     conn.execute("INSERT INTO coterie_members (coterie_id, character_id, role, joined_at) VALUES (?,?,'leader',?)",
                  (cur.lastrowid, founder["id"], now))
-    write_audit(conn, founder["discord_id"], "create_coterie", "coterie", cur.lastrowid, after={"name": name})
+    if site_id:
+        conn.execute("UPDATE coteries SET site_id=? WHERE id=?", (site_id, cur.lastrowid))
+    write_audit(conn, founder["discord_id"], "create_coterie", "coterie", cur.lastrowid, after={"name": name, "site_id": site_id})
     return get(conn, cur.lastrowid)
 
 
@@ -461,6 +468,9 @@ def submit(conn, coterie_id: int, actor: str) -> None:
     waiting = [m["character_name"] for m in ms if not m["agreed"]]
     if waiting:
         raise ValueError("Every member has to agree to the sheet first. Still waiting on: " + ", ".join(waiting) + ".")
+    from . import sites
+    if not co["site_id"] and sites.claimable(conn):
+        raise ValueError("Choose the hunting site your coterie is claiming before you submit.")
     conn.execute("UPDATE coteries SET creation_state='submitted', return_reason=NULL, updated_at=? WHERE id=?", (_now(), coterie_id))
     write_audit(conn, actor, "submit_coterie", "coterie", coterie_id)
 
@@ -471,6 +481,8 @@ def approve(conn, coterie_id: int, reviewer: str) -> None:
         raise ValueError("That coterie isn't waiting for sign-off.")
     conn.execute("UPDATE coteries SET creation_state='active', return_reason=NULL, updated_at=? WHERE id=?", (_now(), coterie_id))
     write_audit(conn, reviewer, "approve_coterie", "coterie", coterie_id)
+    from . import sites
+    sites.on_approved(conn, coterie_id)
     from . import notify
     notify.tell_coterie(conn, coterie_id, f"✅ {co['name']} signed off", "Staff approved your coterie.", f"/coteries/{coterie_id}")
 
@@ -493,6 +505,8 @@ def disband(conn, coterie_id: int, actor: str) -> None:
     conn.execute("UPDATE coteries SET status='disbanded', updated_at=? WHERE id=?", (_now(), coterie_id))
     conn.execute("UPDATE coterie_invites SET status='cancelled' WHERE coterie_id=? AND status IN ('invited','pending_staff')", (coterie_id,))
     write_audit(conn, actor, "disband_coterie", "coterie", coterie_id)
+    from . import sites
+    sites.on_disbanded(conn, coterie_id)
 
 
 # ── Donating a Background ───────────────────────────────────────────────────

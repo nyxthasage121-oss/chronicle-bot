@@ -19,13 +19,23 @@
 
   <div class="gilded p-5 mb-8"><p class="label-gold mb-2">Found a coterie</p>
     {% if founders %}
-    <form method="post" action="/coteries" class="space-y-3">
+    <form method="post" action="/coteries" class="space-y-3" x-data='{ site: "", warn: {{ site_warnings | tojson }} }'>
       <input type="hidden" name="_csrf" value="{{ csrf_token }}">
       <label class="block"><span class="font-garamond text-sm text-bone-400">Founding character</span>
         <select name="character_id" class="w-full text-sm">{% for f in founders %}<option value="{{ f.id }}">{{ f.name }}</option>{% endfor %}</select></label>
       <input name="name" placeholder="Coterie name" maxlength="80" class="w-full text-sm" required>
       <input name="concept" placeholder="One-line concept" maxlength="200" class="w-full text-sm">
       <textarea name="description" rows="3" placeholder="What are they about?" class="w-full text-sm"></textarea>
+      {% if site_options %}
+      <label class="block"><span class="font-garamond text-sm text-bone-400">Hunting site you're claiming <span class="text-blood-400">*</span></span>
+        <select name="site_id" x-model="site" class="w-full text-sm" required><option value="">Choose a site</option>
+          {% for s in site_options %}<option value="{{ s.id }}">{{ s.name }}{% if s.area %} — {{ s.area }}{% endif %}</option>{% endfor %}</select></label>
+      <template x-if="site && (warn[site] || []).length"><div class="gilded-inset border-l-2 border-gold-600 p-3 font-garamond text-sm text-gold-300">
+        <p class="label-gold mb-1">Heads up</p>
+        <template x-for="w in warn[site]"><p x-text="w"></p></template>
+        <p class="text-xs text-bone-500 mt-1">This only means someone else is in the area. It doesn't mean they're in your site or you're in theirs. You can still claim it and staff will sort it out at sign-off.</p></div></template>
+      <p class="font-garamond text-xs text-bone-600">See <a href="/sites" class="underline hover:text-bone-300">all the hunting sites</a> first if you're not sure. Staff check the claim when your coterie is signed off.</p>
+      {% endif %}
       <label class="flex items-start gap-2"><input type="checkbox" name="acquainted" class="accent-[#8B1A1A] mt-1">
         <span class="font-garamond text-sm text-bone-300">The characters in this coterie know each other and have met in the story.</span></label>
       <button class="btn-send text-xs">Found it</button></form>

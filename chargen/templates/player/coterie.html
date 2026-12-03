@@ -11,6 +11,17 @@
   {% if co.return_reason and forming %}<div class="gilded-inset p-3 mb-4 font-garamond text-blood-400">Staff sent this back: {{ co.return_reason }}</div>{% endif %}
   {% if co.description %}<p class="font-garamond text-bone-300 mb-4 whitespace-pre-line">{{ co.description }}</p>{% endif %}
 
+  {% if site or (site_options and forming) %}
+  <div class="gilded p-5 mb-5"><p class="label-gold mb-2">Hunting site</p>
+    {% if site %}<p class="font-garamond text-bone-200">{{ site.name }}{% if site.area %} <span class="text-bone-500 text-sm">· {{ site.area }}</span>{% endif %} <a href="/sites" class="text-xs text-bone-600 hover:text-bone-300 ml-2">see all sites</a></p>
+    {% for w in site_warnings %}<p class="font-garamond text-sm text-gold-400 mt-1">Heads up: {{ w }}. That doesn't mean they hold your site or you theirs.</p>{% endfor %}
+    {% elif forming %}<p class="font-garamond text-sm text-blood-400">Choose the site you're claiming before you can submit.</p>{% endif %}
+    {% if leader and forming %}
+    <form method="post" action="/coteries/{{ co.id }}/site" class="flex gap-2 mt-2"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+      <select name="site_id" class="text-sm flex-1"><option value="">Choose a site</option>{% for s in site_options %}<option value="{{ s.id }}" {{ 'selected' if site and site.id == s.id }}>{{ s.name }}{% if s.area %} — {{ s.area }}{% endif %}</option>{% endfor %}</select>
+      <button class="btn-ghost text-xs">Save</button></form>{% endif %}
+  </div>{% endif %}
+
   <div class="gilded p-5 mb-5"><p class="label-gold mb-2">Members ({{ members|length }} of {{ cap }})</p>
     {% for m in members %}<div class="flex justify-between py-1 font-garamond text-bone-300">
       <span>{{ m.character_name }} <span class="text-bone-500 text-sm">· {{ m.clan }} · {{ m.player }}{% if m.role == 'leader' %} · leader{% endif %}</span></span></div>{% endfor %}

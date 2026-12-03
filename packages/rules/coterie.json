@@ -165,7 +165,10 @@
     2
    ],
    "boosts": "chasse",
-   "summary": "Boosts Chasse by 2."
+   "summary": "Boosts Chasse by 2.",
+   "favoured": [
+    "Extortionist"
+   ]
   },
   {
    "name": "Back Alleys",
@@ -173,7 +176,11 @@
     2
    ],
    "boosts": "chasse",
-   "summary": "Boosts Chasse by 2."
+   "summary": "Boosts Chasse by 2.",
+   "favoured": [
+    "Alleycat",
+    "Montero"
+   ]
   },
   {
    "name": "Funerary",
@@ -181,7 +188,11 @@
     1
    ],
    "boosts": "chasse",
-   "summary": "Boosts Chasse by 1."
+   "summary": "Boosts Chasse by 1.",
+   "favoured": [
+    "Bagger",
+    "Graverobber"
+   ]
   },
   {
    "name": "Gated Community",
@@ -189,7 +200,10 @@
     2
    ],
    "boosts": "chasse",
-   "summary": "Boosts Chasse by 2."
+   "summary": "Boosts Chasse by 2.",
+   "favoured": [
+    "Sandman"
+   ]
   },
   {
    "name": "Hospital",
@@ -197,7 +211,13 @@
     2
    ],
    "boosts": "chasse",
-   "summary": "Boosts Chasse by 2."
+   "summary": "Boosts Chasse by 2.",
+   "favoured": [
+    "Bagger",
+    "Consensualist",
+    "Grim Reaper",
+    "Trapdoor"
+   ]
   },
   {
    "name": "Nightlife",
@@ -205,7 +225,14 @@
     3
    ],
    "boosts": "chasse",
-   "summary": "Boosts Chasse by 3."
+   "summary": "Boosts Chasse by 3.",
+   "favoured": [
+    "Montero",
+    "Pursuer",
+    "Scene Queen",
+    "Siren",
+    "Trapdoor"
+   ]
   },
   {
    "name": "Shelter",
@@ -213,7 +240,11 @@
     2
    ],
    "boosts": "chasse",
-   "summary": "Boosts Chasse by 2."
+   "summary": "Boosts Chasse by 2.",
+   "favoured": [
+    "Alleycat",
+    "Sandman"
+   ]
   },
   {
    "name": "Campus",
@@ -237,7 +268,10 @@
     2
    ],
    "boosts": "lien",
-   "summary": "Boosts Lien by 2."
+   "summary": "Boosts Lien by 2.",
+   "favoured": [
+    "Farmer"
+   ]
   },
   {
    "name": "Marketplace",
