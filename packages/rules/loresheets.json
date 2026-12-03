@@ -204,7 +204,49 @@
       {
         "dot": 1,
         "name": "Critical Ancestor",
-        "description": "Vampires largely of Clans Brujah, the Banu Haqim, and Lasombra led the Anarch Revolt across Europe, with power-hungry Tzimisce taking part to eliminate the greatest monsters in their own clan. However, Anarchs rose from all clans, as most elders manipulated their young to disastrous ends. You can name one of your ancestors as critical to the Anarch Revolt, either as an instigator, chronicler, or opponent. Your ties to this ancestor give you credibility in discussions regarding the Revolt, and a passion for its analysis. Gain a point of Anarch status as well as the Suspect (Camarilla) flaw, or vice versa."
+        "description": "Vampires largely of Clans Brujah, the Banu Haqim, and Lasombra led the Anarch Revolt across Europe, with power-hungry Tzimisce taking part to eliminate the greatest monsters in their own clan. However, Anarchs rose from all clans, as most elders manipulated their young to disastrous ends. You can name one of your ancestors as critical to the Anarch Revolt, either as an instigator, chronicler, or opponent. Your ties to this ancestor give you credibility in discussions regarding the Revolt, and a passion for its analysis. Gain a point of Anarch status as well as the Suspect (Camarilla) flaw, or vice versa.",
+        "grants": [
+          {
+            "kind": "bundle_choice",
+            "prompt": "Choose one",
+            "options": [
+              {
+                "label": "Anarch Status (•) and the Suspect (Camarilla) Flaw",
+                "grants": [
+                  {
+                    "kind": "background",
+                    "name": "Status",
+                    "dots": 1,
+                    "detail": "Anarch"
+                  },
+                  {
+                    "kind": "flaw",
+                    "name": "Suspect",
+                    "dots": 1,
+                    "detail": "Camarilla"
+                  }
+                ]
+              },
+              {
+                "label": "Camarilla Status (•) and the Suspect (Anarch) Flaw",
+                "grants": [
+                  {
+                    "kind": "background",
+                    "name": "Status",
+                    "dots": 1,
+                    "detail": "Camarilla"
+                  },
+                  {
+                    "kind": "flaw",
+                    "name": "Suspect",
+                    "dots": 1,
+                    "detail": "Anarch"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
       },
       {
         "dot": 2,
@@ -827,6 +869,9 @@
               "Influence"
             ]
           }
+        ],
+        "clan_exclude": [
+          "Nosferatu"
         ]
       },
       {
@@ -2344,7 +2389,8 @@
       {
         "dot": 5,
         "name": "Red Truths",
-        "description": "Investigating the rising tide of blood cults has put you in a prime position to sift precious grains of truth from the lies at the heart of most misbegotten faiths. Once you have studied the practices or texts of any blood cult, you are able to learn any Rituals or other unusual supernatural capabilities they possess without need of a teacher, although you must pay any experience point costs as normal."
+        "description": "Investigating the rising tide of blood cults has put you in a prime position to sift precious grains of truth from the lies at the heart of most misbegotten faiths. Once you have studied the practices or texts of any blood cult, you are able to learn any Rituals or other unusual supernatural capabilities they possess without need of a teacher, although you must pay any experience point costs as normal.",
+        "st_flag": "Learns cult rituals without a teacher after study — Storyteller to adjudicate."
       }
     ]
   },
@@ -2384,7 +2430,8 @@
       {
         "dot": 5,
         "name": "One with the Weird",
-        "description": "You spent many nights looking into the Weird, and one evening, it looked back. You have unraveled one of the deeper mysteries of the Weird — perhaps the hidden nature of the Goblin Roads oasis, the true name of a powerful spirit, a potent ritual, the dark secret of a mist-shrouded town, or the location of an artifact of great power. Work with the Storyteller to define its exact nature. The Weird does not reveal its secrets casually, and there will be a price."
+        "description": "You spent many nights looking into the Weird, and one evening, it looked back. You have unraveled one of the deeper mysteries of the Weird — perhaps the hidden nature of the Goblin Roads oasis, the true name of a powerful spirit, a potent ritual, the dark secret of a mist-shrouded town, or the location of an artifact of great power. Work with the Storyteller to define its exact nature. The Weird does not reveal its secrets casually, and there will be a price.",
+        "st_flag": "The mystery is defined with the Storyteller — confirm what it is."
       }
     ]
   },
@@ -4433,7 +4480,21 @@
       {
         "dot": 4,
         "name": "Diplomatic Power",
-        "description": "Kirin Taunk was a social force of nature, capable of fitting in amongst Camarilla and Anarch alike. You carry yourself with enough grace and charm that these divisions mean little to you. You have Status •• (Camarilla) and Status •• (Anarch)."
+        "description": "Kirin Taunk was a social force of nature, capable of fitting in amongst Camarilla and Anarch alike. You carry yourself with enough grace and charm that these divisions mean little to you. You have Status •• (Camarilla) and Status •• (Anarch).",
+        "grants": [
+          {
+            "kind": "background",
+            "name": "Status",
+            "dots": 2,
+            "detail": "Camarilla"
+          },
+          {
+            "kind": "background",
+            "name": "Status",
+            "dots": 2,
+            "detail": "Anarch"
+          }
+        ]
       },
       {
         "dot": 5,
@@ -4602,6 +4663,26 @@
         "description": "Temple of Boom isn't just a recording label, but also a coveted name in the nightclub business. By demonstrating loyalty to the Temple of Boom business family, Victor Temple has granted you the right to open one of his clubs as a franchise in your city. Your Haven, Fame, Resources, and Herd all increase by one dot, and you receive a specialty in either Finance (Accounting) or Performance (Showmanship). Due to Victor Temple's tactic of hiding in plain sight, your association with the club grants the Compromised Haven Flaw.",
         "grants": [
           {
+            "kind": "background",
+            "name": "Haven",
+            "dots": 1
+          },
+          {
+            "kind": "background",
+            "name": "Fame",
+            "dots": 1
+          },
+          {
+            "kind": "background",
+            "name": "Resources",
+            "dots": 1
+          },
+          {
+            "kind": "background",
+            "name": "Herd",
+            "dots": 1
+          },
+          {
             "kind": "specialty",
             "count": 1,
             "options": [
@@ -4618,7 +4699,7 @@
           {
             "kind": "flaw",
             "name": "Compromised",
-            "dots": 1
+            "dots": 2
           }
         ]
       },
@@ -4809,7 +4890,8 @@
       {
         "dot": 4,
         "name": "Collector",
-        "description": "You own several fragments from the book or have memorized sections of Caine's history. Noddists seek you out hoping to examine your copies or hear you recite the tales. Once per story, when you grant someone access, gain three temporary dots in Resources or another appropriate Background, or the ability to call in a future favor."
+        "description": "You own several fragments from the book or have memorized sections of Caine's history. Noddists seek you out hoping to examine your copies or hear you recite the tales. Once per story, when you grant someone access, gain three temporary dots in Resources or another appropriate Background, or the ability to call in a future favor.",
+        "st_flag": "Table effect (temporary Resources or a favor) — nothing applied automatically."
       },
       {
         "dot": 5,
@@ -4842,7 +4924,8 @@
       {
         "dot": 4,
         "name": "Collector",
-        "description": "You own several fragments from the book or have memorized sections of Caine's history. Noddists seek you out hoping to examine your copies or hear you recite the tales. Once per story, when you grant someone access to your collection, gain three temporary dots in Resources (or other appropriate Background as approved by your Storyteller) for the remainder of the story, or the ability to call in a future favor from the Noddist."
+        "description": "You own several fragments from the book or have memorized sections of Caine's history. Noddists seek you out hoping to examine your copies or hear you recite the tales. Once per story, when you grant someone access to your collection, gain three temporary dots in Resources (or other appropriate Background as approved by your Storyteller) for the remainder of the story, or the ability to call in a future favor from the Noddist.",
+        "st_flag": "Table effect (temporary Resources or a favor) — nothing applied automatically."
       },
       {
         "dot": 5,
@@ -6073,7 +6156,21 @@
       {
         "dot": 4,
         "name": "The Very Last Copy",
-        "description": "By chance or incredible heist, you own the last remaining copy of a Tremere grimoire. Name the grimoire and name four rituals you do not yet know — these may be at any level. You can learn these rituals without a teacher at half the learning time. Experience cost remains the same."
+        "description": "By chance or incredible heist, you own the last remaining copy of a Tremere grimoire. Name the grimoire and name four rituals you do not yet know — these may be at any level. You can learn these rituals without a teacher at half the learning time. Experience cost remains the same.",
+        "grants": [
+          {
+            "kind": "notes",
+            "prompt": "Name the grimoire and the four rituals you can learn from it (you still need a project to learn them)",
+            "fields": [
+              "Grimoire",
+              "Ritual 1",
+              "Ritual 2",
+              "Ritual 3",
+              "Ritual 4"
+            ]
+          }
+        ],
+        "st_flag": "Grimoire and four rituals named by the player — confirm with the player; learning them still needs a project."
       },
       {
         "dot": 5,

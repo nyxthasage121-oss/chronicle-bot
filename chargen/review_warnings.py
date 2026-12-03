@@ -25,6 +25,16 @@ def review_warnings(char: dict, sheet: dict, settings: dict | None) -> list[dict
             add("check", f"Loresheet “{cat['name']}” (entries {levels}) needs Storyteller approval.")
     for e in v.validate_loresheets(sheet, clan):
         add("problem", e)
+    # Entry-level notes for the Storyteller, plus anything the player wrote in for the entry.
+    for ls in sheet.get("loresheets") or []:
+        cat = v.get_loresheet(str((ls or {}).get("id", "")))
+        for lv in (ls.get("levels") or []) if cat else []:
+            d = next((x for x in cat.get("dots", []) if int(x["dot"]) == int(lv)), None)
+            if d and d.get("st_flag"):
+                add("check", f"{cat['name']} ({int(lv)}): {d['st_flag']}")
+            notes = (sheet.get("lore_notes") or {}).get(f"ls:{cat['id']}:{int(lv)}")
+            if notes:
+                add("check", f"{cat['name']} ({int(lv)}) — player named: " + "; ".join(n for n in notes if n))
     # Entries whose text adds a flaw the system doesn't apply on its own.
     import re
     for ls in sheet.get("loresheets") or []:

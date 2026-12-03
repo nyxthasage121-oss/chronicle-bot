@@ -1477,6 +1477,7 @@
         {% endfor %}
       {% endfor %}
       <input type="hidden" name="specialties" :value="JSON.stringify(specialties.concat(loreSpecs.filter(x => !x.dot && (x.name || '').trim())))">
+      <input type="hidden" name="lore_notes" :value="JSON.stringify(loreNotes)">
       <input type="hidden" name="lore_dots" :value="JSON.stringify(loreSpecs.filter(x => x.dot && x.skill).map(x => ({ skill: x.skill, gkey: x.gkey, sid: x.sid })))">
       <input type="hidden" name="skill_spread" :value="skillSpread">
 
@@ -1881,6 +1882,28 @@
                                     :class="choiceAllocated(ls.id, d.dot) >= choiceGrantFor(ls.id, d.dot).dots ? 'opacity-30 cursor-not-allowed' : 'hover:text-gold-400'"
                                     class="w-4 h-4 border border-ink-600 text-bone-500 leading-none">+</button>
                           </div>
+                        </template>
+                      </div>
+                    </template>
+                    {# Pick one bundle of traits (e.g. Anarch Revolt 1). #}
+                    <template x-if="hasLoresheetLevel(ls, d.dot) && bundleFor(ls.id, d.dot)">
+                      <div class="ml-5 mt-1 mb-1.5 gilded-inset px-2 py-1.5">
+                        <p class="text-[0.55rem] text-bone-700 mb-1" x-text="bundleFor(ls.id, d.dot).prompt || 'Choose one'"></p>
+                        <template x-for="(o, oi) in bundleFor(ls.id, d.dot).options" :key="oi">
+                          <label class="flex items-center gap-1.5 text-[0.6rem] py-0.5 cursor-pointer">
+                            <input type="radio" class="accent-[#8B1A1A]" :checked="bundlePicked(ls.id, d.dot) === oi" @change="pickBundle(ls.id, d.dot, oi)">
+                            <span class="text-bone-400" x-text="o.label"></span>
+                          </label>
+                        </template>
+                      </div>
+                    </template>
+                    {# Free-text answers this entry asks for (e.g. Vienna Zero 4). #}
+                    <template x-if="hasLoresheetLevel(ls, d.dot) && notesFor(ls.id, d.dot)">
+                      <div class="ml-5 mt-1 mb-1.5 gilded-inset px-2 py-1.5">
+                        <p class="text-[0.55rem] text-bone-700 mb-1" x-text="notesFor(ls.id, d.dot).prompt"></p>
+                        <template x-for="(f, fi) in notesFor(ls.id, d.dot).fields" :key="fi">
+                          <input type="text" maxlength="80" x-model="noteRows(ls.id, d.dot)[fi]" :placeholder="f"
+                                 class="w-full mb-1 text-[0.6rem] py-0.5 px-1">
                         </template>
                       </div>
                     </template>
@@ -2491,7 +2514,29 @@
                       <span class="text-bone-700" x-text="' — ' + (d.dot * 3) + ' XP'"></span>
                     </span>
                   </button>
-                  {# "Choose one Flaw" — shown when this entry is taken. #}
+                  {# Pick one bundle of traits (e.g. Anarch Revolt 1). #}
+                    <template x-if="hasXpLoresheetLevel(ls.id, d.dot) && bundleFor(ls.id, d.dot)">
+                      <div class="ml-5 mt-1 mb-1.5 gilded-inset px-2 py-1.5">
+                        <p class="text-[0.55rem] text-bone-700 mb-1" x-text="bundleFor(ls.id, d.dot).prompt || 'Choose one'"></p>
+                        <template x-for="(o, oi) in bundleFor(ls.id, d.dot).options" :key="oi">
+                          <label class="flex items-center gap-1.5 text-[0.6rem] py-0.5 cursor-pointer">
+                            <input type="radio" class="accent-[#8B1A1A]" :checked="bundlePicked(ls.id, d.dot) === oi" @change="pickBundle(ls.id, d.dot, oi)">
+                            <span class="text-bone-400" x-text="o.label"></span>
+                          </label>
+                        </template>
+                      </div>
+                    </template>
+                    {# Free-text answers this entry asks for (e.g. Vienna Zero 4). #}
+                    <template x-if="hasXpLoresheetLevel(ls.id, d.dot) && notesFor(ls.id, d.dot)">
+                      <div class="ml-5 mt-1 mb-1.5 gilded-inset px-2 py-1.5">
+                        <p class="text-[0.55rem] text-bone-700 mb-1" x-text="notesFor(ls.id, d.dot).prompt"></p>
+                        <template x-for="(f, fi) in notesFor(ls.id, d.dot).fields" :key="fi">
+                          <input type="text" maxlength="80" x-model="noteRows(ls.id, d.dot)[fi]" :placeholder="f"
+                                 class="w-full mb-1 text-[0.6rem] py-0.5 px-1">
+                        </template>
+                      </div>
+                    </template>
+                    {# "Choose one Flaw" — shown when this entry is taken. #}
                     <template x-if="hasXpLoresheetLevel(ls.id, d.dot) && flawChoiceFor(ls.id, d.dot)">
                       <div class="ml-5 mt-1 mb-1.5 gilded-inset px-2 py-1.5">
                         <p class="text-[0.55rem] text-bone-700 mb-1" x-text="flawChoiceFor(ls.id, d.dot).prompt || 'Choose one Flaw'"></p>
@@ -3055,6 +3100,7 @@
       specialties: (seededSheet.specialties || []).filter(x => x.src !== 'loresheet'),
       // Specialties granted by loresheet dots live apart from the player's own picks
       // (they're free and don't use the allowance); merged in on submit.
+      loreNotes:   Object.assign({}, seededSheet.lore_notes || {}),
       loreSpecs:   (seededSheet.specialties || []).filter(x => x.src === 'loresheet')
                      .concat((seededSheet.lore_dots || []).map(x => ({ skill: x.skill, name: '', dot: true, src: 'loresheet', gkey: x.gkey, sid: x.sid }))),
       powers:      seededSheet.powers      || [],
@@ -4520,10 +4566,10 @@
         const gkey = 'ls:' + id + ':' + dot;
         for (const g of this._loresheetDotGrants(id, dot)) {
           if (g.kind === 'specialty' || g.kind === 'free_ritual') continue;   // handled elsewhere
-          if (g.kind === 'choice' || g.kind === 'discipline_access' || g.kind === 'flaw_choice') continue;   // player distributes / picks these
+          if (['choice', 'discipline_access', 'flaw_choice', 'bundle_choice', 'notes'].includes(g.kind)) continue;   // player picks / fills these
           const list = this._grantList(g.kind);
-          if (list.some(x => x.gkey === gkey && x.name === g.name)) continue;
-          list.push({ name: g.name, dots: g.dots || 1, src: 'loresheet', gkey });
+          if (list.some(x => x.gkey === gkey && x.name === g.name && (x.detail || '') === (g.detail || ''))) continue;
+          list.push({ name: g.name, dots: g.dots || 1, src: 'loresheet', gkey, ...(g.detail ? { detail: g.detail } : {}) });
         }
       },
       // Specialty grants: one editable row per pick, tagged with the dot (gkey) and
@@ -4591,6 +4637,7 @@
         const gkey = 'ls:' + id + ':' + dot;
         this.loreSpecs.filter(x => x.gkey === gkey && x.dot).forEach(x => { this.sheet[x.skill] = Math.max(0, (this.sheet[x.skill] || 0) - 1); });
         this.loreSpecs = this.loreSpecs.filter(x => x.gkey !== gkey);
+        delete this.loreNotes[gkey];
         for (const list of [this.merits, this.backgrounds, this.flaws]) {
           for (let i = list.length - 1; i >= 0; i--) {
             if (list[i].gkey === gkey) list.splice(i, 1);
@@ -4625,6 +4672,26 @@
           e.dots -= 1;
           if (e.dots <= 0) this.backgrounds.splice(this.backgrounds.indexOf(e), 1);
         }
+      },
+      // "Choose one bundle" grants (Anarch Revolt 1): every trait of the picked option, tagged with the dot's gkey.
+      bundleFor(id, dot) { return this._loresheetDotGrants(id, dot).find(g => g.kind === 'bundle_choice') || null; },
+      bundlePicked(id, dot) {
+        const g = this.bundleFor(id, dot); if (!g) return -1;
+        const gkey = 'ls:' + id + ':' + dot;
+        return g.options.findIndex(o => o.grants.every(x => this._grantList(x.kind).some(e => e.gkey === gkey && e.name === x.name && (e.detail || '') === (x.detail || ''))));
+      },
+      pickBundle(id, dot, idx) {
+        const g = this.bundleFor(id, dot), gkey = 'ls:' + id + ':' + dot;
+        for (const list of [this.merits, this.backgrounds, this.flaws]) for (let i = list.length - 1; i >= 0; i--) if (list[i].gkey === gkey) list.splice(i, 1);
+        for (const x of g.options[idx].grants)
+          this._grantList(x.kind).push({ name: x.name, dots: x.dots || 1, ...(x.detail ? { detail: x.detail } : {}), src: 'loresheet', gkey });
+      },
+      // Free-text answers a dot asks for (Vienna Zero 4: the grimoire and its rituals).
+      notesFor(id, dot) { return this._loresheetDotGrants(id, dot).find(g => g.kind === 'notes') || null; },
+      noteRows(id, dot) {
+        const g = this.notesFor(id, dot), gkey = 'ls:' + id + ':' + dot;
+        if (!this.loreNotes[gkey]) this.loreNotes[gkey] = g.fields.map(() => '');
+        return this.loreNotes[gkey];
       },
       // "Choose one Flaw" grants — the pick is a flaw tagged src:'loresheet' under the dot's gkey.
       flawChoiceFor(id, dot) {
@@ -4664,6 +4731,9 @@
         const clan = this.charName.clan, clanless = ['caitiff', 'thin-blood', ''].includes(clan);
         if (l.id === 'low-clan' && (clanless || !this.lowClans.includes(clan))) return 'Low Clan is only for Low Clan Kindred in this domain.';
         if (l.id === 'high-clan' && (clanless || this.lowClans.includes(clan))) return 'High Clan is only for High Clan Kindred in this domain.';
+        if (d.clan_exclude_slugs && d.clan_exclude_slugs.includes(this.charName.clan)) {
+          return 'That entry isn\'t available to ' + d.clan_exclude.join(' / ') + '.';
+        }
         const slugs = d.clan_slugs || l.clan_slugs;
         if (slugs && slugs.length && !slugs.includes(this.charName.clan)) {
           return (dot ? 'That entry' : l.name) + ' is only for ' + (d.clan_restriction || l.clan_restriction).join(' / ') + '.';

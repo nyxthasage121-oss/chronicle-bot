@@ -195,6 +195,9 @@ LORESHEET_PICKER: list[dict] = [
                 "dot": d["dot"], "name": d["name"], "grants": d.get("grants"),
                 "clan_restriction": d.get("clan_restriction"),
                 "clan_slugs": _slugs(d.get("clan_restriction")),
+                "clan_exclude": d.get("clan_exclude"),
+                "clan_exclude_slugs": _slugs(d.get("clan_exclude")),
+                "st_flag": d.get("st_flag"),
             }.items() if v2 is not None}
             for d in l.get("dots", [])
         ],
@@ -1815,6 +1818,16 @@ def validate_ingrained(sheet: dict, clan: str, has_flaw: bool, discipline: str |
     return errors
 
 
+def _bundle_present(sheet: dict, gkey: str, grants: list[dict]) -> bool:
+    """All of a bundle option's granted traits sit on the sheet under this loresheet dot."""
+    for g in grants:
+        lst = sheet.get({"flaw": "flaws", "background": "backgrounds"}.get(g["kind"], "merits")) or []
+        if not any(isinstance(x, dict) and x.get("gkey") == gkey and x.get("name") == g["name"]
+                   and (x.get("detail") or "") == (g.get("detail") or "") for x in lst):
+            return False
+    return True
+
+
 def validate_loresheets(sheet: dict, clan: str) -> list[str]:
     """Clan-limited loresheets (whole sheet or single entries)."""
     errors: list[str] = []
@@ -1831,6 +1844,18 @@ def validate_loresheets(sheet: dict, clan: str) -> list[str]:
             dslugs = _slugs((d or {}).get("clan_restriction"))
             if dslugs and (clan or "").lower() not in dslugs:
                 errors.append(f"{cat['name']} entry {lv} is only for " + " / ".join(d["clan_restriction"]) + ".")
+            xslugs = _slugs((d or {}).get("clan_exclude"))
+            if xslugs and (clan or "").lower() in xslugs:
+                errors.append(f"{cat['name']} entry {lv} isn't available to " + " / ".join(d["clan_exclude"]) + ".")
+            gk = f"ls:{cat['id']}:{lv}"
+            for g in (d or {}).get("grants") or []:
+                if g.get("kind") == "bundle_choice":
+                    if not any(_bundle_present(sheet, gk, o["grants"]) for o in g["options"]):
+                        errors.append(f"{cat['name']} ({lv}): choose one of its options.")
+                elif g.get("kind") == "notes":
+                    notes = (sheet.get("lore_notes") or {}).get(gk) or []
+                    if len(notes) != len(g["fields"]) or not all(str(n).strip() for n in notes):
+                        errors.append(f"{cat['name']} ({lv}): fill in " + ", ".join(g["fields"]) + ".")
             for g in (d or {}).get("grants") or []:
                 if g.get("kind") != "flaw_choice":
                     continue

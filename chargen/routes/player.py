@@ -1247,6 +1247,17 @@ def _parse_sheet_from_form(form, base: dict | None = None) -> dict:
                 {"skill": str(it.get("skill", "")), "gkey": str(it.get("gkey", ""))[:60], "sid": str(it.get("sid", ""))[:12]}
                 for it in items if isinstance(it, dict) and str(it.get("skill", "")) in valid_skills][:6]
 
+    # Free-text answers a loresheet dot asks for (Vienna Zero's grimoire and rituals): {gkey: [text, …]}
+    raw = form.get("lore_notes")
+    if raw is not None:
+        try:
+            obj = json.loads(raw)
+        except (ValueError, TypeError):
+            obj = None
+        if isinstance(obj, dict):
+            sheet["lore_notes"] = {str(k)[:60]: [str(x).strip()[:80] for x in v][:8]
+                                   for k, v in list(obj.items())[:20] if isinstance(v, list)}
+
     # Specialties: pairs of {skill: skill_key, name: str}
     raw = form.get("specialties")
     if raw is not None:

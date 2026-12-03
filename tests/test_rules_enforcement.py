@@ -642,3 +642,36 @@ def test_jocalo_free_specialty_or_first_dot():
     assert any("take its free first dot" in e for e in validate_loresheet_specialties(lacking))
     # wrong count
     assert validate_loresheet_specialties({**ok, "lore_dots": []})
+
+
+def _dot_of(id_, dot):
+    from chargen.v5_traits import get_loresheet
+    return next(d for d in get_loresheet(id_)["dots"] if d["dot"] == dot)
+
+
+def test_loresheet_bundles_exclusions_and_notes():
+    from chargen.v5_traits import validate_loresheets
+    # Child of the Angel Michael 1: not for Nosferatu
+    sheet = {"loresheets": [{"id": "child-of-the-angel-michael", "levels": [1]}]}
+    assert any("isn't available to Nosferatu" in e for e in validate_loresheets(sheet, "nosferatu"))
+    assert not any("isn't available" in e for e in validate_loresheets(sheet, "toreador"))
+    # Kirin Taunk 4 grants Status in both sects, Temple of Boom 4 its +1 dots and the Compromised flaw
+    k = [g for g in _dot_of("student-of-kirin-taunk", 4)["grants"]]
+    assert {(g["name"], g["detail"]) for g in k} == {("Status", "Camarilla"), ("Status", "Anarch")}
+    t = _dot_of("temple-of-boom-contract", 4)["grants"]
+    assert {g["name"] for g in t if g["kind"] == "background"} == {"Haven", "Fame", "Resources", "Herd"}
+    assert any(g["kind"] == "flaw" and g["name"] == "Compromised" for g in t)
+    # Anarch Revolt 1: exactly one bundle (status + matching flaw)
+    gk = "ls:anarch-revolt:1"
+    sheet = {"loresheets": [{"id": "anarch-revolt", "levels": [1]}]}
+    assert any("choose one of its options" in e for e in validate_loresheets(sheet, "brujah"))
+    sheet["backgrounds"] = [{"name": "Status", "dots": 1, "detail": "Anarch", "src": "loresheet", "gkey": gk}]
+    sheet["flaws"] = [{"name": "Suspect", "dots": 1, "detail": "Camarilla", "src": "loresheet", "gkey": gk}]
+    assert validate_loresheets(sheet, "brujah") == []
+    sheet["flaws"][0]["detail"] = "Anarch"        # mismatched pair
+    assert validate_loresheets(sheet, "brujah")
+    # Vienna Zero 4: the grimoire and four rituals must be named
+    sheet = {"loresheets": [{"id": "vienna-zero", "levels": [4]}]}
+    assert any("fill in" in e for e in validate_loresheets(sheet, "tremere"))
+    sheet["lore_notes"] = {"ls:vienna-zero:4": ["Grimoire X", "a", "b", "c", "d"]}
+    assert validate_loresheets(sheet, "tremere") == []
