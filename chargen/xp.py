@@ -21,7 +21,7 @@ from .xp_rules import HUMANITY_CONDITIONS, INGRAINED_XP_CAP, RULES, calculate_co
 
 URL_RE = re.compile(r"^https?://\S+$")
 SPEND_KINDS = ("attribute", "skill", "discipline", "specialty", "advantage", "ritual",
-               "ceremony", "blood_potency", "humanity")
+               "ceremony", "formula", "blood_potency", "humanity")
 _ATTR_KEYS = [k for _, traits in v.V5_ATTRIBUTES for k, _ in traits]
 _SKILL_KEYS = [k for _, traits in v.V5_SKILLS for k, _ in traits]
 _DISC_LABELS = dict(v.V5_DISCIPLINES)
@@ -313,11 +313,27 @@ def apply_to_sheet(sheet: dict, spend: dict) -> dict:
             lst.append({"name": entry["name"] if entry else name, "dots": new, **({"detail": detail} if detail else {}), "src": "xp"})
     elif kind in ("ritual", "ceremony"):
         s.setdefault("rituals" if kind == "ritual" else "ceremonies", []).append({"name": name, "level": new})
+    elif kind == "formula":
+        s.setdefault("formulae", []).append({"name": name, "level": new})
     s["xp_spent"] = int(s.get("xp_spent") or 0)   # creation-time figure; untouched
     return s
 
 
-def spend_options(char: dict) -> dict:
+def is_thin_blood(char: dict) -> bool:
+    return (char.get("clan") or "") == "thin-blood" or char.get("character_tier") == "thinblood"
+
+
+def _formula_options(char: dict, settings: dict | None) -> list[dict]:
+    """Level 1+ Thin-Blood Alchemy formulae a thin-blood could still learn (ghouls and revenants never can)."""
+    if (char.get("character_type") or "kindred") != "kindred" or not is_thin_blood(char):
+        return []
+    known = {str(f.get("name", "")).lower() for f in _sheet(char).get("formulae") or [] if isinstance(f, dict)}
+    return [{"name": p["name"], "level": p["level"]} for p in v.DISCIPLINE_POWERS.get("disc_thin_blood_alchemy", [])
+            if p["name"].lower() not in known
+            and not restrictions.blocked("formula", p["name"], restrictions.source_of(p), settings)]
+
+
+def spend_options(char: dict, settings: dict | None = None) -> dict:
     """What this character can buy, for the spend form. Reads the live sheet and the chronicle's
     book/ban settings so nothing the character can't have is offered."""
     sheet = _sheet(char)
@@ -327,7 +343,7 @@ def spend_options(char: dict) -> dict:
         "skills": [{"key": k, "label": _LABELS[k], "dots": int(sheet.get(k) or 0)} for k in _SKILL_KEYS],
         "disciplines": [], "advantages": [], "rituals": [], "ceremonies": [],
         "has_ingrained": bool(char.get("has_ingrained_flaw")), "ingrained_discipline": char.get("ingrained_discipline"),
-        "can_bp": ctype == "kindred", "can_humanity": ctype in ("kindred", "ghoul", "mortal"),
+        "formulas": _formula_options(char, settings), "can_bp": ctype == "kindred", "can_humanity": ctype in ("kindred", "ghoul", "mortal"),
         "blood_potency": int(sheet.get("blood_potency") or 0), "humanity": int(sheet.get("humanity") or 0),
         "conditions": HUMANITY_CONDITIONS,
     }
@@ -438,6 +454,25 @@ def preview_spend(conn, char: dict, req: dict) -> dict:
             if any(isinstance(r, dict) and str(r.get("name", "")).lower() == entry["name"].lower() for r in have_list):
                 errors.append(f"You already know {entry['name']}.")
         current = 0
+    elif kind == "formula":
+        entry = next((p for p in v.DISCIPLINE_POWERS.get("disc_thin_blood_alchemy", []) if p["name"].lower() == trait.lower()), None)
+        label, cat, current = (entry["name"] if entry else trait), "Thin-Blood Alchemy Formula", 0
+        key = "disc_thin_blood_alchemy"
+        if ctype == "ghoul":
+            errors.append("Ghouls and revenants cannot learn Thin-Blood Alchemy (Tattered Facade).")
+        elif ctype != "kindred" or not is_thin_blood(char):
+            errors.append("Only thin-bloods learn Thin-Blood Alchemy formulae.")
+        elif not entry:
+            errors.append("Pick a formula from the list.")
+        else:
+            new = int(entry["level"])
+            why = restrictions.blocked("formula", entry["name"], restrictions.source_of(entry), settings)
+            if why:
+                errors.append(f"{entry['name']} {why}.")
+            if int(sheet.get("disc_thin_blood_alchemy") or 0) < new:
+                errors.append(f"A level-{new} formula needs Thin-Blood Alchemy {new}.")
+            if any(isinstance(f, dict) and str(f.get("name", "")).lower() == entry["name"].lower() for f in sheet.get("formulae") or []):
+                errors.append(f"You already know {entry['name']}.")
     elif kind == "blood_potency":
         key, label, cat = "blood_potency", "Blood Potency", "Blood Potency"
         current = int(sheet.get("blood_potency") or 0)
@@ -482,7 +517,7 @@ def preview_spend(conn, char: dict, req: dict) -> dict:
     if cat and not errors:
         spend = {"kind": kind, "trait_key": key, "trait_name": label if kind == "advantage" or kind in ("ritual", "ceremony") else label,
                  "new_dots": new, "detail": detail, "power_name": power, "category": cat}
-        if kind in ("advantage", "ritual", "ceremony"):
+        if kind in ("advantage", "ritual", "ceremony", "formula"):
             spend["trait_name"] = label
         after = apply_to_sheet(sheet, spend)
         clan = char.get("clan") or ""
@@ -496,6 +531,8 @@ def preview_spend(conn, char: dict, req: dict) -> dict:
                 errors.append(f"{power} isn't a {label} power.")
             elif power_cat["level"] > new:
                 errors.append(f"{power} is level {power_cat['level']} — " + ("ghouls only learn level 1 powers." if ctype == "ghoul" else f"your new dot is level {new}."))
+            elif ctype == "ghoul" and sum(1 for p in sheet.get("powers") or [] if isinstance(p, dict) and p.get("discipline") == key) >= 5:
+                errors.append("A ghoul can have at most 5 level 1 powers in one Discipline (Tattered Facade).")
             elif any(isinstance(p, dict) and str(p.get("name", "")).lower() == power.lower() for p in sheet.get("powers") or []):
                 errors.append(f"You already have {power}.")
             elif ctype != "ghoul":      # a ghoul may hold several level-1 powers on one dot

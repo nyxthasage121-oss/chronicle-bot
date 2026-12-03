@@ -21,6 +21,8 @@
     <p class="font-garamond text-sm text-bone-300 mt-2">Sire: <span class="text-bone-100">{{ r.sire_name }}</span>{{ '' if r.sire_character_id else ' (not a character here)' }}
       {% if r.plan.dropped %} · loses {{ r.plan.dropped | map(attribute='name') | join(', ') }}{% endif %}</p>
     {% endif %}
+    {% if r.plan.ghoul_disciplines %}<div class="gilded-inset border-l-2 border-gold p-2 mt-2"><p class="font-garamond text-sm text-gold-400">⚑ Review these ghoul Disciplines — they are kept{% if r.plan.new_clan %} (new clan: {{ r.plan.new_clan }}){% endif %}:</p>
+      {% for d in r.plan.ghoul_disciplines %}<p class="font-garamond text-xs text-bone-300">{{ d.label }} {{ d.dots }}{% if d.powers %} — {{ d.powers | join(', ') }}{% endif %}</p>{% endfor %}</div>{% endif %}
     {% set cr = r.plan.creation or {} %}{% if cr %}<p class="font-garamond text-xs text-bone-400 mt-1">Creation picks:
       {% if cr.disciplines %}Disciplines {{ cr.disciplines.items() | map('join', ' ') | join(', ') }}. {% endif %}
       {% if cr.merits %}Merits: {{ cr.merits | map(attribute='name') | join(', ') }}. {% endif %}

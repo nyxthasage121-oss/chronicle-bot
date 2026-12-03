@@ -17,12 +17,13 @@ LOCKED_BOOKS = {b["slug"] for b in BOOKS if b.get("locked")}
 # kind -> label shown to staff
 BAN_KINDS = {
     "loresheet": "Loresheets", "merit": "Merits", "flaw": "Flaws", "discipline": "Disciplines",
-    "power": "Discipline powers", "ritual": "Rituals", "ceremony": "Ceremonies",
+    "power": "Discipline powers", "formula": "Thin-Blood Alchemy formulae", "ritual": "Rituals", "ceremony": "Ceremonies",
     "bane": "Alternate clan Banes",
     "caitiff_trait": "Caitiff-only Merits & Flaws", "thinblood_trait": "Thin-blood-only Merits & Flaws",
 }
 
 
+ALCHEMY = "disc_thin_blood_alchemy"
 _EXTRA_KIND = {"caitiff": "caitiff_trait", "thinblood": "thinblood_trait"}
 
 
@@ -66,7 +67,7 @@ def catalogs(settings: dict | None) -> dict:
                 and not (extra_kind(i) and blocked(extra_kind(i), i[keyf], source_of(i), settings))]
     powers = {}
     for disc, lst in v.DISCIPLINE_POWERS.items():
-        powers[disc] = [] if disc in banned_items(settings)["discipline"] else keep("power", lst)
+        powers[disc] = [] if disc in banned_items(settings)["discipline"] else keep("formula" if disc == ALCHEMY else "power", lst)
     banned_d = banned_items(settings)["discipline"]
     return {
         "merit_catalog": keep("merit", v.MERIT_CATALOG),
@@ -121,7 +122,10 @@ def validate_restrictions(sheet: dict, settings: dict | None, clan: str | None =
                 check("loresheet", item["name"], item["id"], source_of(item))
     for p in sheet.get("powers") or []:
         if isinstance(p, dict) and p.get("name") and not p.get("src"):
-            check("power", p["name"], p["name"], power_src.get(str(p["name"]).lower(), "core"))
+            check("formula" if p.get("discipline") == ALCHEMY else "power", p["name"], p["name"], power_src.get(str(p["name"]).lower(), "core"))
+    for f in sheet.get("formulae") or []:
+        if isinstance(f, dict) and f.get("name") and not f.get("src"):
+            check("formula", f["name"], f["name"], power_src.get(str(f["name"]).lower(), "core"))
     clan_slug = v.clan_slug(clan or "")
     if sheet.get("bane_choice") == "variant" and clan_slug in banned_items(settings)["bane"]:
         name = v.V5_CLAN_BANE_VARIANTS.get(clan_slug, {}).get("name", "alternate Bane")
@@ -158,7 +162,8 @@ def ban_options() -> dict:
         "bane": [row(c, f"{c.replace('-', ' ').title()}: {b['name']}", "core") for c, b in v.V5_CLAN_BANE_VARIANTS.items()],
         "discipline": [row(k, label, "core") for k, label in v.V5_DISCIPLINES],
         "power": sorted((row(p["name"], f"{p['name']} ({dict(v.V5_DISCIPLINES).get(d, d)} {p.get('level', '')})", source_of(p))
-                         for d, ps in v.DISCIPLINE_POWERS.items() for p in ps), key=lambda r: r["label"]),
+                         for d, ps in v.DISCIPLINE_POWERS.items() if d != ALCHEMY for p in ps), key=lambda r: r["label"]),
+        "formula": [row(p["name"], f"{p['name']} (L{p.get('level', '')})", source_of(p)) for p in v.DISCIPLINE_POWERS.get(ALCHEMY, [])],
         "ritual": [row(r["name"], f"{r['name']} (L{r.get('level', '')})", source_of(r)) for r in v.RITUAL_CATALOG],
         "ceremony": [row(r["name"], f"{r['name']} (L{r.get('level', '')})", source_of(r)) for r in v.CEREMONY_CATALOG],
     }

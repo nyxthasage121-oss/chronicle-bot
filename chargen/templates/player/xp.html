@@ -56,6 +56,7 @@
             <template x-if="o.disciplines.length"><option value="discipline">A Discipline dot</option></template>
             <option value="specialty">A Specialty</option><option value="advantage">A Merit or Background</option>
             <template x-if="has('disc_blood_sorcery')"><option value="ritual">A Ritual</option></template>
+            <template x-if="o.formulas.length"><option value="formula">A Thin-Blood Alchemy formula</option></template>
             <template x-if="has('disc_oblivion')"><option value="ceremony">A Ceremony</option></template>
             <template x-if="o.can_bp"><option value="blood_potency">Blood Potency</option></template>
             <template x-if="o.can_humanity"><option value="humanity">Humanity</option></template>
@@ -67,8 +68,8 @@
           <select name="trait" x-model="trait" class="text-sm" x-show="kind==='discipline'" :disabled="kind!=='discipline'"><option value="">— choose —</option><template x-for="t in o.disciplines"><option :value="t.key" x-text="t.label + ' (' + t.dots + ') — ' + t.category"></option></template></select>
           <select name="trait" x-model="trait" class="text-sm" x-show="kind==='specialty'" :disabled="kind!=='specialty'"><option value="">— choose —</option><template x-for="t in o.skills.filter(s => s.dots > 0)"><option :value="t.key" x-text="t.label"></option></template></select>
         </label>
-        <label class="block" x-show="['advantage','ritual','ceremony'].includes(kind)"><span class="font-garamond text-xs text-bone-500">Name</span><br>
-          <input name="trait" x-model="trait" list="catalog" :disabled="!['advantage','ritual','ceremony'].includes(kind)" class="text-sm w-64" placeholder="start typing…">
+        <label class="block" x-show="['advantage','ritual','ceremony','formula'].includes(kind)"><span class="font-garamond text-xs text-bone-500">Name</span><br>
+          <input name="trait" x-model="trait" list="catalog" :disabled="!['advantage','ritual','ceremony','formula'].includes(kind)" class="text-sm w-64" placeholder="start typing…">
           <datalist id="catalog"><template x-for="n in catalogNames()"><option :value="n"></option></template></datalist></label>
         <input type="hidden" name="trait" value="humanity" x-bind:disabled="kind!=='humanity'">
         <input type="hidden" name="trait" value="blood_potency" x-bind:disabled="kind!=='blood_potency'">
@@ -160,6 +161,7 @@ function xpSpend(o, cid) {
       if (this.kind === 'advantage') return this.merits.filter(m => !m.restriction || true).map(m => m.name);
       if (this.kind === 'ritual') return this.rituals.map(r => r.name);
       if (this.kind === 'ceremony') return this.ceremonies.map(r => r.name);
+      if (this.kind === 'formula') return this.o.formulas.map(f => f.name);
       return [];
     },
     async refresh() {

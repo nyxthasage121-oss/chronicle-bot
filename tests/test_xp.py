@@ -205,3 +205,30 @@ def test_thinblood_alchemy_dots_use_the_in_clan_rate(conn):
     aff = make_char(conn, clan="thin-blood", sheet={"disc_thin_blood_alchemy": 1, "disc_potence": 1}, xp_total=100)
     q = xp.preview_spend(conn, aff, {"kind": "discipline", "trait": "disc_potence", "power_name": "Lethal Body"})
     assert q["ok"] and q["category"] == "Other Discipline" and q["cost"] == 14       # Core p.184: out-of-clan rate, new level 2 x 7
+
+
+def test_thin_blood_formulas_cost_three_per_level_and_ghouls_cannot_learn_them(conn):
+    from chargen import v5_traits as v
+    from chargen.db import upsert_settings
+    lvl1 = next(p["name"] for p in v.DISCIPLINE_POWERS["disc_thin_blood_alchemy"] if p["level"] == 1)
+    lvl2 = next(p["name"] for p in v.DISCIPLINE_POWERS["disc_thin_blood_alchemy"] if p["level"] == 2)
+    tb = make_char(conn, clan="thin-blood", sheet={"disc_thin_blood_alchemy": 1, "formulae": []}, xp_total=100)
+    p = xp.preview_spend(conn, tb, {"kind": "formula", "trait": lvl1})
+    assert p["ok"] and p["cost"] == 3
+    assert not xp.preview_spend(conn, tb, {"kind": "formula", "trait": lvl2})["ok"]        # needs 2 dots of Alchemy
+    upsert_settings(conn, banned_items={"formula": [lvl1]})
+    assert not xp.preview_spend(conn, tb, {"kind": "formula", "trait": lvl1})["ok"]
+    assert not any(f["name"] == lvl1 for f in xp.spend_options(tb, {"banned_items": {"formula": [lvl1]}})["formulas"])
+    upsert_settings(conn, banned_items={})
+    ghoul = make_char(conn, ctype="ghoul", clan="", sheet={}, domitor_clan="brujah")
+    g = xp.preview_spend(conn, ghoul, {"kind": "formula", "trait": lvl1})
+    assert not g["ok"] and any("Tattered Facade" in e for e in g["errors"])
+
+
+def test_ghoul_holds_at_most_five_level_one_powers_per_discipline(conn):
+    from chargen import v5_traits as v
+    names = [p["name"] for p in v.DISCIPLINE_POWERS["disc_potence"] if p["level"] == 1]
+    held = [{"discipline": "disc_potence", "name": f"X{i}", "level": 1} for i in range(5)]
+    ghoul = make_char(conn, ctype="ghoul", clan="", sheet={"disc_potence": 1, "powers": held}, domitor_clan="brujah")
+    p = xp.preview_spend(conn, ghoul, {"kind": "discipline", "trait": "disc_potence", "power_name": names[0]})
+    assert not p["ok"] and any("at most 5" in e for e in p["errors"])

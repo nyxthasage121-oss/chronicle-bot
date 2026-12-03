@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 from .. import xp
-from ..db import get_character, get_character_for_player, get_db, list_characters, upsert_settings
+from ..db import get_settings, get_character, get_character_for_player, get_db, list_characters, upsert_settings
 from ..deps import csrf_protect, require_auth, require_staff
 from ..main import _ctx, templates
 from ..xp_rules import HUMANITY_CONDITIONS
@@ -43,7 +43,7 @@ async def xp_page(request: Request, character_id: int, user: dict = Depends(requ
             criteria=xp.list_criteria(conn, active_only=True),
             claims=xp.list_claims(conn, character_id=character_id, limit=20),
             spends=xp.list_spends(conn, character_id=character_id, limit=30),
-            ledger=xp.ledger(conn, character_id, 40), options=xp.spend_options(char), wish=xp.wishlist(conn, char),
+            ledger=xp.ledger(conn, character_id, 40), options=xp.spend_options(char, get_settings(conn)), wish=xp.wishlist(conn, char),
             conditions=HUMANITY_CONDITIONS)
     return templates.TemplateResponse(request, "player/xp.html", _ctx(request, **ctx))
 

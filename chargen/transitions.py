@@ -130,8 +130,15 @@ def plan(conn, char: dict, kind: str, *, sire_id: int | None = None, sire_name: 
     flaw_dots = sum(d["dots"] for d in dropped if d["kind"] == "Flaw")
     if dropped:
         notes.append("Ghoul-specific Merits and Flaws are lost; the points are refunded for other Advantages the ST agrees to.")
-    if any(str(k).startswith("disc_") and int(sheet.get(k) or 0) > 0 for k in sheet) and ctype == "ghoul":
-        notes.append("Disciplines they already have are kept; the Storyteller reviews them against their new clan.")
+    ghoul_discs = []
+    if ctype == "ghoul":
+        labels = dict(v.V5_DISCIPLINES)
+        for k, label in v.V5_DISCIPLINES:
+            if int(sheet.get(k) or 0) > 0:
+                held = [p["name"] for p in sheet.get("powers") or [] if isinstance(p, dict) and p.get("discipline") == k]
+                ghoul_discs.append({"key": k, "label": label, "dots": int(sheet.get(k) or 0), "powers": held})
+        if ghoul_discs:
+            notes.append("Disciplines they already have are kept; the Storyteller reviews them against their new clan.")
     if sire and v.clan_slug(sire["clan"]) in ("thin-blood",):
         notes.append("The sire is a thin-blood — the Storyteller decides what that means for the childe.")
     settings = get_settings(conn)
@@ -141,7 +148,7 @@ def plan(conn, char: dict, kind: str, *, sire_id: int | None = None, sire_name: 
                 "sire_id": sire["id"] if sire else None, "sire_name": sire["name"] if sire else (sire_name or "").strip(),
                 "new_clan": clan, "new_generation": new_gen, "new_blood_potency": starting_blood_potency(new_gen),
                 "new_humanity": hum, "dropped": dropped, "keep_ghoul_traits": False,
-                "new_tier": "thinblood" if thin else "fledgling", "bane_choice": bane_choice,
+                "new_tier": "thinblood" if thin else "fledgling", "bane_choice": bane_choice, "ghoul_disciplines": ghoul_discs,
                 "bane_options": {"variant": variants.get(clan)} if clan in variants and not thin else {},
                 "refund_xp": max(0, merit_dots - flaw_dots) * XP_PER_DOT})
     return out
@@ -156,7 +163,7 @@ def request(conn, char: dict, kind: str, p: dict, note: str = "") -> int:
                        "VALUES (?,?,?,?,?,?,?,?,?)",
                        (char["id"], kind, p["from_type"], p.get("domitor"), p.get("sire_id"), p.get("sire_name"),
                         json.dumps({k: p[k] for k in ("new_clan", "new_generation", "new_blood_potency", "new_humanity", "dropped",
-                                                      "keep_ghoul_traits", "refund_xp", "notes", "domitor_clan", "discipline", "power", "new_tier", "bane_choice", "creation") if k in p}),
+                                                      "keep_ghoul_traits", "refund_xp", "notes", "domitor_clan", "discipline", "power", "new_tier", "bane_choice", "creation", "ghoul_disciplines") if k in p}),
                         (note or "").strip()[:500] or None, _now()))
     return cur.lastrowid
 

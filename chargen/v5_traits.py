@@ -175,7 +175,8 @@ def clan_slug(name: str) -> str:
     n = (name or "").strip().lower()
     if n.startswith("the "):
         n = n[4:]
-    return n.replace(" ", "-")
+    n = n.replace(" ", "-")
+    return "thin-blood" if n in ("duskborn", "dusk-born", "thinblood", "thin-blooded") else n     # Corebook glossary: duskborn = thin-blood
 
 
 def _slugs(restriction) -> list[str] | None:
