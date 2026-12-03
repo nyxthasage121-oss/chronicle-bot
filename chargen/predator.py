@@ -10,7 +10,8 @@ from .db import _j, _now, get_character, is_component_allowed, write_audit
 
 
 def today() -> str:
-    return datetime.now(ZoneInfo("America/New_York")).strftime("%Y-%m-%d")
+    from .clock import today_str
+    return today_str()
 
 
 def available_types(conn) -> list[str]:

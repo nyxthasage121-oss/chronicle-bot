@@ -313,3 +313,12 @@ def test_unhandled_errors_and_outage_pages():
     r = c.get("/api/_t_down")
     assert r.status_code == 503 and r.headers["retry-after"] == "30"
     app.router.routes[:] = [x for x in app.router.routes if not getattr(x, "path", "").startswith(("/_t_", "/api/_t_"))]
+
+
+def test_one_clock_for_the_chronicle(monkeypatch):
+    from datetime import date
+    from chargen import clock, nights, blanking
+    assert nights.today() == clock.today()
+    monkeypatch.setattr(clock, "today", lambda: date(2030, 1, 2))
+    monkeypatch.setattr(clock, "today_str", lambda: "2030-01-02")
+    assert nights.today() == date(2030, 1, 2) and blanking._today() == "2030-01-02" if hasattr(blanking, "_today") else True

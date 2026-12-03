@@ -10,7 +10,8 @@ _last_sync = 0.0
 
 
 def today() -> date:
-    return datetime.now(timezone.utc).date()
+    from .clock import today as _t
+    return _t()
 
 
 def list_schedules(conn) -> list[dict]:

@@ -1,7 +1,7 @@
 """Background blanking: knock some dots of a Background out for the night; they restore the next night.
 
 A character blanks their own Backgrounds; any member of a coterie can blank the coterie's shared Background,
-which takes the dots away from everyone. A blank belongs to the date (America/New_York) it was made on and stops
+which takes the dots away from everyone. A blank belongs to the date (the chronicle's time zone) it was made on and stops
 counting the next day; staff can restore everything early."""
 from __future__ import annotations
 
@@ -12,7 +12,8 @@ from .db import write_audit
 
 
 def today() -> str:
-    return datetime.now(ZoneInfo("America/New_York")).strftime("%Y-%m-%d")
+    from .clock import today_str
+    return today_str()
 
 
 def _blanked(conn, where: str, args: tuple) -> dict[str, int]:

@@ -266,7 +266,7 @@ def approve(conn, rid: int, reviewer: str, edits: dict | None = None) -> dict:
         sheet["humanity"] = int(p.get("new_humanity") if p.get("new_humanity") not in (None, "") else sheet.get("humanity") or 7)
         refund = 0 if p.get("keep_ghoul_traits") else int(p.get("refund_xp") or 0)
         delay = int((get_settings(conn) or {}).get("predator_delay_days") or 60)
-        avail = (datetime.now(ZoneInfo("America/New_York")) + timedelta(days=delay)).strftime("%Y-%m-%d")
+        avail = (__import__("chargen.clock", fromlist=["x"]).now() + timedelta(days=delay)).strftime("%Y-%m-%d")
         conn.execute("UPDATE characters SET character_type='kindred', character_tier=?, clan=?, sire=?, ghoul_regnant=NULL, "
                      "domitor_clan=NULL, predator_available_at=?, sheet_json=?, updated_at=? WHERE id=?",
                      (tier, clan, req["sire_name"], avail, _j(sheet), now, char["id"]))

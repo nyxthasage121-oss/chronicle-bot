@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 from . import notify
 from .db import get_settings
 
-TZ = ZoneInfo(os.getenv("CHRONICLE_TZ") or "America/New_York")
+from .clock import TZ
 
 
 def _deadline(period: dict) -> datetime:

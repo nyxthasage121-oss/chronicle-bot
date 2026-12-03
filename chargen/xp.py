@@ -195,8 +195,9 @@ def submit_claim(conn, char: dict, criteria_ids: list[int], rp_links: list[str],
     period = active_period(conn)
     if not period:
         raise ValueError("There's no open XP period right now.")
+    from .clock import today_str
     now = _now()
-    if not (period["opens_at"][:10] <= now[:10] <= period["closes_at"][:10]):
+    if not (period["opens_at"][:10] <= today_str() <= period["closes_at"][:10]):
         raise ValueError(f"{period['label']} isn't open for claims today.")
     if conn.execute("SELECT 1 FROM xp_claims WHERE character_id=? AND play_period_id=? AND status IN ('pending','approved')",
                     (char["id"], period["id"])).fetchone():
