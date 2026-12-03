@@ -24,6 +24,7 @@
     <a class="btn-ghost text-xs" href="/characters/{{ c.id }}/export/inconnu.json">Inconnu (JSON)</a>
     <a class="btn-ghost text-xs" href="/characters/{{ c.id }}/print" target="_blank">Print view</a>
     {% if c.is_approved %}<a class="btn-ghost text-xs" href="/characters/{{ c.id }}/xp">XP</a>{% endif %}
+    {% if c.is_approved and c.status == 'active' and c.character_type in ('mortal','ghoul') %}<a class="btn-ghost text-xs" href="/characters/{{ c.id }}/transition">{{ 'Become a ghoul or be Embraced' if c.character_type == 'mortal' else 'Be Embraced' }}</a>{% endif %}
   </div>
   {% include "partials/sheet_summary.html" %}
 

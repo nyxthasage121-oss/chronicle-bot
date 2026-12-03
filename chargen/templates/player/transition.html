@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}{{ c.name }} — change{% endblock %}
+{% block content %}
+<div class="max-w-3xl" x-data="transition({{ c.id }}, '{{ csrf_token }}')" x-init="refresh()">
+  <a href="/characters/{{ c.id }}" class="text-xs text-bone-600 hover:text-bone-300 font-cinzel tracking-widest">← {{ c.name }}</a>
+  <h1 class="font-cinzel text-3xl text-bone-200 mt-2 mb-1">{{ 'Become a ghoul or be Embraced' if c.character_type == 'mortal' else 'Be Embraced' }}</h1>
+  <p class="font-garamond text-bone-500 mb-5">The Storyteller approves every change. Nothing on your sheet changes until they do.</p>
+
+  <form method="post" action="/characters/{{ c.id }}/transition" class="gilded p-5 mb-5 space-y-3" @change="refresh()" @input.debounce.300ms="refresh()">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <div class="flex gap-4 font-garamond text-bone-300">
+      {% if c.character_type == 'mortal' %}<label><input type="radio" name="kind" value="ghoul" x-model="kind"> Become a ghoul</label>{% endif %}
+      <label><input type="radio" name="kind" value="embrace" x-model="kind"> Be Embraced</label></div>
+
+    <div x-show="kind==='ghoul'"><label class="block"><span class="font-garamond text-sm text-bone-400">Who is your domitor? (the Kindred whose blood sustains you — the Storyteller checks they're on the server)</span>
+      <input name="domitor" class="w-full text-sm" maxlength="80" :disabled="kind!=='ghoul'"></label></div>
+
+    <div x-show="kind==='embrace'" class="space-y-2">
+      <label class="block"><span class="font-garamond text-sm text-bone-400">Who Embraced you? (a Kindred character on this server — your clan and generation come from them)</span>
+        <select name="sire_id" class="w-full text-sm" x-model="sire" :disabled="kind!=='embrace'">
+          <option value="">— someone who isn't on the server —</option>
+          {% for k in kindred %}<option value="{{ k.id }}">{{ k.name }} ({{ k.clan }})</option>{% endfor %}</select></label>
+      <div x-show="!sire" class="grid sm:grid-cols-3 gap-2">
+        <input name="sire_name" placeholder="Their name" class="text-sm" maxlength="80"><input name="sire_clan" placeholder="Their clan" class="text-sm" maxlength="40">
+        <input type="number" name="sire_generation" placeholder="Their generation" min="1" max="15" class="text-sm"></div>
+      <div x-show="sire && p && p.errors.some(e => e.includes('generation'))"><input type="number" name="sire_generation" placeholder="Their generation" min="1" max="15" class="text-sm w-48"></div>
+    </div>
+    <label class="block"><span class="font-garamond text-sm text-bone-400">Anything the Storyteller should know (optional)</span>
+      <textarea name="note" rows="2" class="w-full text-sm" maxlength="500"></textarea></label>
+
+    <div class="gilded-inset p-3" x-show="p" x-cloak>
+      <template x-if="p">
+        <div class="font-garamond text-sm text-bone-300 space-y-1">
+          <template x-if="kind==='embrace' && p.new_clan">
+            <p>You would become <span class="text-bone-100" x-text="p.new_clan"></span>, generation <span x-text="p.new_generation"></span>,
+              Blood Potency <span x-text="p.new_blood_potency"></span>, Humanity <span x-text="p.new_humanity"></span>.</p></template>
+          <template x-if="p.dropped && p.dropped.length"><p>You would lose: <span x-text="p.dropped.map(d => d.name + ' ' + d.dots).join(', ')"></span>
+            <span x-show="p.refund_xp"> — refunded as <span x-text="p.refund_xp"></span> XP for new Advantages.</span></p></template>
+          <template x-for="n in p.notes"><p class="text-bone-500 text-xs" x-text="n"></p></template>
+          <template x-for="e in p.errors"><p class="text-blood-400" x-text="e"></p></template>
+        </div></template></div>
+    <button class="btn-send text-xs" :disabled="!kind || !p || p.errors.length > 0" :class="(kind && p && !p.errors.length) ? '' : 'opacity-40 cursor-not-allowed'">Ask the Storyteller</button>
+  </form>
+
+  {% if history %}<div class="gilded p-5 mb-8"><p class="label-gold mb-2">Your requests</p>
+    {% for r in history %}<div class="flex justify-between font-garamond text-sm text-bone-400 py-1">
+      <span>{{ 'Ghoul' if r.kind == 'ghoul' else 'Embrace' }} · {{ r.status }}{% if r.rejection_reason %} — {{ r.rejection_reason }}{% endif %}</span>
+      {% if r.status == 'pending' %}<form method="post" action="/characters/{{ c.id }}/transition/{{ r.id }}/cancel"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn-ghost text-xs">Cancel</button></form>{% endif %}</div>{% endfor %}</div>{% endif %}
+</div>
+<script>
+function transition(cid, tok) {
+  return { kind: '', sire: '', p: null,
+    async refresh() {
+      if (!this.kind) { this.p = null; return; }
+      const fd = new FormData(this.$root.querySelector('form')); const body = new URLSearchParams();
+      for (const [k, v] of fd.entries()) body.append(k, v);
+      try { this.p = await (await fetch(`/characters/${cid}/transition/preview`, { method: 'POST', body })).json(); }
+      catch (e) { this.p = { errors: ['Could not check that just now.'], notes: [] }; }
+    } };
+}
+</script>
+{% endblock %}

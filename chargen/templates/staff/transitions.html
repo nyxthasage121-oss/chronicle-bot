@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Embrace & ghouling{% endblock %}
+{% block content %}
+<div class="max-w-5xl">
+  <h1 class="font-cinzel text-3xl text-bone-200 mb-1">Embrace &amp; ghouling</h1>
+  <p class="font-garamond text-bone-500 mb-5">Numbers follow the Players Guide (p.143, p.151) and Corebook p.214. Change any of them before approving.</p>
+  {% for r in pending %}
+  <div class="gilded p-5 mb-4">
+    <p class="font-garamond text-bone-200 text-lg">{{ r.character_name }} <span class="text-bone-500 text-sm">· {{ r.player }} · {{ 'mortal → ghoul' if r.kind == 'ghoul' else r.from_type ~ ' → Kindred' }}</span></p>
+    {% if r.note %}<p class="font-garamond text-sm text-bone-400 italic">“{{ r.note }}”</p>{% endif %}
+    {% for n in r.plan.notes or [] %}<p class="font-garamond text-xs text-gold-500">⚑ {{ n }}</p>{% endfor %}
+    {% if r.kind == 'ghoul' %}<p class="font-garamond text-sm text-bone-300 mt-2">Domitor: <span class="text-bone-100">{{ r.domitor_name }}</span> — check they're on the server.</p>
+    {% else %}
+    <p class="font-garamond text-sm text-bone-300 mt-2">Sire: <span class="text-bone-100">{{ r.sire_name }}</span>{{ '' if r.sire_character_id else ' (not a character here)' }}
+      {% if r.plan.dropped %} · loses {{ r.plan.dropped | map(attribute='name') | join(', ') }}{% endif %}</p>
+    {% endif %}
+    <div class="flex flex-wrap gap-2 mt-3 items-end">
+      <form method="post" action="/staff/transitions/{{ r.id }}/approve" class="flex flex-wrap gap-2 items-end">
+        <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+        {% if r.kind == 'embrace' %}
+        {% for f, label, val, w in [('new_clan','Clan', r.plan.new_clan, 'w-32'), ('new_generation','Generation', r.plan.new_generation, 'w-20'), ('new_blood_potency','Blood Potency', r.plan.new_blood_potency, 'w-20'), ('new_humanity','Humanity', r.plan.new_humanity, 'w-20'), ('refund_xp','Refund XP', r.plan.refund_xp, 'w-20')] %}
+        <label class="font-garamond text-xs text-bone-500">{{ label }}<br><input name="{{ f }}" value="{{ val if val is not none else '' }}" class="text-sm {{ w }}"></label>{% endfor %}
+        <label class="font-garamond text-xs text-bone-400"><input type="checkbox" name="keep_ghoul_traits"> keep ghoul-specific Advantages</label>{% endif %}
+        <button class="btn-send text-xs">Approve</button></form>
+      <form method="post" action="/staff/transitions/{{ r.id }}/reject" class="flex gap-1"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+        <input name="reason" placeholder="Reason" class="text-xs w-48"><button class="btn-ghost text-xs">Reject</button></form>
+    </div>
+  </div>{% else %}<div class="gilded p-5 mb-4"><p class="font-garamond text-bone-600 italic">Nothing waiting.</p></div>{% endfor %}
+  {% if recent %}<div class="gilded p-5 mb-8"><p class="label-gold mb-2">Recent</p>
+    {% for r in recent %}<p class="font-garamond text-sm text-bone-500">{{ r.character_name }} — {{ r.kind }}, {{ r.status }}</p>{% endfor %}</div>{% endif %}
+</div>
+{% endblock %}

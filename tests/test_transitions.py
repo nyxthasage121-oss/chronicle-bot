@@ -1,0 +1,82 @@
+"""Mortal -> ghoul, mortal/ghoul -> Kindred."""
+import pytest
+
+from chargen import transitions as tr
+from chargen.db import create_character, get_character, get_db, update_character, upsert_player
+
+
+@pytest.fixture
+def conn(client_factory):
+    client_factory("player")
+    with get_db() as c:
+        yield c
+
+
+def mk(conn, name, owner, ctype="kindred", clan="ventrue", sheet=None, xp=0):
+    upsert_player(conn, owner, owner)
+    ch = create_character(conn, discord_id=owner, name=name, clan=clan, character_type=ctype,
+                          sheet_json={"humanity": 7, "merits": [], "flaws": [], "backgrounds": [], **(sheet or {})})
+    update_character(conn, ch["id"], is_approved=1, status="active")
+    return get_character(conn, ch["id"])
+
+
+def test_bp_table_matches_the_book():
+    assert [tr.starting_blood_potency(g) for g in (4, 6, 7, 8, 9, 10, 12, 13, 14)] == [5, 3, 3, 2, 2, 1, 1, 1, 0]
+
+
+def test_mortal_to_ghoul_needs_a_domitor_and_st(conn):
+    m = mk(conn, "Mort1", "tm1", "mortal")
+    assert tr.plan(conn, m, "ghoul")["errors"]
+    p = tr.plan(conn, m, "ghoul", domitor="Prince Vale")
+    rid = tr.request(conn, m, "ghoul", p)
+    assert get_character(conn, m["id"])["character_type"] == "mortal"       # nothing changes until the ST approves
+    tr.approve(conn, rid, "staff")
+    ch = get_character(conn, m["id"])
+    assert ch["character_type"] == "ghoul" and ch["ghoul_regnant"] == "Prince Vale"
+
+
+def test_mortal_embrace_follows_the_sire_and_loses_a_humanity(conn):
+    sire = mk(conn, "Sire2", "ts2", sheet={"generation": 10}, clan="tremere")
+    m = mk(conn, "Mort2", "tm2", "mortal", sheet={"humanity": 7})
+    p = tr.plan(conn, m, "embrace", sire_id=sire["id"])
+    assert (p["new_clan"], p["new_generation"], p["new_blood_potency"], p["new_humanity"]) == ("tremere", 11, 1, 6)
+    rid = tr.request(conn, m, "embrace", p)
+    with pytest.raises(ValueError):
+        tr.request(conn, m, "embrace", p)                                      # one at a time
+    tr.approve(conn, rid, "staff")
+    ch = get_character(conn, m["id"])
+    assert ch["character_type"] == "kindred" and ch["clan"] == "tremere" and ch["sire"] == "Sire2"
+    assert ch["sheet_json"]["generation"] == 11 and ch["sheet_json"]["humanity"] == 6 and ch["sheet_json"]["blood_potency"] == 1
+
+
+def test_ghoul_embrace_keeps_humanity_drops_ghoul_traits_and_refunds(conn):
+    sire = mk(conn, "Sire3", "ts3", sheet={"generation": 9}, clan="brujah")
+    g = mk(conn, "Ghoul3", "tg3", "ghoul", sheet={"humanity": 6, "disc_potence": 1,
+           "merits": [{"name": "Blood Empathy", "dots": 2}, {"name": "Iron Gullet", "dots": 1}], "flaws": [{"name": "Distressing Fangs", "dots": 1}]})
+    p = tr.plan(conn, g, "embrace", sire_id=sire["id"])
+    assert p["new_humanity"] == 6 and [d["name"] for d in p["dropped"]] == ["Blood Empathy", "Distressing Fangs"]
+    assert p["refund_xp"] == 3                                                  # (2 merit dots - 1 flaw dot) x 3 XP
+    rid = tr.request(conn, g, "embrace", p)
+    tr.approve(conn, rid, "staff", {"new_blood_potency": 2})                    # ST edits a number first
+    ch = get_character(conn, g["id"])
+    names = [e["name"] for e in ch["sheet_json"]["merits"] + ch["sheet_json"]["flaws"]]
+    assert names == ["Iron Gullet"] and ch["sheet_json"]["disc_potence"] == 1    # disciplines are kept
+    assert ch["sheet_json"]["blood_potency"] == 2 and ch["xp_total"] == 3
+
+
+def test_sire_must_be_someone_elses_approved_kindred(conn):
+    m = mk(conn, "Mort4", "tm4", "mortal")
+    own = mk(conn, "Own4", "tm4", sheet={"generation": 10})
+    assert tr.plan(conn, m, "embrace", sire_id=own["id"])["errors"]
+    npc = tr.plan(conn, m, "embrace", sire_name="Old Nan", sire_clan="Nosferatu", sire_generation=8)
+    assert not npc["errors"] and npc["new_generation"] == 9 and npc["new_clan"] == "nosferatu"
+    assert any("Storyteller" in n for n in npc["notes"])
+
+
+def test_pages_render(client_factory):
+    player = client_factory("player")
+    with get_db() as c:
+        m = mk(c, "PageMort", "111111111111111111", "mortal")
+    assert "Be Embraced" in player.get(f"/characters/{m['id']}/transition").text
+    staff = client_factory("staff")
+    assert staff.get("/staff/transitions").status_code == 200

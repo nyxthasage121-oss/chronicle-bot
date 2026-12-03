@@ -1,0 +1,209 @@
+"""Changing what a character is after creation: Mortal -> Ghoul, Mortal -> Kindred, Ghoul -> Kindred.
+
+Rules come from the V5 Players Guide p.143 ("What Happens If a Ghoul is Embraced?") and p.151
+("Corrupting Embrace"), and Corebook p.214 (Generation and Blood Potency table):
+  * The new Kindred's clan is their sire's, and their generation is one lower than the sire's.
+  * Blood Potency starts at the lowest value of that generation's bracket.
+  * A Ghoul's Humanity stays the same; a Mortal loses 1 (the Corrupting Embrace option).
+  * Ghoul-specific Merits and Flaws are lost and their points refunded, to be spent on other
+    Advantages the Storyteller agrees to — or the ST may let them stay.
+  * Disciplines a ghoul already has are kept (the books don't reset them); the ST reviews them.
+The player asks, the Storyteller approves, and may change any number in the plan first.
+"""
+from __future__ import annotations
+
+import json
+
+from . import v5_traits as v
+from .db import _j, _now, get_character, write_audit
+
+# generation -> lowest Blood Potency in its bracket (Corebook p.214)
+BP_MIN = {4: 5, 5: 4, 6: 3, 7: 3, 8: 2, 9: 2, 10: 1, 11: 1, 12: 1, 13: 1, 14: 0, 15: 0, 16: 0}
+_GHOUL_ONLY = {m["name"].lower() for m in v.MERIT_CATALOG + v.FLAW_CATALOG if m.get("category") == "Ghoul specific"}
+XP_PER_DOT = 3
+
+
+def starting_blood_potency(generation: int | None) -> int | None:
+    if generation is None:
+        return None
+    return BP_MIN.get(generation, 5 if generation < 4 else 0)
+
+
+def _ghoul_traits(sheet: dict) -> list[dict]:
+    out = []
+    for key, label in (("merits", "Merit"), ("flaws", "Flaw")):
+        for e in sheet.get(key) or []:
+            if isinstance(e, dict) and str(e.get("name", "")).lower() in _GHOUL_ONLY:
+                out.append({"name": e["name"], "dots": int(e.get("dots") or 0), "kind": label})
+    return out
+
+
+def plan(conn, char: dict, kind: str, *, sire_id: int | None = None, sire_name: str = "", sire_clan: str = "",
+         sire_generation: int | None = None, domitor: str = "") -> dict:
+    """Work out what would change. Returns {errors, notes, ...numbers}; the ST can edit the numbers."""
+    errors: list[str] = []
+    notes: list[str] = []
+    ctype = char.get("character_type") or "kindred"
+    sheet = char.get("sheet_json") if isinstance(char.get("sheet_json"), dict) else {}
+    out = {"kind": kind, "errors": errors, "notes": notes, "from_type": ctype}
+    if not char.get("is_approved") or char.get("status") != "active":
+        errors.append("Only an approved, active character can change.")
+    if kind == "ghoul":
+        if ctype != "mortal":
+            errors.append("Only a mortal can become a ghoul.")
+        if not (domitor or "").strip():
+            errors.append("Name the Kindred whose blood sustains them (the domitor).")
+        out.update({"domitor": (domitor or "").strip()})
+        notes.append("The Storyteller confirms the domitor is on the server.")
+        return out
+    if kind != "embrace":
+        errors.append("Choose what is changing.")
+        return out
+    if ctype not in ("mortal", "ghoul"):
+        errors.append("Only a mortal or ghoul can be Embraced.")
+    sire = get_character(conn, sire_id) if sire_id else None
+    if sire_id and (not sire or (sire.get("character_type") or "kindred") != "kindred" or not sire.get("is_approved")):
+        errors.append("The sire has to be an approved Kindred character on this server.")
+        sire = None
+    if sire and sire["id"] == char["id"]:
+        errors.append("A character can't Embrace themselves.")
+    if sire and sire["discord_id"] == char["discord_id"]:
+        errors.append("The sire has to be someone else's character.")
+    if not sire and not sire_id:
+        # an NPC sire: the requester says what they are and the ST checks it
+        if not (sire_name or "").strip():
+            errors.append("Name who Embraced this character.")
+        notes.append("Sire isn't a character on the server — the Storyteller will check the clan and generation.")
+    clan = v.clan_slug(sire["clan"]) if sire else v.clan_slug(sire_clan)
+    gen_src = (sire.get("sheet_json") or {}).get("generation") if sire else sire_generation
+    try:
+        sire_gen = int(gen_src) if gen_src not in (None, "") else None
+    except (TypeError, ValueError):
+        sire_gen = None
+    if not clan:
+        errors.append("The sire's clan is needed.")
+    if sire_gen is None:
+        errors.append("The sire's generation isn't on their sheet — enter it" if sire else "Enter the sire's generation.")
+    new_gen = (sire_gen + 1) if sire_gen else None
+    if new_gen and new_gen > 16:
+        errors.append("That would be past 16th generation.")
+    hum = int(sheet.get("humanity") or 7)
+    if ctype == "mortal":
+        hum = max(0, hum - 1)
+        notes.append("Corrupting Embrace: a mortal loses 1 Humanity (Players Guide p.151).")
+    else:
+        notes.append("A ghoul keeps the Humanity they had (Players Guide p.143).")
+    dropped = _ghoul_traits(sheet) if ctype == "ghoul" else []
+    merit_dots = sum(d["dots"] for d in dropped if d["kind"] == "Merit")
+    flaw_dots = sum(d["dots"] for d in dropped if d["kind"] == "Flaw")
+    if dropped:
+        notes.append("Ghoul-specific Merits and Flaws are lost; the points are refunded for other Advantages the ST agrees to.")
+    if any(str(k).startswith("disc_") and int(sheet.get(k) or 0) > 0 for k in sheet) and ctype == "ghoul":
+        notes.append("Disciplines they already have are kept; the Storyteller reviews them against their new clan.")
+    if sire and v.clan_slug(sire["clan"]) in ("thin-blood",):
+        notes.append("The sire is a thin-blood — the Storyteller decides what that means for the childe.")
+    out.update({"sire_id": sire["id"] if sire else None, "sire_name": sire["name"] if sire else (sire_name or "").strip(),
+                "new_clan": clan, "new_generation": new_gen, "new_blood_potency": starting_blood_potency(new_gen),
+                "new_humanity": hum, "dropped": dropped, "keep_ghoul_traits": False,
+                "refund_xp": max(0, merit_dots - flaw_dots) * XP_PER_DOT})
+    return out
+
+
+def request(conn, char: dict, kind: str, p: dict, note: str = "") -> int:
+    if p["errors"]:
+        raise ValueError(" ".join(p["errors"]))
+    if conn.execute("SELECT 1 FROM transition_requests WHERE character_id=? AND status='pending'", (char["id"],)).fetchone():
+        raise ValueError("This character already has a change waiting on staff.")
+    cur = conn.execute("INSERT INTO transition_requests (character_id, kind, from_type, domitor_name, sire_character_id, sire_name, plan, note, created_at) "
+                       "VALUES (?,?,?,?,?,?,?,?,?)",
+                       (char["id"], kind, p["from_type"], p.get("domitor"), p.get("sire_id"), p.get("sire_name"),
+                        json.dumps({k: p[k] for k in ("new_clan", "new_generation", "new_blood_potency", "new_humanity", "dropped",
+                                                      "keep_ghoul_traits", "refund_xp", "notes") if k in p}),
+                        (note or "").strip()[:500] or None, _now()))
+    return cur.lastrowid
+
+
+def get(conn, rid: int) -> dict | None:
+    r = conn.execute("SELECT * FROM transition_requests WHERE id=?", (rid,)).fetchone()
+    if r:
+        r["plan"] = json.loads(r["plan"] or "{}")
+    return r
+
+
+def list_requests(conn, status: str | None = None, character_id: int | None = None) -> list[dict]:
+    where, args = ["1=1"], []
+    if status:
+        where.append("t.status=?"); args.append(status)
+    if character_id:
+        where.append("t.character_id=?"); args.append(character_id)
+    rows = conn.execute(f"""SELECT t.*, c.name AS character_name, c.clan AS old_clan, COALESCE(pp.username, c.discord_id) AS player
+                            FROM transition_requests t JOIN characters c ON c.id=t.character_id
+                            LEFT JOIN player_profiles pp ON pp.discord_id=c.discord_id
+                            WHERE {' AND '.join(where)} ORDER BY t.id DESC LIMIT 100""", args).fetchall()
+    for r in rows:
+        r["plan"] = json.loads(r["plan"] or "{}")
+    return rows
+
+
+def cancel(conn, rid: int, character_id: int) -> bool:
+    return conn.execute("UPDATE transition_requests SET status='cancelled', reviewed_at=? WHERE id=? AND character_id=? AND status='pending'",
+                        (_now(), rid, character_id)).rowcount > 0
+
+
+def reject(conn, rid: int, reviewer: str, reason: str) -> None:
+    reason = (reason or "").strip()
+    if not reason:
+        raise ValueError("Say why.")
+    if not conn.execute("UPDATE transition_requests SET status='rejected', reviewed_by=?, reviewed_at=?, rejection_reason=? "
+                        "WHERE id=? AND status='pending'", (reviewer, _now(), reason[:300], rid)).rowcount:
+        raise ValueError("That request isn't waiting.")
+    write_audit(conn, reviewer, "reject_transition", "transition", rid, after={"reason": reason})
+
+
+def approve(conn, rid: int, reviewer: str, edits: dict | None = None) -> dict:
+    """The ST approves, optionally changing the plan's numbers first. Applies the change to the character."""
+    req = get(conn, rid)
+    if not req or req["status"] != "pending":
+        raise ValueError("That request isn't waiting.")
+    char = get_character(conn, req["character_id"])
+    if not char or char["status"] != "active":
+        raise ValueError("The character isn't active.")
+    p = {**req["plan"], **{k: x for k, x in (edits or {}).items() if x is not None}}
+    sheet = json.loads(json.dumps(char["sheet_json"] if isinstance(char["sheet_json"], dict) else {}))
+    now = _now()
+    if req["kind"] == "ghoul":
+        if (char.get("character_type") or "kindred") != "mortal":
+            raise ValueError("The character is no longer a mortal.")
+        sheet.pop("blood_potency", None)
+        conn.execute("UPDATE characters SET character_type='ghoul', character_tier='ghoul', ghoul_regnant=?, sheet_json=?, updated_at=? WHERE id=?",
+                     (req["domitor_name"], _j(sheet), now, char["id"]))
+        summary = {"became": "ghoul", "domitor": req["domitor_name"]}
+    else:
+        if (char.get("character_type") or "kindred") not in ("mortal", "ghoul"):
+            raise ValueError("The character is already Kindred.")
+        clan, gen = (p.get("new_clan") or "").strip(), p.get("new_generation")
+        if not clan or not gen:
+            raise ValueError("Set the clan and generation before approving.")
+        bp = p.get("new_blood_potency")
+        bp = starting_blood_potency(int(gen)) if bp in (None, "") else int(bp)
+        dropped = [] if p.get("keep_ghoul_traits") else _ghoul_traits(sheet)
+        names = {d["name"].lower() for d in dropped}
+        for key in ("merits", "flaws"):
+            sheet[key] = [e for e in (sheet.get(key) or []) if not (isinstance(e, dict) and str(e.get("name", "")).lower() in names)]
+        sheet["generation"] = int(gen)
+        sheet["blood_potency"] = bp
+        sheet["humanity"] = int(p.get("new_humanity") if p.get("new_humanity") not in (None, "") else sheet.get("humanity") or 7)
+        refund = 0 if p.get("keep_ghoul_traits") else int(p.get("refund_xp") or 0)
+        conn.execute("UPDATE characters SET character_type='kindred', character_tier='fledgling', clan=?, sire=?, ghoul_regnant=NULL, "
+                     "sheet_json=?, updated_at=? WHERE id=?", (clan, req["sire_name"], _j(sheet), now, char["id"]))
+        if refund:
+            conn.execute("UPDATE characters SET xp_total = xp_total + ? WHERE id=?", (refund, char["id"]))
+            conn.execute("INSERT INTO ledger_entries (character_id, entry_type, xp_delta, reference_type, reference_id, note, created_by, created_at) "
+                         "VALUES (?, 'adjustment', ?, 'transition', ?, ?, ?, ?)",
+                         (char["id"], refund, rid, "Refund for ghoul-specific Advantages lost in the Embrace", reviewer, now))
+        summary = {"became": "kindred", "clan": clan, "generation": int(gen), "blood_potency": bp, "humanity": sheet["humanity"],
+                   "dropped": [d["name"] for d in dropped], "refund_xp": refund}
+    conn.execute("UPDATE transition_requests SET status='approved', reviewed_by=?, reviewed_at=?, plan=? WHERE id=?",
+                 (reviewer, now, json.dumps({**p, "applied": summary}), rid))
+    write_audit(conn, reviewer, "approve_transition", "character", char["id"], after=summary)
+    return summary

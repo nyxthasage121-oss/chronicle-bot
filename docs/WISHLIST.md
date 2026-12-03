@@ -3,18 +3,13 @@
 Things we want but haven't built. Roughly in the order we plan to tackle them.
 
 ## Done
+- **Mortal → Ghoul, Mortal → Kindred, Ghoul → Kindred** (Players Guide p.143 and p.151, Corebook p.214): player asks, Storyteller approves and can edit the numbers. Clan and generation come from the sire; Blood Potency starts at the bottom of that generation's bracket; mortals lose 1 Humanity, ghouls keep theirs; ghoul-specific Merits/Flaws are dropped and refunded as XP; Disciplines are kept. A character can only be in one coterie unless staff turn that on.
 - Player **XP wishlist** (private plan of future spends; saved on the server, priced live, "Send" turns an item into a spend request).
 - **Coterie v1** (rules from the Corebook p.195-196 and Players Guide ch.5): founding, invitations (the invited player accepts), pool of 1 free dot per player + Flaw dots, books' lists of Backgrounds/Merits/Domain Merits/clan Merits/Flaws, every member must agree before sign-off, staff sign-off, member requests for active coteries, Background donations (1 dot each by default). Staff toggles: 2 dots for small groups, strong-coterie bonus, Flaw cap, Domain cap, personal Advantage dots, donation cap, member limit.
 
 ## Next up
-1. **Character transitions after creation** (staff-approved):
-   - Mortal → Ghoul, Mortal → Embraced Kindred, Ghoul → Embraced Kindred.
-   - Everything carries over except ghoul-only Merits/Flaws, which are dropped.
-   - The Storyteller must approve. The request names the Kindred who Embraced them, so their clan and generation fill in automatically; that person must be on the server.
-   - Humanity drops by 1 (per the books).
-   - **Open — need the books:** the Blood Potency a newly Embraced character starts with, and whether Disciplines a ghoul already has are kept or reset. (Plan: the approving ST sets both, with defaults, until we confirm.)
-   - A ghoul's domitor doesn't have to be the sire; ghouls get stolen.
-2. **Coterie follow-ups:** coterie Boons and Debts; Bonus dot by coterie type (optional rule, Players Guide p.170); a character in several coteries (costs 1 dot / 3 XP each extra, Players Guide p.170); coterie XP advances after sign-off (Domain and named traits), a Discord `/coterie status` embed in the bot, Background "blanking" for the night, coterie XP spend funding.
+1. **Coterie follow-ups:** coterie XP advances after sign-off (members spend XP to add dots to a signed-off coterie — Advantages cost 3 XP a dot), coterie Boons and Debts, the optional coterie-type bonus dot (Players Guide p.170), a Discord `/coterie status` embed, "blanking" a shared Background for the night.
+2. **Transitions, follow-ups:** a bot notification when a request is decided; deciding what a newly Embraced character must still choose (predator type, clan bane/compulsion); checking a kept ghoul Discipline against the new clan.
 
 ## Other character types to create
 A lot of work; each needs its own creation flow and stat block, to be detailed later.
