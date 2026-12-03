@@ -225,6 +225,8 @@ def approve_claim(conn, claim_id: int, reviewer_id: str, award: int | None = Non
                  "VALUES (?, 'earn', ?, ?, 'claim', ?, ?, ?)",
                  (char["id"], amount, claim_id, f"Claim approved ({claim['xp_claimed']} claimed)", reviewer_id, now))
     write_audit(conn, reviewer_id, "approve_claim", "claim", claim_id, after={"awarded": amount})
+    from . import notify
+    notify.tell_owner(conn, char["id"], f"✅ XP claim approved for {char['name']}", f"+{amount} XP awarded.", f"/characters/{char['id']}/xp")
     return get_claim(conn, claim_id)
 
 
@@ -237,6 +239,8 @@ def reject_claim(conn, claim_id: int, reviewer_id: str, reason: str) -> dict:
     conn.execute("UPDATE xp_claims SET status='rejected', reviewed_by=?, reviewed_at=?, rejection_reason=? WHERE id=?",
                  (reviewer_id, _now(), reason.strip()[:300], claim_id))
     write_audit(conn, reviewer_id, "reject_claim", "claim", claim_id, after={"reason": reason})
+    from . import notify
+    notify.tell_owner(conn, claim["character_id"], "📋 XP claim not approved", reason.strip()[:300], f"/characters/{claim['character_id']}/xp")
     return get_claim(conn, claim_id)
 
 
@@ -704,6 +708,8 @@ def approve_spend(conn, spend_id: int, reviewer_id: str) -> dict:
                  (char["id"], -spend["verified_cost"], spend_id,
                   f"{spend['trait_name']} {spend['current_dots']}→{spend['new_dots']}", reviewer_id, now))
     write_audit(conn, reviewer_id, "approve_spend", "spend", spend_id, after={"cost": spend["verified_cost"], "trait": spend["trait_name"]})
+    from . import notify
+    notify.tell_owner(conn, char["id"], f"✅ Purchase approved: {spend['trait_name']}", f"{spend['verified_cost']} XP spent.", f"/characters/{char['id']}/xp")
     return get_spend(conn, spend_id)
 
 
@@ -720,6 +726,8 @@ def reject_spend(conn, spend_id: int, reviewer_id: str, reason: str) -> dict:
         conn.execute("UPDATE spend_requests SET status='rejected', reviewed_by=?, reviewed_at=?, rejection_reason=? WHERE id=?",
                      (reviewer_id, now, f"The purchase it builds on (#{spend_id}) was rejected.", r["id"]))
     write_audit(conn, reviewer_id, "reject_spend", "spend", spend_id, after={"reason": reason})
+    from . import notify
+    notify.tell_owner(conn, spend["character_id"], f"📋 Purchase not approved: {spend['trait_name']}", reason.strip()[:300], f"/characters/{spend['character_id']}/xp")
     return get_spend(conn, spend_id)
 
 

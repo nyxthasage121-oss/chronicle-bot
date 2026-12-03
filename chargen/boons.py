@@ -157,7 +157,22 @@ def propose(conn, discord_id: str, my_side: str, my_character_id: int | None, my
         "debtor_name, other_tier, description, status, proposed_by) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
         (size, cred["character"], cred["coterie"], cred["name"], debt["character"], debt["coterie"], debt["name"], tier, description,
          "active" if npc else "proposed", me_c or next(iter(chars), None)))
+    if not npc:
+        _tell_side(conn, cur.lastrowid, "debtor" if my_side == "creditor" else "creditor", "🤝 A boon is waiting for you",
+                   f"{description[:200]} — confirm or decline it on the Boons & Debts page.")
     return cur.lastrowid
+
+
+def _tell_side(conn, boon_id: int, side: str, title: str, body: str) -> None:
+    """Tell whoever is on one side of a boon (a character's player, or every member of a coterie)."""
+    from . import notify
+    r = conn.execute("SELECT * FROM boons WHERE id=?", (boon_id,)).fetchone()
+    if not r:
+        return
+    if r[f"{side}_character_id"]:
+        notify.tell_owner(conn, r[f"{side}_character_id"], title, body, "/boons")
+    elif r[f"{side}_coterie_id"]:
+        notify.tell_coterie(conn, r[f"{side}_coterie_id"], title, body, "/boons")
 
 
 def _need(conn, boon_id: int, discord_id: str, side: str | None, statuses=LIVE) -> dict:
@@ -178,6 +193,9 @@ def respond(conn, boon_id: int, discord_id: str, accept: bool) -> str:
     if not mine or b["proposed_by"] in chars:
         raise ValueError("Only the other party can answer a proposal.")
     conn.execute("UPDATE boons SET status=? WHERE id=?", ("active" if accept else "rejected", boon_id))
+    answered = "debtor" if "debtor" in mine else "creditor"
+    _tell_side(conn, boon_id, "creditor" if answered == "debtor" else "debtor",
+               "🤝 Boon confirmed" if accept else "🤝 Boon declined", (b["description"] or "")[:200])
     return "Recorded." if accept else "Declined."
 
 

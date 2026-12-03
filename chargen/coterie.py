@@ -471,6 +471,8 @@ def approve(conn, coterie_id: int, reviewer: str) -> None:
         raise ValueError("That coterie isn't waiting for sign-off.")
     conn.execute("UPDATE coteries SET creation_state='active', return_reason=NULL, updated_at=? WHERE id=?", (_now(), coterie_id))
     write_audit(conn, reviewer, "approve_coterie", "coterie", coterie_id)
+    from . import notify
+    notify.tell_coterie(conn, coterie_id, f"✅ {co['name']} signed off", "Staff approved your coterie.", f"/coteries/{coterie_id}")
 
 
 def send_back(conn, coterie_id: int, reviewer: str, reason: str) -> None:
@@ -483,6 +485,8 @@ def send_back(conn, coterie_id: int, reviewer: str, reason: str) -> None:
     conn.execute("UPDATE coteries SET creation_state='forming', return_reason=?, updated_at=? WHERE id=?",
                  (reason[:500], _now(), coterie_id))
     write_audit(conn, reviewer, "return_coterie", "coterie", coterie_id, after={"reason": reason})
+    from . import notify
+    notify.tell_coterie(conn, coterie_id, f"📋 {co['name']} sent back", reason[:300], f"/coteries/{coterie_id}")
 
 
 def disband(conn, coterie_id: int, actor: str) -> None:

@@ -36,7 +36,17 @@ async def dashboard(request: Request, user: dict = Depends(require_staff)):
         locks = predator_locks(conn)
     return templates.TemplateResponse(request, "staff/dashboard.html", _ctx(
         request, stats=stats, pending=pending, budgets=budgets, tiers=TIERS, predator_locks=locks,
-        backup_health=__import__('chargen.backup', fromlist=['health']).health()))
+        backup_health=__import__('chargen.backup', fromlist=['health']).health(), cs=cs))
+
+
+@router.post("/notifications")
+async def save_notifications(request: Request, user: dict = Depends(require_staff), _: None = Depends(csrf_protect)):
+    form = await request.form()
+    with get_db() as conn:
+        upsert_settings(conn, actor_id=str(user["id"]), notify_enabled=1 if form.get("notify_enabled") == "on" else 0,
+                        notify_dm=1 if form.get("notify_dm") == "on" else 0)
+    _flash(request, "Notification settings saved.")
+    return RedirectResponse(url="/staff", status_code=303)
 
 
 @router.post("/settings")

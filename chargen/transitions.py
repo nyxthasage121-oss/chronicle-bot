@@ -203,6 +203,10 @@ def reject(conn, rid: int, reviewer: str, reason: str) -> None:
                         "WHERE id=? AND status='pending'", (reviewer, _now(), reason[:300], rid)).rowcount:
         raise ValueError("That request isn't waiting.")
     write_audit(conn, reviewer, "reject_transition", "transition", rid, after={"reason": reason})
+    from . import notify
+    r = conn.execute("SELECT character_id FROM transition_requests WHERE id=?", (rid,)).fetchone()
+    if r:
+        notify.tell_owner(conn, r["character_id"], "📋 Request not approved", reason[:300], f"/characters/{r['character_id']}")
 
 
 def approve(conn, rid: int, reviewer: str, edits: dict | None = None) -> dict:
@@ -278,4 +282,6 @@ def approve(conn, rid: int, reviewer: str, edits: dict | None = None) -> dict:
     conn.execute("UPDATE transition_requests SET status='approved', reviewed_by=?, reviewed_at=?, plan=? WHERE id=?",
                  (reviewer, now, json.dumps({**p, "applied": summary}), rid))
     write_audit(conn, reviewer, "approve_transition", "character", char["id"], after=summary)
+    from . import notify
+    notify.tell_owner(conn, char["id"], f"✅ Request approved for {char['name']}", "Staff approved it — check your character page for what changed.", f"/characters/{char['id']}")
     return summary

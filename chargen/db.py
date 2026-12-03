@@ -389,6 +389,10 @@ def approve_character(conn, character_id: int, reviewer_id: str) -> dict:
     conn.execute("UPDATE characters SET creation_xp=? WHERE id=?", (left, character_id))
     write_audit(conn, reviewer_id, "approve_character", "character", character_id,
                 after={"is_approved": 1, "creation_xp": left})
+    from . import notify
+    notify.send(conn, char["discord_id"], f"✅ {char['name']} approved",
+                "Your Mawla sheet is approved." if char.get("mawla_of_character_id") else "Staff approved your character. It's now active.",
+                f"/characters/{character_id}")
     return get_character(conn, character_id)
 
 
@@ -401,7 +405,10 @@ def reject_character(conn, character_id: int, reviewer_id: str, reason: str) -> 
     """, (reason, now, now, character_id))
     write_audit(conn, reviewer_id, "reject_character", "character", character_id,
                 after={"status": "pending", "reason": reason})
-    return get_character(conn, character_id)
+    from . import notify
+    ch = get_character(conn, character_id)
+    notify.send(conn, ch["discord_id"], f"📋 {ch['name']} sent back", f"Staff returned it with a note: {reason}", f"/characters/{character_id}")
+    return ch
 
 
 def list_audit(conn, limit: int = 40) -> list[dict]:
@@ -548,7 +555,7 @@ def upsert_settings(conn, actor_id: str | None = None, **kwargs) -> dict:
         "active_ruleset", "homebrew_tier_budgets", "unlocked_predator_types",
         "max_chars_per_player", "in_memoriam_enabled", "creation_mode",
         "optional_occult_rules", "low_clans", "creation_max_dots", "creation_max_disc",
-        "disabled_books", "banned_items", "xp_cap_enabled", "xp_cap_amount", "coterie_max_members", "coterie_free_dots_per_member", "coterie_small_group_bonus", "coterie_bonus_pool", "coterie_flaw_cap", "coterie_domain_creation_cap", "coterie_personal_dots_cap", "coterie_donation_cap", "coterie_multi_allowed", "predator_delay_days", "loresheet_limit_enabled", "loresheet_limit", "homebrew_animals_enabled", "mawlai_group_size",
+        "disabled_books", "banned_items", "xp_cap_enabled", "xp_cap_amount", "coterie_max_members", "coterie_free_dots_per_member", "coterie_small_group_bonus", "coterie_bonus_pool", "coterie_flaw_cap", "coterie_domain_creation_cap", "coterie_personal_dots_cap", "coterie_donation_cap", "coterie_multi_allowed", "predator_delay_days", "loresheet_limit_enabled", "loresheet_limit", "homebrew_animals_enabled", "mawlai_group_size", "notify_enabled", "notify_dm",
     }
     # Back-compat: 'in_memoriam' was a discrete active_ruleset value before
     # migration 040. It's now an orthogonal flag — translate a legacy POST

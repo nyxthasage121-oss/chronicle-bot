@@ -11,7 +11,10 @@ import os
 
 import discord
 from discord import app_commands
+from discord.ext import tasks
 from dotenv import load_dotenv
+
+from . import api
 
 load_dotenv()
 log = logging.getLogger("chargen.bot")
@@ -33,6 +36,34 @@ def link_message(url: str) -> str:
             f"Sign in with Discord to start a character or resume a draft:\n{url}")
 
 
+def build_embed(item: dict) -> discord.Embed:
+    e = discord.Embed(title=item["title"], description=item.get("body") or None, color=0xC8A85B)
+    if item.get("path"):
+        e.url = web_url() + item["path"]
+    return e
+
+
+async def deliver(client: discord.Client, item: dict) -> None:
+    """Post one queued notification where the player asked for it, and tell the site how it went."""
+    mention = f"<@{item['discord_id']}>"
+    try:
+        if item.get("channel_id"):
+            channel = client.get_channel(int(item["channel_id"])) or await client.fetch_channel(int(item["channel_id"]))
+            await channel.send(content=mention, embed=build_embed(item),
+                               allowed_mentions=discord.AllowedMentions(users=[discord.Object(id=int(item["discord_id"]))]))
+        else:
+            user = await client.fetch_user(int(item["discord_id"]))
+            await user.send(embed=build_embed(item))
+        await api.ack(item["id"], True)
+    except discord.NotFound:                       # the ticket channel was closed or deleted
+        await api.ack(item["id"], False, "channel gone", drop_channel=True)
+    except discord.Forbidden:
+        await api.ack(item["id"], False, "no permission to post there")
+    except Exception as exc:                       # noqa: BLE001
+        log.warning("Notification %s failed: %s", item.get("id"), exc)
+        await api.ack(item["id"], False, str(exc)[:200])
+
+
 class Character(app_commands.Group):
     def __init__(self) -> None:
         super().__init__(name="character", description="Chronicle characters")
@@ -40,6 +71,11 @@ class Character(app_commands.Group):
     @app_commands.command(name="new", description="Get the link to create a character")
     async def new(self, interaction: discord.Interaction) -> None:
         url = web_url() + "/"
+        if api.enabled() and interaction.channel_id:          # remember where to tell them how it goes
+            try:
+                await api.remember_channel(interaction.user.id, interaction.channel_id, interaction.guild_id)
+            except Exception as exc:                          # noqa: BLE001
+                log.warning("Could not save the channel: %s", exc)
         await interaction.response.send_message(
             link_message(url), view=build_link_view(url), ephemeral=True)
 
@@ -50,7 +86,17 @@ class ChargenBot(discord.Client):
         self.tree = app_commands.CommandTree(self)
         self.tree.add_command(Character())
 
+    @tasks.loop(seconds=20)
+    async def notifications(self) -> None:
+        try:
+            for item in await api.pending():
+                await deliver(self, item)
+        except Exception as exc:                              # noqa: BLE001
+            log.warning("Notification check failed: %s", exc)
+
     async def setup_hook(self) -> None:
+        if api.enabled():
+            self.notifications.start()
         guild_id = os.getenv("DISCORD_GUILD_ID")
         if guild_id:
             guild = discord.Object(id=int(guild_id))
