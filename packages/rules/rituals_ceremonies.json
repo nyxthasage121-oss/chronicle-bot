@@ -923,7 +923,9 @@
         "Ashes to Ashes",
         "The Binding Fetter"
       ],
-      "prerequisite_mode": "any"
+      "prerequisite_mode": "any",
+      "source": "fall-of-london",
+      "prerequisite_verified": "vtm-wiki"
     },
     {
       "name": "Summon Spirit",
@@ -963,7 +965,9 @@
       "ingredients": "The black book given during Shalimite indoctrination",
       "prerequisite_powers": [
         "Oblivion's Sight"
-      ]
+      ],
+      "source": "cults-of-the-blood-gods",
+      "prerequisite_verified": "vtm-wiki"
     },
     {
       "name": "Ashen Relic",
@@ -976,7 +980,9 @@
         "Ashes to Ashes",
         "Oblivion's Sight"
       ],
-      "prerequisite_mode": "any"
+      "prerequisite_mode": "any",
+      "source": "book-of-nod-apocrypha",
+      "prerequisite_verified": "vtm-wiki"
     },
     {
       "name": "Awaken the Homuncular Servant",
@@ -1002,7 +1008,9 @@
       "ingredients": "A small piece of aluminum mesh",
       "prerequisite_powers": [
         "Shadow Cast"
-      ]
+      ],
+      "source": "sabbat",
+      "prerequisite_verified": "vtm-wiki"
     },
     {
       "name": "Compel Spirit",
@@ -1024,7 +1032,9 @@
       "summary": "Open a portal to the Abyss, usually within the caster's own mouth. The caster cannot speak until the portal is cancelled or the next sunrise.",
       "dice_pool": "Resolve + Oblivion",
       "rouse_checks": 1,
-      "required_time": "10 min"
+      "required_time": "10 min",
+      "source": "blood-stained-love",
+      "prerequisite_verified": "vtm-wiki"
     },
     {
       "name": "Craft Flesh Golem",
@@ -1068,7 +1078,9 @@
       "ingredients": "Powdered bones, salt, steel chain, vitae, a finger, and a metal basin",
       "prerequisite_powers": [
         "Where the Veil Thins"
-      ]
+      ],
+      "source": "trails-of-ash-and-bone",
+      "prerequisite_verified": "vtm-wiki"
     },
     {
       "name": "Harrowhaunt",
@@ -1080,7 +1092,9 @@
       "ingredients": "Mortals subjected to terror and suffering in the place",
       "prerequisite_powers": [
         "Aura of Decay"
-      ]
+      ],
+      "source": "sabbat",
+      "prerequisite_verified": "vtm-wiki"
     },
     {
       "name": "Host Spirit",
@@ -1106,7 +1120,9 @@
       "ingredients": "Ground bones, an iron needle, catgut, vitae, and a goat-tallow candle",
       "prerequisite_powers": [
         "Where the Veil Thins"
-      ]
+      ],
+      "source": "trails-of-ash-and-bone",
+      "prerequisite_verified": "vtm-wiki"
     },
     {
       "name": "Name of the Father",
@@ -1118,7 +1134,9 @@
       "ingredients": "Ancient Greek speech, eye contact with the victim, and five charcoal sticks",
       "prerequisite_powers": [
         "Shadow Perspective"
-      ]
+      ],
+      "source": "cults-of-the-blood-gods",
+      "prerequisite_verified": "vtm-wiki"
     },
     {
       "name": "Shallow Slumber",
@@ -1131,7 +1149,9 @@
         "Passion Feast",
         "Touch of Oblivion"
       ],
-      "prerequisite_mode": "any"
+      "prerequisite_mode": "any",
+      "source": "gehenna-war",
+      "prerequisite_verified": "vtm-wiki"
     },
     {
       "name": "Shambling Hordes",
@@ -1159,7 +1179,9 @@
         "Where the Veil Thins",
         "Oblivion's Sight"
       ],
-      "prerequisite_mode": "any"
+      "prerequisite_mode": "any",
+      "source": "book-of-nod-apocrypha",
+      "prerequisite_verified": "vtm-wiki"
     },
     {
       "name": "Befoul Vessel",
@@ -1171,7 +1193,9 @@
       "ingredients": "The vampire's saliva",
       "prerequisite_powers": [
         "Necrotic Plague"
-      ]
+      ],
+      "source": "sabbat",
+      "prerequisite_verified": "vtm-wiki"
     },
     {
       "name": "Bind the Spirit",
@@ -1213,7 +1237,9 @@
       "ingredients": "A wraith's fetter, target keepsake, vitae, overproof rum, candle, and bowl",
       "prerequisite_powers": [
         "Fatal Prediction"
-      ]
+      ],
+      "source": "trails-of-ash-and-bone",
+      "prerequisite_verified": "vtm-wiki"
     },
     {
       "name": "Split the Veil",
@@ -1239,7 +1265,9 @@
       "ingredients": "Masks, your vitae for each participant's feet, and two coins per traveler",
       "prerequisite_powers": [
         "Withering Spirit"
-      ]
+      ],
+      "source": "cults-of-the-blood-gods",
+      "prerequisite_verified": "vtm-wiki"
     },
     {
       "name": "Gift of True Life",
@@ -1281,7 +1309,9 @@
       "ingredients": "A pot of ink, blood from an innocent victim, and an unlit room with a painted doorway",
       "prerequisite_powers": [
         "Tenebrous Avatar"
-      ]
+      ],
+      "source": "cults-of-the-blood-gods",
+      "prerequisite_verified": "vtm-wiki"
     },
     {
       "name": "Misfortune's Hand",
