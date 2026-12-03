@@ -214,6 +214,8 @@ def assign(conn, actor: str, site_id: int, coterie_id: int) -> None:
     if not co.get(conn, coterie_id):
         raise ValueError("Coterie not found.")
     set_claim(conn, coterie_id, site_id, actor)
+    if co.get(conn, coterie_id)["creation_state"] == "active":
+        on_approved(conn, coterie_id)    # an empty site goes to the coterie that moves in
 
 
 def save_styles(conn, actor: str, f) -> None:

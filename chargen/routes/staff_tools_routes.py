@@ -24,6 +24,23 @@ async def audit_page(request: Request, actor: str = "", action: str = "", target
     return templates.TemplateResponse(request, "staff/audit.html", _ctx(request, a=data, f=dict(actor=actor, action=action, target=target, q=q)))
 
 
+@staff_router.get("/activity", response_class=HTMLResponse)
+async def activity_page(request: Request, range: str = "30", user: dict = Depends(require_permission("rules_reports"))):
+    from .. import activity
+    with get_db() as conn:
+        data = activity.report(conn, range)
+    return templates.TemplateResponse(request, "staff/activity.html", _ctx(request, d=data))
+
+
+@staff_router.get("/activity.csv")
+async def activity_csv(range: str = "30", user: dict = Depends(require_permission("export_data"))):
+    from fastapi.responses import Response
+    from .. import activity
+    with get_db() as conn:
+        body = activity.to_csv(activity.report(conn, range))
+    return Response(body, media_type="text/csv", headers={"Content-Disposition": 'attachment; filename="activity.csv"'})
+
+
 @staff_router.get("/checklist", response_class=HTMLResponse)
 async def checklist_page(request: Request, user: dict = Depends(require_permission("rules_reports"))):
     with get_db() as conn:

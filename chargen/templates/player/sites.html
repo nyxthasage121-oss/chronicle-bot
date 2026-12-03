@@ -25,8 +25,8 @@
     {% if s.site_type != 'rack' %}
     <p class="font-garamond text-xs text-bone-500 mt-3">
       {% if mode == 'single' %}{% if s.owner and s.owner.creation_state == 'active' %}Held by <span class="text-bone-200">{{ s.owner.name }}</span> (Chasse {{ s.owner.chasse }}){% else %}No coterie holds this site yet{% endif %}
-        {% if s.contesting %} · contested by {{ s.contesting | map(attribute='name') | join(', ') }}{% elif s.is_contested %} · <span class="text-blood-400">contested</span>{% endif %}
-      {% else %}{% if s.holders %}Coteries here: {{ s.holders | map(attribute='name') | join(', ') }}{% else %}No coteries here yet{% endif %}
+        {% if s.contesting %} · contested by {% for h in s.contesting %}{{ h.name }} (Chasse {{ h.chasse }}){{ ', ' if not loop.last }}{% endfor %}{% elif s.is_contested %} · <span class="text-blood-400">contested</span>{% endif %}
+      {% else %}{% if s.holders %}Coteries here: {% for h in s.holders %}<span class="text-bone-200">{{ h.name }}</span> (Chasse {{ h.chasse }}){{ ', ' if not loop.last }}{% endfor %}{% else %}No coteries here yet{% endif %}
         {% if s.chasse_capacity %} · Chasse {{ s.chasse_used }} of {{ s.chasse_capacity }} taken{% endif %}{% endif %}</p>{% endif %}
   </div>
   {% else %}<p class="font-garamond text-bone-600 italic">No hunting sites have been added yet.</p>{% endfor %}

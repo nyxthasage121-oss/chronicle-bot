@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Activity{% endblock %}
+{% block content %}
+<div class="max-w-5xl">
+  {% include "staff/_checks_tabs.html" %}
+  <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+    <h1 class="font-cinzel text-3xl text-bone-200">Activity</h1>
+    <div class="flex items-center gap-2">
+      {% for k, lbl in d.ranges.items() %}<a href="/staff/activity?range={{ k }}" class="pill {{ 'pill-on' if d.range == k }}">{{ lbl }}</a>{% endfor %}
+      {% if 'export_data' in perms %}<a href="/staff/activity.csv?range={{ d.range }}" class="btn-ghost text-xs ml-2">Download CSV</a>{% endif %}</div></div>
+
+  {% set t = d.totals %}
+  <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6 text-center">
+    {% for n, lbl in [(t.claims, 'XP claims'), (t.xp_awarded, 'XP awarded'), (t.xp_spent, 'XP spent'), (t.characters_approved, 'Characters approved'),
+                      (t.characters_new, 'New characters'), (t.retired, 'Retired'), (t.waiting_claims, 'Claims waiting now'), (t.waiting_spends, 'Spends waiting now')] %}
+    <div class="gilded p-3"><p class="font-cinzel text-2xl text-bone-100">{{ n }}</p><p class="font-cinzel text-[0.55rem] tracking-[0.2em] uppercase text-bone-600">{{ lbl }}</p></div>{% endfor %}</div>
+
+  <div class="gilded p-5 mb-6"><p class="label-gold mb-2">By night</p>
+    <table class="w-full font-garamond text-sm text-bone-300"><thead><tr class="text-left text-bone-500 text-xs"><th class="py-1">Night</th><th>Claims</th><th>Approved</th><th>Declined</th><th>Waiting</th><th>Players</th><th>XP</th></tr></thead><tbody>
+      {% for p in d.periods %}<tr class="border-t border-ink-800"><td class="py-1">{{ p.label }}</td><td>{{ p.claims }}</td><td>{{ p.approved or 0 }}</td><td>{{ p.rejected or 0 }}</td><td>{{ p.pending or 0 }}</td><td>{{ p.players }}</td><td>{{ p.xp }}</td></tr>
+      {% else %}<tr><td colspan="7" class="py-2 text-bone-600 italic">No play periods in this range.</td></tr>{% endfor %}</tbody></table></div>
+
+  <div class="gilded p-5 mb-8"><p class="label-gold mb-2">Reviews by staff</p>
+    <table class="w-full font-garamond text-sm text-bone-300"><thead><tr class="text-left text-bone-500 text-xs"><th class="py-1">Who</th><th>Claims</th><th>Spends</th><th>Characters</th><th>Declined</th><th>Usual wait to review</th></tr></thead><tbody>
+      {% for s in d.staff %}<tr class="border-t border-ink-800"><td class="py-1">{{ s.name }}</td><td>{{ s.claims }}</td><td>{{ s.spends }}</td><td>{{ s.characters }}</td><td>{{ s.rejected }}</td>
+        <td>{% if s.median_hours is not none %}{{ s.median_hours }} h{% else %}–{% endif %}</td></tr>
+      {% else %}<tr><td colspan="6" class="py-2 text-bone-600 italic">No reviews in this range.</td></tr>{% endfor %}</tbody></table>
+    <p class="text-xs text-bone-600 mt-2">"Usual wait" is the middle time between a player sending a claim or spend and staff answering it.</p></div>
+</div>
+{% endblock %}

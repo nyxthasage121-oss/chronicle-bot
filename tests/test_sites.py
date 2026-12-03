@@ -167,3 +167,35 @@ def test_staff_rename_and_retire_notice(client_factory, rules):
     with get_db() as conn:
         conn.execute("UPDATE coteries SET status='disbanded' WHERE id IN (?,?)", (c1["id"], c2["id"]))
         legacy.end_career(conn, dict(get_character(conn, a["id"])), "retired", "someone-else", "Staff retired them")   # must not raise
+
+
+def test_activity_report(client_factory, rules):
+    st, p = client_factory("staff"), client_factory("player")
+    page = st.get("/staff/activity?range=all").text
+    assert "Reviews by staff" in page and "By night" in page
+    assert client_factory("helper").get("/staff/activity").status_code in (200, 403)
+    assert p.get("/staff/activity").status_code in (302, 303, 403)
+    r = client_factory("admin").get("/staff/activity.csv?range=30")
+    assert r.status_code == 200 and "Play period" in r.text
+
+
+def test_staff_can_move_a_coterie(client_factory, rules):
+    from chargen import coterie as co
+    from chargen.db import get_db, get_character
+    admin, st = client_factory("admin"), client_factory("staff")
+    with get_db() as conn:
+        _reset(conn)
+    _site(admin); _site(admin, name="Bronx", area="Bronx")
+    with get_db() as conn:
+        a, b = [r["id"] for r in conn.execute("SELECT id FROM hunting_sites ORDER BY id")]
+        c = make_char(conn, approved=1, xp_total=0)
+        cot = co.create(conn, dict(get_character(conn, c["id"])), "Movers", "", "", True, a)
+        conn.execute("UPDATE coteries SET creation_state='active' WHERE id=?", (cot["id"],))
+        conn.execute("INSERT INTO coterie_traits (coterie_id, kind, dots, source, status) VALUES (?,?,?,?,?)", (cot["id"], "chasse", 2, "staff_grant", "active"))
+    st.post("/staff/coteries/move", data={"_csrf": csrf(st), "coterie_id": cot["id"], "site_id": b})
+    with get_db() as conn:
+        assert co.get(conn, cot["id"])["site_id"] == b
+    conn_page = client_factory("player").get("/sites").text
+    assert "Movers" in conn_page and "Chasse 2" in conn_page
+    with get_db() as conn:
+        conn.execute("UPDATE coteries SET status='disbanded' WHERE id=?", (cot["id"],)); _reset(conn)
