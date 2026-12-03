@@ -4,7 +4,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 
 from .. import companions as cp
 from .. import v5_traits as v
-from ..db import get_character_for_player, get_db, upsert_settings
+from ..db import get_character_for_player, get_db, get_settings, upsert_settings
 from ..deps import csrf_protect, require_auth, require_staff
 from ..main import _ctx, templates
 
@@ -29,6 +29,7 @@ def _page(request, conn, char, edit=None, form=None):
     clans = [(c, n) for c, n in _CLANS if c in v.CLAN_DISCIPLINES]
     return templates.TemplateResponse(request, "player/companions.html", _ctx(
         request, c=char, companions=cp.list_for(conn, char["id"]), allowance=cp.allowance(conn, char), edit=edit, form=form or {},
+        to_build=cp.to_build(conn, char), group_sizes={d: cp.group_size(conn, d) for d in (2, 3)}, today=cp.today(),
         attrs=v.V5_ATTRIBUTES, skills=v.V5_SKILLS, discs=v.V5_DISCIPLINES, templates_=v.MORTAL_TEMPLATES,
         tiers=cp.MAWLA_TIERS, clans=clans, elder_note=cp.ELDER_NOTE, mawla_spreads=v.V5_DISCIPLINE_SPREADS,
         attr_spread=v.V5_ATTRIBUTE_SPREAD, skill_spreads=v.V5_SKILL_SPREADS))
@@ -81,6 +82,16 @@ async def companion_delete(request: Request, companion_id: int, user: dict = Dep
     return _go(request, f"/characters/{comp['parent_character_id']}/companions", "Removed.")
 
 
+@player_router.post("/companions/{companion_id}/blank")
+async def companion_blank(request: Request, companion_id: int, user: dict = Depends(require_auth), _: None = Depends(csrf_protect)):
+    with get_db() as conn:
+        comp = cp.get(conn, companion_id, user["id"])
+        if not comp:
+            raise HTTPException(status_code=404)
+        msg = cp.blank(conn, companion_id)
+    return _go(request, f"/characters/{comp['parent_character_id']}", msg)
+
+
 @player_router.get("/characters/{character_id}/familiars", response_class=HTMLResponse)
 async def familiars_page(request: Request, character_id: int, user: dict = Depends(require_auth)):
     with get_db() as conn:
@@ -115,7 +126,7 @@ async def familiar_unbond(request: Request, bond_id: int, user: dict = Depends(r
 async def staff_animals(request: Request, edit: int = 0, user: dict = Depends(require_staff)):
     with get_db() as conn:
         return templates.TemplateResponse(request, "staff/familiars.html", _ctx(
-            request, catalog=cp.catalog(conn), homebrew=cp.homebrew_enabled(conn), edit=cp.get_animal(conn, edit) if edit else None))
+            request, catalog=cp.catalog(conn), homebrew=cp.homebrew_enabled(conn), group_size=int((get_settings(conn) or {}).get('mawlai_group_size') or 0), edit=cp.get_animal(conn, edit) if edit else None))
 
 
 @staff_router.post("/toggle")
@@ -123,6 +134,18 @@ async def staff_toggle(request: Request, user: dict = Depends(require_staff), _:
     form = await request.form()
     with get_db() as conn:
         upsert_settings(conn, actor_id=str(user["id"]), homebrew_animals_enabled=1 if form.get("homebrew_animals_enabled") == "on" else 0)
+    return _go(request, "/staff/familiars", "Saved.")
+
+
+@staff_router.post("/mawlai")
+async def staff_mawlai(request: Request, user: dict = Depends(require_staff), _: None = Depends(csrf_protect)):
+    form = await request.form()
+    try:
+        n = max(0, min(12, int(form.get("mawlai_group_size") or 0)))
+    except ValueError:
+        n = 0
+    with get_db() as conn:
+        upsert_settings(conn, actor_id=str(user["id"]), mawlai_group_size=n)
     return _go(request, "/staff/familiars", "Saved.")
 
 

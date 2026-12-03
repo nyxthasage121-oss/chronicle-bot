@@ -1489,6 +1489,19 @@ async def character_new(request: Request, user: dict = Depends(require_auth)):
         errors=[], form={}, preview=preview, **_wizard_extras()))
 
 
+def _people(char):
+    from .. import companions as cp
+    with get_db() as conn:
+        seen, people = set(), []
+        for k in (cp.list_for(conn, char["id"]) if char.get("is_approved") else []):
+            if k.get("group_name"):
+                if k["group_name"] in seen:
+                    continue
+                seen.add(k["group_name"])
+            people.append(k)
+        return {"people": people, "to_build": cp.to_build(conn, char)}
+
+
 def _bg_blanks(char):
     from .. import blanking
     with get_db() as conn:
@@ -1503,7 +1516,7 @@ async def character_detail(request: Request, character_id: int,
     if not char:
         raise HTTPException(status_code=404)
     return templates.TemplateResponse(request, "player/character_detail.html", _ctx(
-        request, c=char, state=char_state(char), sheet=char.get("sheet_json") or {}, bg_blanks=_bg_blanks(char),
+        request, c=char, state=char_state(char), sheet=char.get("sheet_json") or {}, bg_blanks=_bg_blanks(char), **_people(char),
         today=__import__('chargen.predator', fromlist=['today']).today(),
         curse_bane=next(((e.get('detail') + (' (half severity)' if 'Caitiff' in e.get('name', '') else ''), (_v5.V5_CLAN_INFO.get(_v5.clan_slug(e.get('detail') or '')) or {}).get('bane'))
                          for e in (char.get('sheet_json') or {}).get('flaws', []) if isinstance(e, dict) and str(e.get('name', '')).startswith('Clan Curse') and e.get('detail')), None),

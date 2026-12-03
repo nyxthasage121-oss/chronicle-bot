@@ -22,15 +22,16 @@ def char(conn, bgs):
     return make_char(conn, sheet={"backgrounds": bgs})
 
 
-def test_retainer_needs_background_dots(conn):
+def test_retainer_entries_are_separate_people(conn):
     ch = char(conn, [])
     with pytest.raises(ValueError, match="free"):
         cp.save(conn, ch, weak())
-    ch = char(conn, [{"name": "Retainer", "dots": 1}])
+    ch = char(conn, [{"name": "Retainer", "dots": 1}, {"name": "Retainer", "dots": 2}])
     cp.save(conn, ch, weak())
-    assert cp.allowance(conn, ch)["retainer"] == {"have": 1, "used": 1, "left": 0}
+    assert cp.allowance(conn, ch)["retainer"] == {"have": [2, 1], "free": [2]}
     with pytest.raises(ValueError, match="free"):
-        cp.save(conn, ch, weak(name="Two"))
+        cp.save(conn, ch, weak(name="Two"))            # the other entry is ●●, not ●
+    assert cp.to_build(conn, ch) == ["Retainer ●● — not built yet"]
 
 
 def test_retainer_validated_against_template(conn):
@@ -48,20 +49,57 @@ def test_mawla_elder_coming_soon_and_group_cost(conn):
     assert cp.mawla_dots("neonate", True) == 2 and cp.mawla_dots("ancilla", True) == 3
 
 
-def test_mawla_build(conn):
+MAWLA = dict(attr_strength=4, attr_dexterity=3, attr_stamina=3, attr_charisma=3, attr_manipulation=2, attr_composure=2,
+             attr_intelligence=2, attr_wits=2, attr_resolve=1,
+             skill_brawl=3, skill_intimidation=3, skill_leadership=3,
+             skill_athletics=2, skill_stealth=2, skill_awareness=2, skill_melee=2, skill_persuasion=2,
+             skill_larceny=1, skill_streetwise=1, skill_survival=1, skill_drive=1, skill_firearms=1, skill_insight=1, skill_etiquette=1,
+             disc_potence=2, disc_celerity=1)
+
+
+def mawla(**k):
+    return F({"kind": "mawla", "tier": "ancilla", "clan": "brujah", "name": "Aunt", **MAWLA, **k})
+
+
+def test_mawla_single_and_ancilla_standard_only(conn):
     ch = char(conn, [{"name": "Mawla", "dots": 2}])
-    f = F(name="Aunt", kind="mawla", tier="ancilla", clan="brujah",
-          attr_strength=4, attr_dexterity=3, attr_stamina=3, attr_charisma=3, attr_manipulation=2, attr_composure=2,
-          attr_intelligence=2, attr_wits=2, attr_resolve=1,
-          skill_brawl=3, skill_intimidation=3, skill_leadership=3,
-          skill_athletics=2, skill_stealth=2, skill_awareness=2, skill_melee=2, skill_persuasion=2,
-          skill_larceny=1, skill_streetwise=1, skill_survival=1, skill_drive=1, skill_firearms=1, skill_insight=1, skill_etiquette=1,
-          disc_potence=2, disc_celerity=1)
-    cid = cp.save(conn, ch, f)
+    cid = cp.save(conn, ch, mawla())
     assert cp.get(conn, cid)["dots"] == 2
-    f["is_group"] = "on"
-    with pytest.raises(ValueError, match="free"):
-        cp.save(conn, ch, F(f, name="Pack"))
+    ch = char(conn, [{"name": "Mawla", "dots": 2}])
+    with pytest.raises(ValueError, match="2 \\+ 1"):
+        cp.save(conn, ch, mawla(disc_celerity=1, disc_potence=3))      # 3+1 is not standard
+
+
+def test_mawlai_group_needs_one_sheet_per_dot(conn):
+    ch = char(conn, [{"name": "Mawla", "dots": 3}])                      # a group of Ancilla = 3 sheets
+    for n in ("Ann", "John"):
+        cp.save(conn, ch, mawla(name=n, group_name="Coven"))
+    assert any("2 of 3 sheets" in t for t in cp.to_build(conn, ch))
+    cp.save(conn, ch, mawla(name="Betty", group_name="Coven"))
+    assert cp.to_build(conn, ch) == []
+    with pytest.raises(ValueError, match="all 3"):
+        cp.save(conn, ch, mawla(name="Extra", group_name="Coven"))
+    conn.execute("UPDATE chronicle_settings SET mawlai_group_size=2")
+    assert cp.group_size(conn, 3) == 2
+    conn.execute("UPDATE chronicle_settings SET mawlai_group_size=0")
+
+
+def test_group_dots_and_elder(conn):
+    ch = char(conn, [{"name": "Mawla", "dots": 3}])
+    with pytest.raises(ValueError, match="coming soon"):
+        cp.save(conn, ch, mawla(tier="elder"))
+    assert cp.mawla_dots("neonate", True) == 2 and cp.mawla_dots("ancilla", True) == 3
+
+
+def test_blanking_a_person_blanks_all_of_them(conn):
+    from chargen import blanking
+    ch = char(conn, [{"name": "Mawla", "dots": 3}, {"name": "Resources", "dots": 2}])
+    ids = [cp.save(conn, ch, mawla(name=n, group_name="Coven")) for n in ("A", "B", "C")]
+    assert [r["name"] for r in blanking.character_backgrounds(conn, ch)] == ["Resources"]      # people blank separately
+    cp.blank(conn, ids[0])
+    assert all(cp.get(conn, i)["blanked"] for i in ids)
+    blanking.restore(conn, "staff", character_id=ch["id"])
+    assert not any(cp.get(conn, i)["blanked"] for i in ids)
 
 
 def test_one_famulus_and_homebrew_toggle(conn):
@@ -107,3 +145,14 @@ def test_player_pages_and_post(client_factory):
     r = c.post(f"/characters/{ch['id']}/familiars/bond", data={"_csrf": tok, "familiar_id": "1", "name": "Fido"}, follow_redirects=False)
     assert r.status_code == 303
     assert "Fido" in c.get(f"/characters/{ch['id']}/familiars").text
+
+
+def test_staff_group_size_setting(client_factory):
+    from chargen.db import get_db, get_settings
+    from tests.conftest import csrf
+    c = client_factory("staff")
+    r = c.post("/staff/familiars/mawlai", data={"_csrf": csrf(c), "mawlai_group_size": "4"}, follow_redirects=False)
+    assert r.status_code == 303
+    with get_db() as conn:
+        assert get_settings(conn)["mawlai_group_size"] == 4
+        conn.execute("UPDATE chronicle_settings SET mawlai_group_size=0")

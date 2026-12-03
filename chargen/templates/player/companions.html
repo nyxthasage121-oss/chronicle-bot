@@ -7,12 +7,14 @@
   <a href="/characters/{{ c.id }}" class="text-xs text-bone-600 hover:text-bone-300 font-cinzel tracking-widest">← {{ c.name }}</a>
   <h1 class="font-cinzel text-3xl text-bone-200 mt-2 mb-1">Retainers &amp; Mawla</h1>
   <p class="font-garamond text-bone-500 mb-4">Named people who use your Retainer and Mawla Background dots. They can't use more dots than you have; add dots through your sheet or XP first.</p>
-  <div class="grid sm:grid-cols-2 gap-3 mb-5">
-    {% for k, a in allowance.items() %}<div class="gilded-inset p-3 font-garamond text-sm text-bone-300"><span class="label-gold">{{ k | title }}</span>
-      <p>{{ a.used }} of {{ a.have }} dot{{ 's' if a.have != 1 }} used{% if a.left %} · <span class="text-gold-400">{{ a.left }} free</span>{% endif %}</p></div>{% endfor %}</div>
+  <div class="gilded-inset p-3 mb-3 font-garamond text-sm text-bone-300">
+    {% for k, a in allowance.items() %}<p><span class="label-gold">{{ k | title }}</span> entries on your sheet: {% for d in a.have %}{{ '●' * d }}{{ ', ' if not loop.last }}{% else %}none{% endfor %}
+      {% if a.free %}· free to build: <span class="text-gold-400">{% for d in a.free %}{{ '●' * d }}{{ ', ' if not loop.last }}{% endfor %}</span>{% endif %}</p>{% endfor %}
+    <p class="text-xs text-bone-500 mt-1">Each Retainer or Mawla entry is one person, so a ●● and a ● entry are two different people. A Mawlai group is one entry that costs a dot more than one Kindred of that standing: a group of Neonates is ●● and takes {{ group_sizes[2] }} sheets; a group of Ancilla is ●●● and takes {{ group_sizes[3] }}.</p></div>
+  {% if to_build %}<div class="gilded-inset border-l-2 border-gold p-3 mb-4"><p class="label-gold">Still to build before play</p>{% for t in to_build %}<p class="font-garamond text-sm text-bone-300">• {{ t }}</p>{% endfor %}</div>{% endif %}
 
   {% for k in companions %}<div class="gilded p-4 mb-3 font-garamond text-bone-300">
-    <p class="text-bone-100 text-lg">{{ k.name }} <span class="text-bone-500 text-sm">· {{ k.kind | title }}{% if k.kind == 'mawla' %} · {{ k.tier | title }}{% if k.is_group %} Mawlai (group){% endif %} · {{ clan_names.get(k.clan, k.clan) }}{% else %} · {{ templates_[k.template].label }}{% if k.is_ghoul %}, ghoul{% endif %}{% endif %} · {{ k.dots }} dot{{ 's' if k.dots != 1 }}</span></p>
+    <p class="text-bone-100 text-lg">{{ k.name }} <span class="text-bone-500 text-sm">· {{ k.kind | title }}{% if k.kind == 'mawla' %} · {{ k.tier | title }}{% if k.group_name %} · Mawlai “{{ k.group_name }}”{% endif %} · {{ clan_names.get(k.clan, k.clan) }}{% else %} · {{ templates_[k.template].label }}{% if k.is_ghoul %}, ghoul{% endif %}{% endif %} · {{ k.dots }} dot{{ 's' if k.dots != 1 }}</span></p>
     {% if k.concept %}<p class="text-sm text-bone-400 italic">{{ k.concept }}</p>{% endif %}
     {% if k.description %}<p class="text-sm">{{ k.description }}</p>{% endif %}
     <details class="mt-1"><summary class="text-xs text-bone-500 cursor-pointer">Stat block</summary>
@@ -24,7 +26,7 @@
   {% else %}<p class="font-garamond text-bone-600 italic mb-4">None yet.</p>{% endfor %}
 
   <form method="post" action="{{ '/companions/' ~ e.id ~ '/edit' if e else '/characters/' ~ c.id ~ '/companions' }}" class="gilded p-5 mb-5 space-y-3"
-        x-data="{ kind: '{{ (e.kind if e else f.get('kind')) or 'retainer' }}', group: {{ 'true' if (e.is_group if e else f.get('is_group')) else 'false' }} }">
+        x-data="{ kind: '{{ (e.kind if e else f.get('kind')) or 'retainer' }}' }">
     <input type="hidden" name="_csrf" value="{{ csrf_token }}">
     <p class="label-gold">{{ 'Edit ' ~ e.name if e else 'Add one' }}</p>
     {% if not e %}<div class="flex gap-4 font-garamond text-sm text-bone-300"><label><input type="radio" name="kind" value="retainer" x-model="kind"> Retainer</label>
@@ -43,8 +45,8 @@
       <div class="flex flex-wrap gap-4 items-center font-garamond text-sm text-bone-300">
         <label>Standing <select name="tier" class="text-sm">{% for k, (n, d) in tiers.items() %}<option value="{{ k }}" {{ 'selected' if (e.tier if e else f.get('tier')) == k }}>{{ n }} ({{ d }} dot{{ 's' if d != 1 }})</option>{% endfor %}<option value="elder" disabled>Elder — coming soon</option></select></label>
         <label>Clan <select name="clan" class="text-sm"><option value="">—</option>{% for s, n in clans %}<option value="{{ s }}" {{ 'selected' if (e.clan if e else f.get('clan')) == s }}>{{ n }}</option>{% endfor %}</select></label>
-        <label><input type="checkbox" name="is_group" x-model="group" {{ 'checked' if (e.is_group if e else f.get('is_group')) }}> Mawlai — a group of Kindred (costs one dot more)</label></div>
-      <p class="font-garamond text-xs text-bone-500">A group is built as one stat block for the typical member. {{ elder_note }} Attributes use the standard 4/3/3/3/2/2/2/2/1 spread; Skills use one of the three distributions; Disciplines are in-clan, 2 + 1 (Ancilla may also use 3 + 1 + 1 or 2 + 2 + 1 + 1). Nothing at 5.</p></div>
+        <label>Mawlai group name <input name="group_name" value="{{ (e.group_name if e else f.get('group_name', '')) or '' }}" class="text-sm w-40" maxlength="60" placeholder="leave blank if single"></label></div>
+      <p class="font-garamond text-xs text-bone-500">For a Mawlai group, give every member's sheet the same group name — each member gets their own sheet. {{ elder_note }} Neonate and Ancilla both use standard creation: Attributes 4/3/3/3/2/2/2/2/1, Skills in one of the three distributions, in-clan Disciplines 2 + 1, nothing at 5.</p></div>
 
     <div class="font-garamond text-xs text-bone-500"><p class="label-gold mb-1">Attributes</p>
       {% for cat, tr in attrs %}<div class="flex flex-wrap gap-3 mb-1">{% for key, label in tr %}<label>{{ label }} {{ num(key, (e.sheet_json if e else f).get(key)) }}</label>{% endfor %}</div>{% endfor %}

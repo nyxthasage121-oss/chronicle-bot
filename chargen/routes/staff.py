@@ -86,6 +86,8 @@ async def review(request: Request, character_id: int, user: dict = Depends(requi
             start_review(conn, character_id, str(user["id"]))
             c = get_character(conn, character_id)
         warnings = review_warnings(c, c.get("sheet_json") or {}, dict(get_settings(conn) or {}))
+        from .. import companions as _cp
+        warnings += [{"level": "check", "text": f"Still to build: {t}"} for t in _cp.to_build(conn, c)]
     return templates.TemplateResponse(request, "staff/review.html", _ctx(
         request, c=c, owner=(owner or {}).get("username"), state=char_state(c),
         sheet=c.get("sheet_json") or {}, v5_disciplines=_v5_disciplines(), warnings=warnings))

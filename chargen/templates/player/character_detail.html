@@ -16,6 +16,15 @@
     <a class="underline text-gold-400" href="/characters/{{ c.id }}/companions">Retainers &amp; Mawla</a>
     {% if c.character_type == 'kindred' %}<a class="underline text-gold-400" href="/characters/{{ c.id }}/familiars">Famulus</a>{% endif %}
     <a class="underline text-gold-400" href="/boons">Boons &amp; Debts</a></div>
+  {% if to_build %}<div class="gilded-inset border-l-2 border-gold p-3 mb-4"><p class="label-gold">Still to build before play</p>
+    {% for t in to_build %}<p class="font-garamond text-sm text-bone-300">• {{ t }}</p>{% endfor %}<a class="underline text-gold-400 font-garamond text-sm" href="/characters/{{ c.id }}/companions">Build them</a></div>{% endif %}
+  {% if people %}
+  <div class="gilded p-5 mb-5"><p class="label-gold mb-1">Retainers &amp; Mawla</p>
+    <p class="font-garamond text-xs text-bone-500 mb-2">Blanking one blanks that whole person (a Mawlai group goes together) until tomorrow.</p>
+    {% for k in people %}<div class="flex items-center justify-between border-t border-ink-800 py-1 font-garamond text-sm text-bone-300">
+      <span>{{ k.group_name ~ ' (group)' if k.group_name else k.name }} <span class="text-bone-600 text-xs">· {{ k.kind | title }} · {{ k.dots }} dot{{ 's' if k.dots != 1 }}</span>{% if k.blanked %} <span class="text-blood-400 text-xs">blanked tonight</span>{% endif %}</span>
+      {% if not k.blanked %}<form method="post" action="/companions/{{ k.id }}/blank"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn-ghost text-xs">Blank</button></form>{% endif %}</div>{% endfor %}</div>
+  {% endif %}
   {% if bg_blanks %}
   <div class="gilded p-5 mb-5"><p class="label-gold mb-1">Blanking Backgrounds</p>
     <p class="font-garamond text-xs text-bone-500 mb-2">Knock some dots of a Background out for the night (a failed hunt, a Lasombra's shadow…). Blanked dots come back tomorrow.</p>

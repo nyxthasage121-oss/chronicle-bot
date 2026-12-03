@@ -30,11 +30,14 @@ def _rows(totals: dict[str, tuple[str, int]], blanked: dict[str, int]) -> list[d
     return rows
 
 
+PEOPLE = ("retainer", "retainers", "mawla", "mawali", "mawlai")      # these blank as whole people, see companions.blank
+
+
 def character_backgrounds(conn, char: dict) -> list[dict]:
     sheet = char.get("sheet_json") if isinstance(char.get("sheet_json"), dict) else {}
     totals: dict[str, tuple[str, int]] = {}
     for b in sheet.get("backgrounds") or []:
-        if isinstance(b, dict) and b.get("name") and int(b.get("dots") or 0) > 0:
+        if isinstance(b, dict) and b.get("name") and int(b.get("dots") or 0) > 0 and str(b["name"]).strip().lower() not in PEOPLE:
             k = str(b["name"]).strip().lower()
             label, have = totals.get(k, (str(b["name"]).strip(), 0))
             totals[k] = (label, have + int(b["dots"]))
@@ -80,10 +83,12 @@ def blank_coterie(conn, coterie_id: int, name: str, dots: int, actor: str = "") 
 def restore(conn, actor: str, *, character_id: int | None = None, coterie_id: int | None = None) -> int:
     """Staff: bring blanked dots back now. With no target, restores everything."""
     if character_id:
+        conn.execute("UPDATE companions SET blanked_on=NULL WHERE parent_character_id=?", (character_id,))
         cur = conn.execute("DELETE FROM background_blanks WHERE character_id=?", (character_id,))
     elif coterie_id:
         cur = conn.execute("DELETE FROM background_blanks WHERE coterie_id=?", (coterie_id,))
     else:
+        conn.execute("UPDATE companions SET blanked_on=NULL")
         cur = conn.execute("DELETE FROM background_blanks")
     write_audit(conn, actor, "restore_blanks", "blanking", character_id or coterie_id or 0, after={"rows": cur.rowcount})
     return cur.rowcount

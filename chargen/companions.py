@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 
 from . import v5_traits as v
+from .blanking import today
 from .db import _parse, get_settings
 
 RETAINER_BG = ("retainer", "retainers")
@@ -18,14 +19,14 @@ ELDER_NOTE = "Elder and older Mawla are coming soon — they're built from the G
 _KEYS = set(v._ATTR_KEYS) | set(v._SKILL_KEYS) | set(v._disc_keys())
 
 
-def _bg_dots(char: dict, names: tuple[str, ...]) -> int:
-    sheet = char.get("sheet_json") if isinstance(char.get("sheet_json"), dict) else {}
-    return sum(int(b.get("dots") or 0) for b in sheet.get("backgrounds") or []
-               if isinstance(b, dict) and str(b.get("name", "")).strip().lower() in names)
-
-
 def mawla_dots(tier: str, group: bool) -> int:
     return MAWLA_TIERS[tier][1] + (1 if group else 0)
+
+
+def group_size(conn, dots: int) -> int:
+    """Sheets a Mawlai group needs: one per dot unless staff set a fixed size (the books give no number)."""
+    fixed = int((get_settings(conn) or {}).get("mawlai_group_size") or 0)
+    return fixed if fixed > 0 else max(1, dots)
 
 
 def _view(row):
@@ -35,6 +36,7 @@ def _view(row):
     if not isinstance(row.get("sheet_json"), dict):
         row["sheet_json"] = {}
     row["is_ghoul"], row["is_group"] = bool(row.get("is_ghoul")), bool(row.get("is_group"))
+    row["blanked"] = row.get("blanked_on") == today()
     return row
 
 
@@ -42,7 +44,7 @@ def list_for(conn, character_id: int, kind: str | None = None) -> list[dict]:
     q, a = "SELECT * FROM companions WHERE parent_character_id=?", [character_id]
     if kind:
         q, a = q + " AND kind=?", a + [kind]
-    return [_view(r) for r in conn.execute(q + " ORDER BY kind, name", a)]
+    return [_view(r) for r in conn.execute(q + " ORDER BY kind, group_name, name", a)]
 
 
 def get(conn, companion_id: int, discord_id: str | None = None) -> dict | None:
@@ -52,14 +54,70 @@ def get(conn, companion_id: int, discord_id: str | None = None) -> dict | None:
     return _view(conn.execute(q, a).fetchone())
 
 
+def _entries(char: dict, names: tuple[str, ...]) -> list[int]:
+    """Each Retainer / Mawla Background entry on the sheet is one person (or one group): its dots."""
+    sheet = char.get("sheet_json") if isinstance(char.get("sheet_json"), dict) else {}
+    return sorted((int(b.get("dots") or 0) for b in sheet.get("backgrounds") or []
+                   if isinstance(b, dict) and str(b.get("name", "")).strip().lower() in names and int(b.get("dots") or 0) > 0), reverse=True)
+
+
+def units(conn, character_id: int, kind: str) -> list[dict]:
+    """The people (or groups) already built: a Mawlai group is one unit however many sheets it has."""
+    out, groups = [], {}
+    for c in list_for(conn, character_id, kind):
+        if c.get("group_name"):
+            g = groups.setdefault(c["group_name"], {"dots": c["dots"], "name": c["group_name"], "members": [], "group": True})
+            g["members"].append(c)
+        else:
+            out.append({"dots": c["dots"], "name": c["name"], "members": [c], "group": False})
+    return out + list(groups.values())
+
+
+def _free(char, conn, kind, skip_id=None) -> list[int]:
+    have = _entries(char, RETAINER_BG if kind == "retainer" else MAWLA_BG)
+    for u in units(conn, char["id"], kind):
+        if skip_id and any(m["id"] == skip_id for m in u["members"]) and len(u["members"]) == 1:
+            continue
+        if u["dots"] in have:
+            have.remove(u["dots"])
+    return have
+
+
 def allowance(conn, char: dict) -> dict:
-    """Background dots the character has, how many named NPCs use, and what's left."""
     out = {}
     for kind, names in (("retainer", RETAINER_BG), ("mawla", MAWLA_BG)):
-        have = _bg_dots(char, names)
-        used = sum(c["dots"] for c in list_for(conn, char["id"], kind))
-        out[kind] = {"have": have, "used": used, "left": have - used}
+        have = _entries(char, names)
+        out[kind] = {"have": have, "free": _free(char, conn, kind)}
     return out
+
+
+def to_build(conn, char: dict) -> list[str]:
+    """What still has to be built before play: unfilled Retainer / Mawla dots and unfinished Mawlai groups."""
+    todo = []
+    for kind in ("retainer", "mawla"):
+        for d in _free(char, conn, kind):
+            if kind == "retainer":
+                todo.append(f"Retainer {'●' * d} — not built yet")
+            elif d == 1:
+                todo.append("Mawla ● — a Neonate, not built yet")
+            elif d == 2:
+                todo.append(f"Mawla ●● — an Ancilla, or a group of Neonates ({group_size(conn, 2)} sheets), not built yet")
+            else:
+                todo.append(f"Mawla {'●' * d} — a group of Ancilla ({group_size(conn, d)} sheets); Elder is coming soon")
+    for u in units(conn, char["id"], "mawla"):
+        need = group_size(conn, u["dots"])
+        if u["group"] and len(u["members"]) < need:
+            todo.append(f"Mawlai “{u['name']}” — {len(u['members'])} of {need} sheets built")
+    return todo
+
+
+def blank(conn, companion_id: int) -> str:
+    c = get(conn, companion_id)
+    if c["group_name"]:
+        conn.execute("UPDATE companions SET blanked_on=? WHERE parent_character_id=? AND group_name=?", (today(), c["parent_character_id"], c["group_name"]))
+        return f"{c['group_name']} (the whole group) is blanked until tomorrow."
+    conn.execute("UPDATE companions SET blanked_on=? WHERE id=?", (today(), companion_id))
+    return f"{c['name']} is blanked until tomorrow."
 
 
 # ── sheets ───────────────────────────────────────────────────────────────────
@@ -124,14 +182,8 @@ def _retainer_errors(char: dict, sheet: dict, dots: int, ghoul: bool) -> list[st
     return errs
 
 
-def _mawla_errors(sheet: dict, clan: str, tier: str) -> list[str]:
-    errs = v.validate_mawla_kindred(sheet, v.clan_slug(clan))
-    if tier == "ancilla":      # Ancilla can also take the larger Discipline spreads
-        spreads = ("standard", "focused", "strategic")
-        base = [int(sheet.get(k) or 0) for k in v._disc_keys()]
-        if any(v._disc_alloc_ok(base, v._spread_shape(v.V5_DISCIPLINE_SPREADS[s]["levels"]), 0) for s in spreads):
-            errs = [e for e in errs if not e.startswith("Disciplines must follow")]
-    return errs
+def _mawla_errors(sheet: dict, clan: str) -> list[str]:
+    return v.validate_mawla_kindred(sheet, v.clan_slug(clan))     # Neonate and Ancilla both use standard creation
 
 
 def save(conn, char: dict, form, companion_id: int | None = None) -> int:
@@ -148,7 +200,8 @@ def save(conn, char: dict, form, companion_id: int | None = None) -> int:
     sheet = sheet_from_form(form)
     concept, desc = (form.get("concept") or "").strip()[:200] or None, (form.get("description") or "").strip()[:2000] or None
     row = {"kind": kind, "name": name, "concept": concept, "description": desc, "template": None, "is_ghoul": 0,
-           "tier": None, "is_group": 0, "clan": None}
+           "tier": None, "is_group": 0, "clan": None, "group_name": None}
+    dots = None
     if kind == "retainer":
         try:
             dots = int(form.get("dots") or 0)
@@ -165,20 +218,32 @@ def save(conn, char: dict, form, companion_id: int | None = None) -> int:
             raise ValueError(ELDER_NOTE)
         if tier not in MAWLA_TIERS:
             raise ValueError("Pick Neonate or Ancilla.")
-        group = form.get("is_group") == "on"
+        gname = (form.get("group_name") or "").strip()[:60]
         clan = (form.get("clan") or "").strip()
         if clan not in v.CLAN_DISCIPLINES and v.clan_slug(clan) not in v.CLAN_DISCIPLINES:
             raise ValueError("Pick the Mawla's clan.")
-        errs = _mawla_errors(sheet, clan, tier)
-        row.update(dots=mawla_dots(tier, group), tier=tier, is_group=int(group), clan=clan)
+        errs = _mawla_errors(sheet, clan)
+        dots = mawla_dots(tier, bool(gname))
+        row.update(dots=dots, tier=tier, is_group=int(bool(gname)), clan=clan, group_name=gname or None)
+        if gname:
+            mates = [m for m in list_for(conn, char["id"], "mawla") if m.get("group_name") == gname and not (prev and m["id"] == prev["id"])]
+            if mates and (mates[0]["dots"] != dots or mates[0]["tier"] != tier):
+                raise ValueError(f"“{gname}” is a group of {mates[0]['tier'].title()} Kindred — every sheet in it has to match.")
+            if len(mates) >= group_size(conn, dots):
+                raise ValueError(f"“{gname}” already has all {group_size(conn, dots)} of its sheets.")
+            if mates:
+                dots = None      # joins a group that already holds its slot
     if errs:
         raise ValueError(" ".join(errs))
-    room = allowance(conn, char)[kind]["left"] + (prev["dots"] if prev else 0)
-    have = allowance(conn, char)[kind]["have"]
-    if row["dots"] > room:
-        raise ValueError(f"That takes {row['dots']} dot{'s' if row['dots'] != 1 else ''} of {kind.title()}, "
-                         f"and you have {max(room, 0)} free (of {have}). Add dots on your sheet first.")
-    cols = ("kind", "name", "dots", "template", "is_ghoul", "tier", "is_group", "clan", "concept", "description")
+    if kind == "retainer":
+        dots = row["dots"]
+    if dots is not None:
+        free = _free(char, conn, kind, prev["id"] if prev else None)
+        if dots not in free:
+            what = ("a Mawlai group of " + MAWLA_TIERS[row["tier"]][0] + " Kindred" if row.get("group_name") else f"a {kind.title()}")
+            raise ValueError(f"You don't have a free {'●' * row['dots']} {kind.title()} entry on your sheet for {what}. "
+                             "Add one through your sheet or XP first.")
+    cols = ("kind", "name", "dots", "template", "is_ghoul", "tier", "is_group", "clan", "group_name", "concept", "description")
     vals = [row[c] for c in cols] + [json.dumps(sheet, separators=(",", ":"))]
     if prev:
         conn.execute("UPDATE companions SET " + ",".join(f"{c}=?" for c in cols) + ", sheet_json=?, "
