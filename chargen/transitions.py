@@ -16,6 +16,7 @@ import json
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
+from . import restrictions
 from . import v5_traits as v
 from .db import _j, _now, get_character, get_settings, write_audit
 
@@ -42,7 +43,7 @@ def _ghoul_traits(sheet: dict) -> list[dict]:
 
 def plan(conn, char: dict, kind: str, *, sire_id: int | None = None, sire_name: str = "", sire_clan: str = "",
          sire_generation: int | None = None, domitor: str = "", domitor_clan: str = "",
-         discipline: str = "", power: str = "") -> dict:
+         discipline: str = "", power: str = "", outcome: str = "clan", bane_choice: str = "standard") -> dict:
     """Work out what would change. Returns {errors, notes, ...numbers}; the ST can edit the numbers."""
     errors: list[str] = []
     notes: list[str] = []
@@ -103,6 +104,20 @@ def plan(conn, char: dict, kind: str, *, sire_id: int | None = None, sire_name: 
     new_gen = (sire_gen + 1) if sire_gen else None
     if new_gen and new_gen > 16:
         errors.append("That would be past 16th generation.")
+    thin = bool(new_gen and new_gen >= 14)
+    if thin:
+        # Core p.111: a 13th-or-higher sire makes a thin-blood: BP 0, always clanless, no clan Bane or Compulsion.
+        clan = "thin-blood"
+        notes.append("A 13th generation or higher sire makes a thin-blood: Blood Potency 0, no clan, no clan Bane or Compulsion. "
+                     "Thin-bloods have no Disciplines of their own — Thin-Blood Alchemy and Merits like Discipline Affinity instead; "
+                     "the Storyteller reviews any Disciplines the character already has.")
+    elif outcome == "caitiff":
+        clan = "caitiff"
+        notes.append("Caitiff are clanless: no in-clan Disciplines (every Discipline costs the Caitiff rate in XP).")
+    variants = restrictions.allowed_bane_variants(get_settings(conn))
+    if bane_choice == "variant" and (thin or clan not in variants):
+        errors.append("That clan has no alternate Bane here — use the standard one.")
+        bane_choice = "standard"
     hum = int(sheet.get("humanity") or 7)
     if ctype == "mortal":
         hum = max(0, hum - 1)
@@ -121,6 +136,8 @@ def plan(conn, char: dict, kind: str, *, sire_id: int | None = None, sire_name: 
     out.update({"sire_id": sire["id"] if sire else None, "sire_name": sire["name"] if sire else (sire_name or "").strip(),
                 "new_clan": clan, "new_generation": new_gen, "new_blood_potency": starting_blood_potency(new_gen),
                 "new_humanity": hum, "dropped": dropped, "keep_ghoul_traits": False,
+                "new_tier": "thinblood" if thin else "fledgling", "bane_choice": bane_choice,
+                "bane_options": {"variant": variants.get(clan)} if clan in variants and not thin else {},
                 "refund_xp": max(0, merit_dots - flaw_dots) * XP_PER_DOT})
     return out
 
@@ -134,7 +151,7 @@ def request(conn, char: dict, kind: str, p: dict, note: str = "") -> int:
                        "VALUES (?,?,?,?,?,?,?,?,?)",
                        (char["id"], kind, p["from_type"], p.get("domitor"), p.get("sire_id"), p.get("sire_name"),
                         json.dumps({k: p[k] for k in ("new_clan", "new_generation", "new_blood_potency", "new_humanity", "dropped",
-                                                      "keep_ghoul_traits", "refund_xp", "notes", "domitor_clan", "discipline", "power") if k in p}),
+                                                      "keep_ghoul_traits", "refund_xp", "notes", "domitor_clan", "discipline", "power", "new_tier", "bane_choice") if k in p}),
                         (note or "").strip()[:500] or None, _now()))
     return cur.lastrowid
 
@@ -187,7 +204,10 @@ def approve(conn, rid: int, reviewer: str, edits: dict | None = None) -> dict:
     p = {**req["plan"], **{k: x for k, x in (edits or {}).items() if x is not None}}
     sheet = json.loads(json.dumps(char["sheet_json"] if isinstance(char["sheet_json"], dict) else {}))
     now = _now()
-    if req["kind"] == "ghoul":
+    if req["kind"] == "predator":
+        from . import predator
+        summary = predator.apply(conn, char, p["predator_type"], p.get("choices") or {}, reviewer)
+    elif req["kind"] == "ghoul":
         if (char.get("character_type") or "kindred") != "mortal":
             raise ValueError("The character is no longer a mortal.")
         sheet.pop("blood_potency", None)
@@ -210,15 +230,26 @@ def approve(conn, rid: int, reviewer: str, edits: dict | None = None) -> dict:
         names = {d["name"].lower() for d in dropped}
         for key in ("merits", "flaws"):
             sheet[key] = [e for e in (sheet.get(key) or []) if not (isinstance(e, dict) and str(e.get("name", "")).lower() in names)]
+        tier = p.get("new_tier") if p.get("new_tier") in ("fledgling", "thinblood") else "fledgling"
+        choice = p.get("bane_choice") if p.get("bane_choice") == "variant" and v.clan_slug(clan) in v.V5_CLAN_BANE_VARIANTS else "standard"
+        sheet["bane_choice"] = choice
+        if choice == "variant":
+            sheet["bane_variant_name"] = v.V5_CLAN_BANE_VARIANTS[v.clan_slug(clan)]["name"]
+        else:
+            sheet.pop("bane_variant_name", None)
+        sheet["flaws"] = [f for f in (sheet.get("flaws") or []) if not (isinstance(f, dict) and f.get("src") == "clan_bane")]
+        bane_flaw = v.V5_CLAN_BANE_FLAWS.get((v.clan_slug(clan), choice))
+        if bane_flaw:
+            sheet["flaws"].append({"name": bane_flaw["name"], "dots": bane_flaw["dots"], "src": "clan_bane"})
         sheet["generation"] = int(gen)
         sheet["blood_potency"] = bp
         sheet["humanity"] = int(p.get("new_humanity") if p.get("new_humanity") not in (None, "") else sheet.get("humanity") or 7)
         refund = 0 if p.get("keep_ghoul_traits") else int(p.get("refund_xp") or 0)
         delay = int((get_settings(conn) or {}).get("predator_delay_days") or 60)
         avail = (datetime.now(ZoneInfo("America/New_York")) + timedelta(days=delay)).strftime("%Y-%m-%d")
-        conn.execute("UPDATE characters SET character_type='kindred', character_tier='fledgling', clan=?, sire=?, ghoul_regnant=NULL, "
+        conn.execute("UPDATE characters SET character_type='kindred', character_tier=?, clan=?, sire=?, ghoul_regnant=NULL, "
                      "domitor_clan=NULL, predator_available_at=?, sheet_json=?, updated_at=? WHERE id=?",
-                     (clan, req["sire_name"], avail, _j(sheet), now, char["id"]))
+                     (tier, clan, req["sire_name"], avail, _j(sheet), now, char["id"]))
         if refund:
             conn.execute("UPDATE characters SET xp_total = xp_total + ? WHERE id=?", (refund, char["id"]))
             conn.execute("INSERT INTO ledger_entries (character_id, entry_type, xp_delta, reference_type, reference_id, note, created_by, created_at) "
@@ -226,7 +257,8 @@ def approve(conn, rid: int, reviewer: str, edits: dict | None = None) -> dict:
                          (char["id"], refund, rid, "Refund for ghoul-specific Advantages lost in the Embrace", reviewer, now))
         summary = {"became": "kindred", "clan": clan, "generation": int(gen), "blood_potency": bp, "humanity": sheet["humanity"],
                    "dropped": [d["name"] for d in dropped], "refund_xp": refund, "predator_available_at": avail,
-                   "bane": (v.V5_CLAN_INFO.get(v.clan_slug(clan)) or {}).get("bane")}
+                   "bane": None if tier == "thinblood" else (v.V5_CLAN_BANE_VARIANTS[v.clan_slug(clan)]["name"] if choice == "variant"
+                                                          else (v.V5_CLAN_INFO.get(v.clan_slug(clan)) or {}).get("bane"))}
     conn.execute("UPDATE transition_requests SET status='approved', reviewed_by=?, reviewed_at=?, plan=? WHERE id=?",
                  (reviewer, now, json.dumps({**p, "applied": summary}), rid))
     write_audit(conn, reviewer, "approve_transition", "character", char["id"], after=summary)

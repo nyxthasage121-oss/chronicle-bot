@@ -222,7 +222,7 @@ def _wizard_extras() -> dict:
         # pick at clan selection.
         "clan_bane_flaws":    _clan_bane_flaws(),
         "clan_bane_flaw_pools": _clan_bane_flaw_pools(),
-        "clan_bane_variants": _V5_CLAN_BANE_VARIANTS,
+        "clan_bane_variants": _restrictions.allowed_bane_variants(s),
         "predator_info":      _V5_PREDATOR_INFO,
         # Label lookups so the wizard's predator-grant pickers can render
         # human names for skill_*/disc_* keys without re-deriving them in JS.
@@ -582,7 +582,7 @@ async def character_create(
                              enforce_unspent=_creation_mode != "open")
         if xp_errs:
             return _rerender_wizard(xp_errs)
-        _ban_errs = _restrictions.validate_restrictions(sheet, _settings)
+        _ban_errs = _restrictions.validate_restrictions(sheet, _settings, clan)
         if _ban_errs:
             return _rerender_wizard(_ban_errs)
         # Merit clan limits / exclusions and Discipline-power prerequisites
@@ -1494,6 +1494,7 @@ async def character_detail(request: Request, character_id: int,
         raise HTTPException(status_code=404)
     return templates.TemplateResponse(request, "player/character_detail.html", _ctx(
         request, c=char, state=char_state(char), sheet=char.get("sheet_json") or {},
+        today=__import__('chargen.predator', fromlist=['today']).today(),
         clan_bane=(_v5.V5_CLAN_INFO.get(_v5.clan_slug(char.get("clan") or "")) or {}).get("bane")))
 
 

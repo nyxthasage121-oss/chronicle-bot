@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}{{ c.name }} — Predator Type{% endblock %}
+{% block content %}
+<div class="max-w-3xl" x-data="predatorPick()" x-init="refresh()">
+  <a href="/characters/{{ c.id }}" class="text-xs text-bone-600 hover:text-bone-300 font-cinzel tracking-widest">← {{ c.name }}</a>
+  <h1 class="font-cinzel text-3xl text-bone-200 mt-2 mb-1">Predator Type</h1>
+  {% if st.state == 'na' or st.state == 'chosen' %}
+    <p class="font-garamond text-bone-500">{{ c.name }} {% if c.predator_type %}is a {{ c.predator_type }}.{% else %}has no Predator Type to pick.{% endif %}</p>
+  {% elif st.state == 'locked' %}
+    <p class="font-garamond text-bone-400">You can pick your Predator Type from <strong>{{ st.opens }}</strong> — one Downtime period after the Embrace.</p>
+  {% elif st.state == 'pending' %}
+    <p class="font-garamond text-bone-400">Your pick is with the Storyteller.</p>
+  {% else %}
+  <p class="font-garamond text-bone-500 mb-4">Pick one and choose its options. The Storyteller approves it and the benefits are added to your sheet.{% if thin %} As a thin-blood you don't gain the free Discipline dot.{% endif %}</p>
+  <form method="post" action="/characters/{{ c.id }}/predator" class="gilded p-5 space-y-3" @submit="$refs.ch.value = JSON.stringify(ch)">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <input type="hidden" name="choices" x-ref="ch">
+    <select name="predator_type" x-model="ptype" @change="ch = {}; refresh()" class="w-full text-sm">
+      <option value="">— choose —</option>{% for t in types %}<option value="{{ t }}">{{ t }}</option>{% endfor %}</select>
+    <template x-if="ptype && info[ptype]">
+      <div class="space-y-3">
+        <p class="font-garamond text-sm text-bone-400" x-text="info[ptype].benefits"></p>
+        <template x-for="(g, gi) in info[ptype].grants" :key="gi">
+          <div>
+            <template x-if="g.kind==='specialty'"><div><p class="label-gold">Specialty</p>
+              <template x-for="(o, oi) in g.options" :key="oi"><label class="block font-garamond text-sm text-bone-300">
+                <input type="radio" :name="'s'+gi" :checked="ch['s'+gi]===oi" @change="ch['s'+gi]=oi; refresh()"> <span x-text="o.name"></span></label></template></div></template>
+            <template x-if="g.kind==='discipline' && !thin"><div><p class="label-gold">Discipline (+1 dot)</p>
+              <template x-for="d in (discOpts[ptype][gi]||[])" :key="d"><label class="block font-garamond text-sm text-bone-300">
+                <input type="radio" :name="'d'+gi" :checked="ch['d'+gi]===d" @change="ch['d'+gi]=d; refresh()"> <span x-text="discLabels[d]||d"></span></label></template></div></template>
+            <template x-if="g.kind==='choice'"><div><p class="label-gold" x-text="g.prompt"></p>
+              <template x-for="(o, oi) in g.options" :key="oi"><label class="block font-garamond text-sm text-bone-300">
+                <input type="radio" :name="'c'+gi" :checked="ch['c'+gi]===oi" @change="ch['c'+gi]=oi; refresh()"> <span x-text="o.name + ' ' + o.dots"></span></label></template></div></template>
+            <template x-if="g.kind==='pool'"><div><p class="label-gold">Spend <span x-text="g.dots"></span> dots</p>
+              <template x-for="n in g.options" :key="n"><label class="font-garamond text-sm text-bone-300 mr-3"><span x-text="n"></span>
+                <input type="number" min="0" :max="g.dots" class="w-14 text-sm" :value="(ch['p'+gi]||{})[n]||0"
+                       @input="ch['p'+gi] = {...(ch['p'+gi]||{}), [n]: parseInt($event.target.value)||0}; refresh()"></label></template></div></template>
+          </div>
+        </template>
+      </div>
+    </template>
+    <label class="block"><span class="font-garamond text-sm text-bone-400">Note for the Storyteller (optional)</span><textarea name="note" rows="2" class="w-full text-sm" maxlength="500"></textarea></label>
+    <template x-for="e in errors"><p class="font-garamond text-sm text-blood-400" x-text="e"></p></template>
+    <button class="btn-send text-xs" :disabled="!ptype || errors.length" :class="(ptype && !errors.length) ? '' : 'opacity-40 cursor-not-allowed'">Ask the Storyteller</button>
+  </form>
+  {% endif %}
+  {% for r in history %}<p class="font-garamond text-sm text-bone-500 mt-3">{{ r.plan.predator_type }} · {{ r.status }}{% if r.rejection_reason %} — {{ r.rejection_reason }}{% endif %}</p>{% endfor %}
+</div>
+<script>
+function predatorPick() {
+  return {
+    ptype: '', ch: {}, errors: [], thin: {{ 'true' if thin else 'false' }},
+    info: {{ info | tojson }}, discOpts: {{ disc_opts | tojson }}, discLabels: {{ disc_labels | tojson }},
+    async refresh() {
+      if (!this.ptype) { this.errors = []; return; }
+      const body = new URLSearchParams({predator_type: this.ptype, choices: JSON.stringify(this.ch), _csrf: '{{ csrf_token }}'});
+      const r = await fetch('/characters/{{ c.id }}/predator/preview', {method: 'POST', body, headers: {'X-CSRF-Token': '{{ csrf_token }}'}});
+      this.errors = (await r.json()).errors || [];
+    },
+  };
+}
+</script>
+{% endblock %}

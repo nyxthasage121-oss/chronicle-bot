@@ -96,3 +96,63 @@ def test_embrace_banner_and_delay_setting(client_factory):
     c = client_factory("staff")
     r = c.post("/staff/transitions/delay", data={"predator_delay_days": "30", "_csrf": csrf(c)}, follow_redirects=True)
     assert r.status_code == 200 and "30 days" in r.text
+
+
+def test_thin_blood_caitiff_and_bane_choice(conn):
+    from chargen.db import upsert_settings
+    upsert_settings(conn, banned_items={})
+    s13 = mk(conn, "Sire13", "ts13", sheet={"generation": 13}, clan="brujah")
+    m = mk(conn, "MortTB", "tmtb", "mortal")
+    p = tr.plan(conn, m, "embrace", sire_id=s13["id"])
+    assert (p["new_clan"], p["new_generation"], p["new_blood_potency"], p["new_tier"]) == ("thin-blood", 14, 0, "thinblood")
+    rid = tr.request(conn, m, "embrace", p); tr.approve(conn, rid, "staff")
+    assert get_character(conn, m["id"])["character_tier"] == "thinblood"
+    s12 = mk(conn, "Sire12", "ts12", sheet={"generation": 12}, clan="nosferatu")
+    c = mk(conn, "MortCait", "tmc", "mortal")
+    assert tr.plan(conn, c, "embrace", sire_id=s12["id"], outcome="caitiff")["new_clan"] == "caitiff"
+    n = mk(conn, "MortNos", "tmn", "mortal")
+    p = tr.plan(conn, n, "embrace", sire_id=s12["id"], bane_choice="variant")
+    assert not p["errors"] and p["bane_options"]["variant"]["name"] == "Infestation"
+    upsert_settings(conn, banned_items={"bane": ["nosferatu"]})
+    assert "variant" not in (tr.plan(conn, n, "embrace", sire_id=s12["id"])["bane_options"] or {})
+    from chargen import restrictions
+    assert restrictions.validate_restrictions({"bane_choice": "variant"}, {"banned_items": {"bane": ["nosferatu"]}}, "nosferatu")
+    assert not restrictions.validate_restrictions({"bane_choice": "standard"}, {"banned_items": {"bane": ["nosferatu"]}}, "nosferatu")
+    upsert_settings(conn, banned_items={})
+
+
+def test_predator_pick_flow(conn):
+    from chargen import predator
+    from chargen.db import update_character
+    sire = mk(conn, "SireP", "tsp", sheet={"generation": 10}, clan="brujah")
+    m = mk(conn, "MortP", "tmp", "mortal", sheet={"humanity": 7})
+    rid = tr.request(conn, m, "embrace", tr.plan(conn, m, "embrace", sire_id=sire["id"])); tr.approve(conn, rid, "staff")
+    ch = get_character(conn, m["id"])
+    assert predator.status(conn, ch)["state"] == "locked"
+    assert predator.plan(conn, ch, "Alleycat", {})["errors"]                    # not open yet
+    update_character(conn, ch["id"], predator_available_at="2000-01-01")
+    ch = get_character(conn, m["id"])
+    assert predator.status(conn, ch)["state"] == "open"
+    assert predator.plan(conn, ch, "Alleycat", {})["errors"]                    # needs its choices
+    choices = {"s0": 0, "d1": "disc_celerity"}
+    assert not predator.plan(conn, ch, "Alleycat", choices)["errors"]
+    pid = predator.request(conn, ch, "Alleycat", choices)
+    assert predator.status(conn, ch)["state"] == "pending"
+    tr.approve(conn, pid, "staff")
+    ch = get_character(conn, m["id"])
+    sh = ch["sheet_json"]
+    assert ch["predator_type"] == "Alleycat" and sh["humanity"] == 5 and sh["disc_celerity"] >= 1
+    assert any(b["name"] == "Criminal Contacts" and b["src"] == "predator" for b in sh["backgrounds"])
+
+
+def test_predator_and_transition_pages_render(client_factory):
+    from chargen import predator
+    player = client_factory("player")
+    with get_db() as c:
+        sire = mk(c, "SireR", "tsr", sheet={"generation": 10}, clan="brujah")
+        k = mk(c, "KindR", "111111111111111111", sheet={"humanity": 7})
+        c.execute("UPDATE characters SET predator_available_at='2000-01-01', predator_type=NULL WHERE id=?", (k["id"],))
+    r = player.get(f"/characters/{k['id']}/predator")
+    assert r.status_code == 200 and "Alleycat" in r.text
+    assert "Pick it now" in player.get(f"/characters/{k['id']}").text
+    assert client_factory("staff").get("/staff/transitions").status_code == 200

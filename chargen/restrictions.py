@@ -18,6 +18,7 @@ LOCKED_BOOKS = {b["slug"] for b in BOOKS if b.get("locked")}
 BAN_KINDS = {
     "loresheet": "Loresheets", "merit": "Merits", "flaw": "Flaws", "discipline": "Disciplines",
     "power": "Discipline powers", "ritual": "Rituals", "ceremony": "Ceremonies",
+    "bane": "Alternate clan Banes",
 }
 
 
@@ -68,7 +69,13 @@ def catalogs(settings: dict | None) -> dict:
     }
 
 
-def validate_restrictions(sheet: dict, settings: dict | None) -> list[str]:
+def allowed_bane_variants(settings: dict | None) -> dict:
+    """Alternate Banes the wizard may offer (banned clans' variants removed)."""
+    off = banned_items(settings)["bane"]
+    return {c: b for c, b in v.V5_CLAN_BANE_VARIANTS.items() if c not in off}
+
+
+def validate_restrictions(sheet: dict, settings: dict | None, clan: str | None = None) -> list[str]:
     """Errors for anything on the sheet the chronicle no longer allows. Granted
     entries (src tag) are skipped — the player didn't pick those."""
     errors: list[str] = []
@@ -103,6 +110,10 @@ def validate_restrictions(sheet: dict, settings: dict | None) -> list[str]:
     for p in sheet.get("powers") or []:
         if isinstance(p, dict) and p.get("name") and not p.get("src"):
             check("power", p["name"], p["name"], power_src.get(str(p["name"]).lower(), "core"))
+    clan_slug = v.clan_slug(clan or "")
+    if sheet.get("bane_choice") == "variant" and clan_slug in banned_items(settings)["bane"]:
+        name = v.V5_CLAN_BANE_VARIANTS.get(clan_slug, {}).get("name", "alternate Bane")
+        errors.append(f"The alternate Bane {name} has been banned by staff — use the standard clan Bane.")
     labels = dict(v.V5_DISCIPLINES)
     for key in banned_items(settings)["discipline"]:
         if int(sheet.get(key) or 0) > 0:
@@ -128,6 +139,7 @@ def ban_options() -> dict:
         "loresheet": [row(l["id"], l["name"], source_of(l)) for l in v.LORESHEET_CATALOG],
         "merit": [row(m["name"], m["name"], source_of(m)) for m in v.MERIT_CATALOG],
         "flaw": [row(m["name"], m["name"], source_of(m)) for m in v.FLAW_CATALOG],
+        "bane": [row(c, f"{c.replace('-', ' ').title()}: {b['name']}", "core") for c, b in v.V5_CLAN_BANE_VARIANTS.items()],
         "discipline": [row(k, label, "core") for k, label in v.V5_DISCIPLINES],
         "power": sorted((row(p["name"], f"{p['name']} ({dict(v.V5_DISCIPLINES).get(d, d)} {p.get('level', '')})", source_of(p))
                          for d, ps in v.DISCIPLINE_POWERS.items() for p in ps), key=lambda r: r["label"]),

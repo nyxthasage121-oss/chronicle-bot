@@ -12,10 +12,11 @@
   <p class="font-garamond text-bone-500 mb-5">Numbers follow the Players Guide (p.143, p.151) and Corebook p.214. Change any of them before approving.</p>
   {% for r in pending %}
   <div class="gilded p-5 mb-4">
-    <p class="font-garamond text-bone-200 text-lg">{{ r.character_name }} <span class="text-bone-500 text-sm">· {{ r.player }} · {{ 'mortal → ghoul' if r.kind == 'ghoul' else r.from_type ~ ' → Kindred' }}</span></p>
+    <p class="font-garamond text-bone-200 text-lg">{{ r.character_name }} <span class="text-bone-500 text-sm">· {{ r.player }} · {{ 'mortal → ghoul' if r.kind == 'ghoul' else ('Predator Type pick' if r.kind == 'predator' else r.from_type ~ ' → Kindred') }}</span></p>
     {% if r.note %}<p class="font-garamond text-sm text-bone-400 italic">“{{ r.note }}”</p>{% endif %}
     {% for n in r.plan.notes or [] %}<p class="font-garamond text-xs text-gold-500">⚑ {{ n }}</p>{% endfor %}
-    {% if r.kind == 'ghoul' %}<p class="font-garamond text-sm text-bone-300 mt-2">Domitor: <span class="text-bone-100">{{ r.domitor_name }}</span> — check they're on the server.</p>
+    {% if r.kind == 'predator' %}<p class="font-garamond text-sm text-bone-300 mt-2">Predator Type: <span class="text-bone-100">{{ r.plan.predator_type }}</span>{% if r.plan.predator_type in restricted_predators %} <span class="text-gold-500">(restricted type)</span>{% endif %} — the grants are applied from their picks when you approve.</p>
+    {% elif r.kind == 'ghoul' %}<p class="font-garamond text-sm text-bone-300 mt-2">Domitor: <span class="text-bone-100">{{ r.domitor_name }}</span> ({{ r.plan.domitor_clan }}) — check they're on the server. First power: {{ r.plan.power }} ({{ r.plan.discipline }})</p>
     {% else %}
     <p class="font-garamond text-sm text-bone-300 mt-2">Sire: <span class="text-bone-100">{{ r.sire_name }}</span>{{ '' if r.sire_character_id else ' (not a character here)' }}
       {% if r.plan.dropped %} · loses {{ r.plan.dropped | map(attribute='name') | join(', ') }}{% endif %}</p>
