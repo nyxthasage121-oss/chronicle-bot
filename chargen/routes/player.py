@@ -14,7 +14,7 @@ from ..forms import form_int
 from ..db import (
     count_active_player_characters, create_character, delete_character, get_character_for_player,
     get_db, get_settings, list_player_characters, tier_budget, update_character,
-    low_clans as _db_low_clans,
+    low_clans as _db_low_clans, MAX_BANKED_XP as _MAX_BANKED_XP,
 )
 from ..main import _ctx, templates
 
@@ -222,6 +222,7 @@ def _wizard_extras() -> dict:
         "active_ruleset":     ruleset,
         "in_memoriam_enabled": bool(s.get("in_memoriam_enabled", 0)),
         "optional_occult_rules": bool(s.get("optional_occult_rules", 0)),
+        "max_banked_xp":      _MAX_BANKED_XP,
         "low_clans":          _db_low_clans(s),
         "creation_mode":      (s.get("creation_mode") or "guided").lower(),
         "tier_budgets":       tier_budgets,
@@ -552,7 +553,8 @@ async def character_create(
         # Starting XP can never be overspent, in any creation mode or character type.
         xp_errs = _xp_errors(sheet, clan=clan, character_type=character_type,
                              character_tier=character_tier, settings=_settings,
-                             in_memoriam=ancilla_mode == "in_memoriam")
+                             in_memoriam=ancilla_mode == "in_memoriam",
+                             enforce_unspent=_creation_mode != "open")
         if xp_errs:
             return _rerender_wizard(xp_errs)
         # Merit clan limits / exclusions and Discipline-power prerequisites
@@ -848,7 +850,7 @@ async def _persist_uploaded_image(upload, character_id: int) -> tuple[str | None
 
 
 def _xp_errors(sheet: dict, *, clan: str, character_type: str, character_tier: str,
-               settings: dict, in_memoriam: bool) -> list[str]:
+               settings: dict, in_memoriam: bool, enforce_unspent: bool = False) -> list[str]:
     """Starting XP can't be overspent. Rebuild the cost of the posted purchases on
     the server (don't trust the client's totals) and hold them to the tier's pool."""
     from ..db import tier_budget
@@ -857,6 +859,7 @@ def _xp_errors(sheet: dict, *, clan: str, character_type: str, character_tier: s
     buys = [b for b in (sheet.get("xp_buys") or []) if isinstance(b, dict)]
     if not buys:
         sheet.pop("xp_spent", None)
+        errors += _unspent_errors(0, character_type, character_tier, settings, in_memoriam, enforce_unspent)
         return errors
     try:
         costs = [int(b.get("cost", 0) or 0) for b in buys]
@@ -902,7 +905,23 @@ def _xp_errors(sheet: dict, *, clan: str, character_type: str, character_tier: s
         if spent > pool:
             errors.append(f"You've spent {spent} Starting XP but your tier only has {pool}.")
     sheet["xp_spent"] = spent          # store the recomputed total, not the client's
+    if not errors:
+        errors += _unspent_errors(spent, character_type, character_tier, settings, in_memoriam, enforce_unspent)
     return errors
+
+
+def _unspent_errors(spent: int, character_type: str, character_tier: str, settings: dict,
+                    in_memoriam: bool, enforce: bool) -> list[str]:
+    """A character may carry at most MAX_BANKED_XP unspent Starting XP out of creation."""
+    from ..db import MAX_BANKED_XP, tier_budget
+    if not enforce or in_memoriam:
+        return []
+    tier = character_tier if character_type == "kindred" else character_type
+    pool = int(tier_budget(settings, tier).get("xp", 0) or 0)
+    if pool - spent > MAX_BANKED_XP:
+        return [f"You have {pool - spent} Starting XP unspent. Spend at least "
+                f"{pool - spent - MAX_BANKED_XP} more — you can carry {MAX_BANKED_XP} out of creation."]
+    return []
 
 
 # ── Sheet payload parsing (shared by create + edit) ──────────────────────────

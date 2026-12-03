@@ -77,7 +77,8 @@ def test_protean_sorcerer_and_oblivions_corruption():
 def test_wizard_blocks_both_ministry_merits(client_factory):
     c = client_factory("player")
     r = submit(c, "Dual", clan="ministry",
-               **{**raw_traits("ministry"),
+               **{**raw_traits("ministry", xp=0),
+                  "xp_buys": _buys(("attr", "attr_wits", 15)), "attr_wits": "3",
                   "merits": j.dumps([{"name": "Protean Sorcerer", "dots": 0},
                                      {"name": "Oblivion's Corruption", "dots": 0}])})
     assert r.status_code == 200 and "can&#39;t be combined" in r.text or "can't be combined" in r.text
@@ -195,7 +196,8 @@ def test_predator_clan_restrictions():
 def test_occult_merits_need_the_setting_and_stay_off_the_legacy_list(client_factory):
     from chargen.db import upsert_settings
     player = client_factory("player")
-    t = raw_traits("ministry")
+    t = raw_traits("ministry", xp=0)
+    t.update(xp_buys=_buys(("attr", "attr_wits", 15)), attr_wits="3")
     t["merits"] = j.dumps([{"name": "Protean Sorcerer", "dots": 0}])
     t.update({"disc_celerity": "0", "disc_potence": "0", "disc_presence": "1", "disc_obfuscate": "2"})
     with get_db() as conn:
@@ -266,7 +268,8 @@ def test_xp_cost_cannot_be_underreported(client_factory):
 
 def test_exact_pool_is_allowed_and_total_is_recomputed(client_factory):
     c = client_factory("player")
-    r = submit(c, "Exact", xp_buys=_buys(("attr", "attr_wits", 15)), xp_spent="1", attr_wits="3")
+    r = submit(c, "Exact", xp_buys=_buys(("attr", "attr_wits", 15)), xp_spent="1", attr_wits="3",
+               disc_presence="0")
     assert r.status_code == 303
     with get_db() as conn:
         row = conn.execute("SELECT sheet_json FROM characters WHERE name='Exact'").fetchone()
@@ -363,3 +366,21 @@ def test_clan_limits_added_to_vasantasena_and_dracula():
     assert validate_loresheets({"loresheets": [_ls("descendant-of-vasantasena", 1)]}, "toreador")
     assert not validate_loresheets({"loresheets": [_ls("descendant-of-vasantasena", 1)]}, "malkavian")
     assert validate_loresheets({"loresheets": [_ls("descendant-of-dracula", 1)]}, "ventrue")
+
+
+def test_at_most_five_unspent_starting_xp(client_factory):
+    c = client_factory("player")
+    none_spent = submit(c, "Hoarder", **raw_traits(xp=0), xp_buys="[]")
+    assert none_spent.status_code == 200 and "unspent" in none_spent.text
+
+
+def test_unspent_limit_allows_carrying_five():
+    from chargen.db import MAX_BANKED_XP
+    from chargen.routes.player import _unspent_errors
+    assert MAX_BANKED_XP == 5
+    assert _unspent_errors(10, "kindred", "neonate", {}, False, True) == []
+    assert _unspent_errors(9, "kindred", "neonate", {}, False, True)
+    assert _unspent_errors(30, "kindred", "ancilla", {}, False, True) == []
+    assert _unspent_errors(29, "kindred", "ancilla", {}, False, True)
+    assert _unspent_errors(0, "kindred", "neonate", {}, False, False) == []     # Open mode
+    assert _unspent_errors(0, "kindred", "neonate", {}, True, True) == []       # In Memoriam

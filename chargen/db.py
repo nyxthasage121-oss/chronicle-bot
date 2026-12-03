@@ -416,19 +416,30 @@ def list_audit(conn, limit: int = 40) -> list[dict]:
 # The "merits + advantages + backgrounds" total is the V5 RAW pool of
 # 7 advantage points; the split into three buckets is for the wizard
 # sidebar (combined-pool admin override since Steward UX revision).
+def _load_cc_xp() -> dict:
+    import json
+    from pathlib import Path
+    return json.loads((Path(__file__).parent.parent / "packages" / "rules" / "cc_xp.json")
+                      .read_text(encoding="utf-8"))
+
+
+_CC_XP = _load_cc_xp()
+# Most unspent Starting XP a character may carry out of creation.
+MAX_BANKED_XP: int = int(_CC_XP["max_banked_xp"])
+
 _TIER_DEFAULTS = {
-    "mortal":    {"xp": 0,  "merits": 2, "advantages": 2, "backgrounds": 3, "flaw_cap": 2},
-    "ghoul":     {"xp": 0,  "merits": 2, "advantages": 2, "backgrounds": 3, "flaw_cap": 2},
-    "revenant":  {"xp": 0,  "merits": 2, "advantages": 2, "backgrounds": 3, "flaw_cap": 2},
+    "mortal":    {"xp": _CC_XP["budgets"]["mortal"],  "merits": 2, "advantages": 2, "backgrounds": 3, "flaw_cap": 2},
+    "ghoul":     {"xp": _CC_XP["budgets"]["ghoul"],  "merits": 2, "advantages": 2, "backgrounds": 3, "flaw_cap": 2},
+    "revenant":  {"xp": _CC_XP["budgets"]["revenant"],  "merits": 2, "advantages": 2, "backgrounds": 3, "flaw_cap": 2},
     # Childer / Fledgling — baseline Kindred, no Sea of Time XP bonus.
-    "fledgling": {"xp": 0,  "merits": 2, "advantages": 2, "backgrounds": 3, "flaw_cap": 2},
+    "fledgling": {"xp": _CC_XP["budgets"]["fledgling"],  "merits": 2, "advantages": 2, "backgrounds": 3, "flaw_cap": 2},
     # Thin-Blood — same XP as Fledgling but uses Alchemy instead of
     # in-clan Disciplines. Steward verifies the 1-3 Thin-Blood
     # Merits/Flaws at approval — they don't eat the standard pool.
-    "thinblood": {"xp": 0,  "merits": 2, "advantages": 2, "backgrounds": 3, "flaw_cap": 2},
-    "neonate":   {"xp": 15, "merits": 2, "advantages": 2, "backgrounds": 3, "flaw_cap": 2},
+    "thinblood": {"xp": _CC_XP["budgets"]["thinblood"],  "merits": 2, "advantages": 2, "backgrounds": 3, "flaw_cap": 2},
+    "neonate":   {"xp": _CC_XP["budgets"]["neonate"], "merits": 2, "advantages": 2, "backgrounds": 3, "flaw_cap": 2},
     # Standard Ancilla take 3 Flaw dots (no Archaic requirement is enforced).
-    "ancilla":   {"xp": 35, "merits": 3, "advantages": 3, "backgrounds": 3, "flaw_cap": 3},
+    "ancilla":   {"xp": _CC_XP["budgets"]["ancilla"], "merits": 3, "advantages": 3, "backgrounds": 3, "flaw_cap": 3},
 }
 
 

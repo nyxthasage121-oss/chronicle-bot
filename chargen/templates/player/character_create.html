@@ -25,6 +25,7 @@
        inMemoriamEnabled: {{ (in_memoriam_enabled | default(false)) | tojson | forceescape }},
        optionalOccultRules: {{ (optional_occult_rules | default(false)) | tojson | forceescape }},
        lowClans:          {{ (low_clans | default([])) | tojson | forceescape }},
+       maxBankedXp:       {{ (max_banked_xp | default(5)) | tojson | forceescape }},
        clanInfo:          {{ (clan_info | default({})) | tojson | forceescape }},
        predatorInfo:      {{ (predator_info | default({})) | tojson | forceescape }},
        clanBaneFlaws:     {{ (clan_bane_flaws | default({})) | tojson | forceescape }},
@@ -2131,6 +2132,11 @@
     {% endmacro %}
 
     <div x-show="step === 12" x-cloak>
+      <p x-show="xpOverspendNote && xpRemaining < 0" x-cloak class="text-blood-400 font-garamond text-sm mb-3">
+        You've spent more Starting XP than your pool — refund some before submitting.</p>
+      <p x-show="xpUnspent > 0" x-cloak :class="xpUnspentNote ? 'text-blood-400' : 'text-bone-500'" class="font-garamond text-sm mb-3">
+        You can carry at most <span x-text="maxBankedXp"></span> unspent XP out of creation — spend at least
+        <span x-text="xpUnspent"></span> more.</p>
       <template x-for="a in accessEntries().filter(a => a.opts.length > 1)" :key="a.gkey">
         <div class="gilded-inset px-4 py-3 mb-4">
           <p class="font-cinzel text-xs text-bone-300 mb-1" x-text="a.name + ' — choose the Discipline it applies to'"></p>
@@ -2796,7 +2802,9 @@
       optionalOccultRules: !!opts.optionalOccultRules,
       lowClans:          Array.isArray(opts.lowClans) ? opts.lowClans : [],
       accessPicks:       (initial.discipline_access_picks && typeof initial.discipline_access_picks === 'object') ? initial.discipline_access_picks : {},
+      maxBankedXp:       Number.isFinite(+opts.maxBankedXp) ? +opts.maxBankedXp : 5,
       xpOverspendNote: false,
+      xpUnspentNote: false,
       // Draft tracking — when resuming, draft_id is pre-filled so the
       // POST handler updates this row instead of creating a new one.
       draftId:           initial.draft_id || '',
@@ -3309,6 +3317,12 @@
       },
       get xpSpent() { return this.xpBuys.reduce((s, b) => s + (b.cost || 0), 0); },
       get xpRemaining() { return this.xpPool - this.xpSpent; },
+      // Starting XP left to spend before the character may be submitted: at most
+      // maxBankedXp may be carried out of creation.
+      get xpUnspent() {
+        if (this.isInMemoriam || this.charName.character_type !== 'kindred') return 0;
+        return Math.max(0, this.xpRemaining - this.maxBankedXp);
+      },
       // V5 dot costs: Attribute ×5, Skill ×3, in-clan Discipline ×5,
       // out-of-clan ×7, Caitiff / Thin-Blood ×6.
       discCostMult(key) {
@@ -4564,6 +4578,13 @@
         // Starting XP can never be overspent on a real submission (drafts may save
         // mid-way). The pool can shrink after buying — e.g. switching tier — so
         // re-check here and send the player back to the Advance step.
+        if (!this.asDraft && this.xpUnspent > 0) {
+          ev.preventDefault();
+          this.step = 12;
+          this.xpUnspentNote = true;
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
         if (!this.asDraft && this.xpRemaining < 0) {
           ev.preventDefault();
           this.step = 12;

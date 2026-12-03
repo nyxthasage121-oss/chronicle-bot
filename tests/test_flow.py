@@ -10,7 +10,7 @@ from chargen.routes.auth import resolve_access
 from tests.conftest import csrf
 
 
-def raw_traits(clan="brujah"):
+def raw_traits(clan="brujah", xp=15):
     from chargen.v5_traits import CLAN_DISCIPLINES
     t = {"attr_strength": "4", "attr_dexterity": "3", "attr_stamina": "3", "attr_charisma": "3",
          "attr_manipulation": "2", "attr_composure": "2", "attr_intelligence": "2",
@@ -29,12 +29,19 @@ def raw_traits(clan="brujah"):
                                  {"name": "Ex", "conviction": "Love"}])}
     inclan = CLAN_DISCIPLINES.get(clan)
     t.update({inclan[0]: "2", inclan[1]: "1"})
+    # Spend the Starting XP (a character may carry at most 5 unspent out of creation).
+    dots = {15: 2, 30: 3}.get(xp, 0)
+    if dots:
+        t[inclan[2]] = str(dots)
+        t["xp_buys"] = j.dumps([{"cat": "disc", "key": inclan[2], "label": "x", "cost": (i + 1) * 5}
+                                for i in range(dots)])
     return t
 
 
 def submit(c, name, tier="neonate", **extra):
     data = {"_csrf": csrf(c), "name": name, "clan": "brujah", "character_type": "kindred",
-            "character_tier": tier, **raw_traits(), **extra}
+            "character_tier": tier,
+            **raw_traits(xp={"neonate": 15, "ancilla": 30}.get(tier, 0)), **extra}
     return c.post("/characters/new", data=data, follow_redirects=False)
 
 

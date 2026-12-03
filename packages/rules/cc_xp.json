@@ -1,0 +1,13 @@
+{
+  "_comment": "Character-creation XP: the Sea-of-Time starting budgets and the most unspent XP a character may carry out of creation. Read by chargen/db.py (server rules); the wizard gets the same numbers from the server. Per-trait costs live in xp_costs.json.",
+  "budgets": {
+    "mortal": 0,
+    "ghoul": 0,
+    "revenant": 0,
+    "fledgling": 0,
+    "thinblood": 0,
+    "neonate": 15,
+    "ancilla": 35
+  },
+  "max_banked_xp": 5
+}
