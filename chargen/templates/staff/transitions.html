@@ -21,6 +21,11 @@
     <p class="font-garamond text-sm text-bone-300 mt-2">Sire: <span class="text-bone-100">{{ r.sire_name }}</span>{{ '' if r.sire_character_id else ' (not a character here)' }}
       {% if r.plan.dropped %} · loses {{ r.plan.dropped | map(attribute='name') | join(', ') }}{% endif %}</p>
     {% endif %}
+    {% set cr = r.plan.creation or {} %}{% if cr %}<p class="font-garamond text-xs text-bone-400 mt-1">Creation picks:
+      {% if cr.disciplines %}Disciplines {{ cr.disciplines.items() | map('join', ' ') | join(', ') }}. {% endif %}
+      {% if cr.merits %}Merits: {{ cr.merits | map(attribute='name') | join(', ') }}. {% endif %}
+      {% if cr.flaws %}Flaws: {{ cr.flaws | map(attribute='name') | join(', ') }}. {% endif %}
+      {% if cr.formulas %}Formulas: {{ cr.formulas | join(', ') }}. {% endif %}{% if cr.affinity %}Affinity: {{ cr.affinity }}.{% endif %}</p>{% endif %}
     <div class="flex flex-wrap gap-2 mt-3 items-end">
       <form method="post" action="/staff/transitions/{{ r.id }}/approve" class="flex flex-wrap gap-2 items-end">
         <input type="hidden" name="_csrf" value="{{ csrf_token }}">

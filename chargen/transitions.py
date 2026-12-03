@@ -16,7 +16,7 @@ import json
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from . import restrictions
+from . import embrace_creation, restrictions
 from . import v5_traits as v
 from .db import _j, _now, get_character, get_settings, write_audit
 
@@ -43,7 +43,8 @@ def _ghoul_traits(sheet: dict) -> list[dict]:
 
 def plan(conn, char: dict, kind: str, *, sire_id: int | None = None, sire_name: str = "", sire_clan: str = "",
          sire_generation: int | None = None, domitor: str = "", domitor_clan: str = "",
-         discipline: str = "", power: str = "", outcome: str = "clan", bane_choice: str = "standard") -> dict:
+         discipline: str = "", power: str = "", outcome: str = "clan", bane_choice: str = "standard",
+         creation: dict | None = None) -> dict:
     """Work out what would change. Returns {errors, notes, ...numbers}; the ST can edit the numbers."""
     errors: list[str] = []
     notes: list[str] = []
@@ -133,7 +134,11 @@ def plan(conn, char: dict, kind: str, *, sire_id: int | None = None, sire_name: 
         notes.append("Disciplines they already have are kept; the Storyteller reviews them against their new clan.")
     if sire and v.clan_slug(sire["clan"]) in ("thin-blood",):
         notes.append("The sire is a thin-blood — the Storyteller decides what that means for the childe.")
-    out.update({"sire_id": sire["id"] if sire else None, "sire_name": sire["name"] if sire else (sire_name or "").strip(),
+    settings = get_settings(conn)
+    c_errs, c_clean = embrace_creation.validate(char, clan, thin, creation, settings) if clan and new_gen else ([], {})
+    errors += c_errs
+    out.update({"creation_options": embrace_creation.options(char, clan, thin, settings) if clan else {}, "creation": c_clean,
+                "sire_id": sire["id"] if sire else None, "sire_name": sire["name"] if sire else (sire_name or "").strip(),
                 "new_clan": clan, "new_generation": new_gen, "new_blood_potency": starting_blood_potency(new_gen),
                 "new_humanity": hum, "dropped": dropped, "keep_ghoul_traits": False,
                 "new_tier": "thinblood" if thin else "fledgling", "bane_choice": bane_choice,
@@ -151,7 +156,7 @@ def request(conn, char: dict, kind: str, p: dict, note: str = "") -> int:
                        "VALUES (?,?,?,?,?,?,?,?,?)",
                        (char["id"], kind, p["from_type"], p.get("domitor"), p.get("sire_id"), p.get("sire_name"),
                         json.dumps({k: p[k] for k in ("new_clan", "new_generation", "new_blood_potency", "new_humanity", "dropped",
-                                                      "keep_ghoul_traits", "refund_xp", "notes", "domitor_clan", "discipline", "power", "new_tier", "bane_choice") if k in p}),
+                                                      "keep_ghoul_traits", "refund_xp", "notes", "domitor_clan", "discipline", "power", "new_tier", "bane_choice", "creation") if k in p}),
                         (note or "").strip()[:500] or None, _now()))
     return cur.lastrowid
 
@@ -241,6 +246,10 @@ def approve(conn, rid: int, reviewer: str, edits: dict | None = None) -> dict:
         bane_flaw = v.V5_CLAN_BANE_FLAWS.get((v.clan_slug(clan), choice))
         if bane_flaw:
             sheet["flaws"].append({"name": bane_flaw["name"], "dots": bane_flaw["dots"], "src": "clan_bane"})
+        c_errs, c_clean = embrace_creation.validate(char, clan, tier == "thinblood", p.get("creation"), get_settings(conn))
+        if c_errs:
+            raise ValueError("The creation picks don't fit what this character becomes: " + " ".join(c_errs))
+        embrace_creation.apply(sheet, c_clean)
         sheet["generation"] = int(gen)
         sheet["blood_potency"] = bp
         sheet["humanity"] = int(p.get("new_humanity") if p.get("new_humanity") not in (None, "") else sheet.get("humanity") or 7)

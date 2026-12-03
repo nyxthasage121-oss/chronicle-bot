@@ -24,13 +24,23 @@ def _flash(request, msg, kind="success"):
     request.session["flash"] = [{"kind": kind, "message": msg}]
 
 
+def _creation(form):
+    import json
+    try:
+        d = json.loads(form.get("creation") or "{}")
+        return d if isinstance(d, dict) else {}
+    except ValueError:
+        return {}
+
+
 def _plan(conn, char, form):
     kind = (form.get("kind") or "").strip()
     return kind, tr.plan(conn, char, kind, sire_id=_int(form.get("sire_id")), sire_name=form.get("sire_name") or "",
                          sire_clan=form.get("sire_clan") or "", sire_generation=_int(form.get("sire_generation")),
                          domitor=form.get("domitor") or "", domitor_clan=form.get("domitor_clan") or "",
                          discipline=form.get("discipline") or "", power=form.get("power") or "",
-                         outcome=form.get("outcome") or "clan", bane_choice=form.get("bane_choice") or "standard")
+                         outcome=form.get("outcome") or "clan", bane_choice=form.get("bane_choice") or "standard",
+                         creation=_creation(form))
 
 
 def _own(conn, cid, user):
@@ -59,7 +69,7 @@ async def preview(request: Request, cid: int, user: dict = Depends(require_auth)
         c = _own(conn, cid, user)
         _, p = _plan(conn, c, form)
     return JSONResponse({k: p.get(k) for k in ("errors", "notes", "new_clan", "new_generation", "new_blood_potency",
-                                               "new_humanity", "dropped", "refund_xp", "sire_name", "domitor", "domitor_clan", "bane_options", "bane_choice")})
+                                               "new_humanity", "dropped", "refund_xp", "sire_name", "domitor", "domitor_clan", "bane_options", "bane_choice", "creation_options")})
 
 
 @player_router.post("/characters/{cid}/transition")

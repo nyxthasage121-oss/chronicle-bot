@@ -21,6 +21,12 @@ def mk(conn, name, owner, ctype="kindred", clan="ventrue", sheet=None, xp=0):
     return get_character(conn, ch["id"])
 
 
+TREM = {"disciplines": {"disc_auspex": 2, "disc_dominate": 1}}
+BRUJ = {"disciplines": {"disc_celerity": 2, "disc_potence": 1}}
+NOSF = {"disciplines": {"disc_animalism": 2, "disc_obfuscate": 1}}
+TB = {"merits": [{"name": "Day Drinker"}], "flaws": [{"name": "Baby Teeth"}], "formulas": ["Body Paint"]}
+
+
 def test_bp_table_matches_the_book():
     assert [tr.starting_blood_potency(g) for g in (4, 6, 7, 8, 9, 10, 12, 13, 14)] == [5, 3, 3, 2, 2, 1, 1, 1, 0]
 
@@ -46,7 +52,7 @@ def test_mortal_to_ghoul_needs_a_domitor_and_st(conn):
 def test_mortal_embrace_follows_the_sire_and_loses_a_humanity(conn):
     sire = mk(conn, "Sire2", "ts2", sheet={"generation": 10}, clan="tremere")
     m = mk(conn, "Mort2", "tm2", "mortal", sheet={"humanity": 7})
-    p = tr.plan(conn, m, "embrace", sire_id=sire["id"])
+    p = tr.plan(conn, m, "embrace", sire_id=sire["id"], creation=TREM)
     assert (p["new_clan"], p["new_generation"], p["new_blood_potency"], p["new_humanity"]) == ("tremere", 11, 1, 6)
     rid = tr.request(conn, m, "embrace", p)
     with pytest.raises(ValueError):
@@ -62,7 +68,7 @@ def test_ghoul_embrace_keeps_humanity_drops_ghoul_traits_and_refunds(conn):
     sire = mk(conn, "Sire3", "ts3", sheet={"generation": 9}, clan="brujah")
     g = mk(conn, "Ghoul3", "tg3", "ghoul", sheet={"humanity": 6, "disc_potence": 1,
            "merits": [{"name": "Blood Empathy", "dots": 2}, {"name": "Iron Gullet", "dots": 1}], "flaws": [{"name": "Distressing Fangs", "dots": 1}]})
-    p = tr.plan(conn, g, "embrace", sire_id=sire["id"])
+    p = tr.plan(conn, g, "embrace", sire_id=sire["id"])  # a ghoul keeps their Disciplines, so no spread to pick
     assert p["new_humanity"] == 6 and [d["name"] for d in p["dropped"]] == ["Blood Empathy", "Distressing Fangs"]
     assert p["refund_xp"] == 3                                                  # (2 merit dots - 1 flaw dot) x 3 XP
     rid = tr.request(conn, g, "embrace", p)
@@ -77,7 +83,7 @@ def test_sire_must_be_someone_elses_approved_kindred(conn):
     m = mk(conn, "Mort4", "tm4", "mortal")
     own = mk(conn, "Own4", "tm4", sheet={"generation": 10})
     assert tr.plan(conn, m, "embrace", sire_id=own["id"])["errors"]
-    npc = tr.plan(conn, m, "embrace", sire_name="Old Nan", sire_clan="Nosferatu", sire_generation=8)
+    npc = tr.plan(conn, m, "embrace", sire_name="Old Nan", sire_clan="Nosferatu", sire_generation=8, creation=NOSF)
     assert not npc["errors"] and npc["new_generation"] == 9 and npc["new_clan"] == "nosferatu"
     assert any("Storyteller" in n for n in npc["notes"])
 
@@ -103,15 +109,15 @@ def test_thin_blood_caitiff_and_bane_choice(conn):
     upsert_settings(conn, banned_items={})
     s13 = mk(conn, "Sire13", "ts13", sheet={"generation": 13}, clan="brujah")
     m = mk(conn, "MortTB", "tmtb", "mortal")
-    p = tr.plan(conn, m, "embrace", sire_id=s13["id"])
+    p = tr.plan(conn, m, "embrace", sire_id=s13["id"], creation=TB)
     assert (p["new_clan"], p["new_generation"], p["new_blood_potency"], p["new_tier"]) == ("thin-blood", 14, 0, "thinblood")
     rid = tr.request(conn, m, "embrace", p); tr.approve(conn, rid, "staff")
     assert get_character(conn, m["id"])["character_tier"] == "thinblood"
     s12 = mk(conn, "Sire12", "ts12", sheet={"generation": 12}, clan="nosferatu")
     c = mk(conn, "MortCait", "tmc", "mortal")
-    assert tr.plan(conn, c, "embrace", sire_id=s12["id"], outcome="caitiff")["new_clan"] == "caitiff"
+    assert not tr.plan(conn, c, "embrace", sire_id=s12["id"], outcome="caitiff", creation={"disciplines": {"disc_auspex": 2, "disc_celerity": 1}})["errors"]
     n = mk(conn, "MortNos", "tmn", "mortal")
-    p = tr.plan(conn, n, "embrace", sire_id=s12["id"], bane_choice="variant")
+    p = tr.plan(conn, n, "embrace", sire_id=s12["id"], bane_choice="variant", creation=NOSF)
     assert not p["errors"] and p["bane_options"]["variant"]["name"] == "Infestation"
     upsert_settings(conn, banned_items={"bane": ["nosferatu"]})
     assert "variant" not in (tr.plan(conn, n, "embrace", sire_id=s12["id"])["bane_options"] or {})
@@ -126,7 +132,7 @@ def test_predator_pick_flow(conn):
     from chargen.db import update_character
     sire = mk(conn, "SireP", "tsp", sheet={"generation": 10}, clan="brujah")
     m = mk(conn, "MortP", "tmp", "mortal", sheet={"humanity": 7})
-    rid = tr.request(conn, m, "embrace", tr.plan(conn, m, "embrace", sire_id=sire["id"])); tr.approve(conn, rid, "staff")
+    rid = tr.request(conn, m, "embrace", tr.plan(conn, m, "embrace", sire_id=sire["id"], creation=BRUJ)); tr.approve(conn, rid, "staff")
     ch = get_character(conn, m["id"])
     assert predator.status(conn, ch)["state"] == "locked"
     assert predator.plan(conn, ch, "Alleycat", {})["errors"]                    # not open yet
@@ -167,3 +173,31 @@ def test_caitiff_and_thinblood_traits_have_their_own_ban_lists(conn):
     assert all(m["name"] != "Day Drinker" for m in R.catalogs(st)["merit_catalog"])
     assert R.validate_restrictions({"merits": [{"name": "Day Drinker", "dots": 3}]}, st)
     assert not R.validate_restrictions({"merits": [{"name": "Day Drinker", "dots": 3}]}, {})
+
+
+def test_embrace_creation_rules(conn):
+    sire = mk(conn, "SireC", "tsc", sheet={"generation": 10}, clan="brujah")
+    m = mk(conn, "MortC", "tmc2", "mortal")
+    assert tr.plan(conn, m, "embrace", sire_id=sire["id"])["errors"]                                   # must pick a spread
+    assert tr.plan(conn, m, "embrace", sire_id=sire["id"], creation={"disciplines": {"disc_auspex": 2, "disc_celerity": 1}})["errors"]   # not in-clan
+    assert tr.plan(conn, m, "embrace", sire_id=sire["id"], creation={"disciplines": {"disc_celerity": 3}})["errors"]
+    ok = tr.plan(conn, m, "embrace", sire_id=sire["id"], creation=BRUJ)
+    assert not ok["errors"]
+    rid = tr.request(conn, m, "embrace", ok); tr.approve(conn, rid, "staff")
+    sh = get_character(conn, m["id"])["sheet_json"]
+    assert sh["disc_celerity"] == 2 and sh["disc_potence"] == 1
+    # caitiff: any Disciplines; Caitiff-only Merits allowed, Mark of Caine is Caitiff-only
+    c = mk(conn, "MortCa", "tmca", "mortal")
+    pc = tr.plan(conn, c, "embrace", sire_id=sire["id"], outcome="caitiff",
+                 creation={"disciplines": {"disc_auspex": 2, "disc_celerity": 1}, "merits": [{"name": "Mark of Caine"}]})
+    assert not pc["errors"], pc["errors"]
+    # thin-blood: needs balanced Merits/Flaws and a formula; Discipline Affinity needs a Discipline
+    s13 = mk(conn, "Sire13b", "ts13b", sheet={"generation": 13}, clan="brujah")
+    t = mk(conn, "MortT", "tmt", "mortal")
+    assert tr.plan(conn, t, "embrace", sire_id=s13["id"], creation={**TB, "flaws": []})["errors"]
+    assert tr.plan(conn, t, "embrace", sire_id=s13["id"], creation={**TB, "formulas": []})["errors"]
+    good = tr.plan(conn, t, "embrace", sire_id=s13["id"], creation=TB)
+    assert not good["errors"]
+    rid = tr.request(conn, t, "embrace", good); tr.approve(conn, rid, "staff")
+    sh = get_character(conn, t["id"])["sheet_json"]
+    assert sh["disc_thin_blood_alchemy"] == 1 and sh["formulae"][0]["name"] == "Body Paint"

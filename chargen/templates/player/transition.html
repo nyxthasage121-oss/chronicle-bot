@@ -51,6 +51,39 @@
           <span class="text-bone-500 text-xs" x-text="p && p.bane_options && p.bane_options.variant && p.bane_options.variant.effect"></span></label>
       </div>
     </div>
+    <input type="hidden" name="creation" :value="JSON.stringify(cr)">
+    <div x-show="kind==='embrace' && p && p.creation_options" class="gilded-inset p-3 space-y-3" x-cloak>
+      <p class="label-gold" x-text="p && p.creation_options && p.creation_options.kind === 'thin-blood' ? 'Thin-blood creation' : (p && p.creation_options && p.creation_options.kind === 'caitiff' ? 'Caitiff creation' : 'Your Disciplines')"></p>
+      <p class="font-garamond text-xs text-bone-500" x-show="p && p.creation_options && p.creation_options.ghoul_keeps">You keep the Disciplines you had as a ghoul; the Storyteller reviews them against your new clan.</p>
+      <template x-if="p && p.creation_options && p.creation_options.disciplines">
+        <div><p class="font-garamond text-sm text-bone-400" x-text="p.creation_options.spread + (p.creation_options.kind === 'caitiff' ? ' (any Disciplines — Caitiff have no clan ones).' : ' (your clan\'s Disciplines).')"></p>
+          <div class="grid sm:grid-cols-3 gap-2 mt-1">
+            <template x-for="d in p.creation_options.disciplines" :key="d.key"><label class="font-garamond text-sm text-bone-300"><span x-text="d.label"></span>
+              <select class="text-sm w-14" @change="setDisc(d.key, $event.target.value)"><option value="0">0</option><option value="1">1</option><option value="2">2</option></select></label></template></div></div>
+      </template>
+      <template x-if="p && p.creation_options && p.creation_options.merits">
+        <div><p class="font-garamond text-sm text-bone-400" x-text="p.creation_options.kind === 'thin-blood' ? 'Thin-blood Merits (1–3) — and the same number of Flaws below' : 'Caitiff Merits (optional)'"></p>
+          <template x-for="m in p.creation_options.merits" :key="m.name"><div class="font-garamond text-sm text-bone-300">
+            <label><input type="checkbox" :checked="has('merits', m.name)" @change="toggle('merits', m.name)"> <span x-text="m.name"></span></label>
+            <span class="text-bone-600 text-xs" x-text="m.summary"></span>
+            <input x-show="m.detail && has('merits', m.name)" class="text-xs w-40" placeholder="Which?" @input="detail('merits', m.name, $event.target.value)"></div></template></div>
+      </template>
+      <template x-if="p && p.creation_options && p.creation_options.flaws">
+        <div><p class="font-garamond text-sm text-bone-400" x-text="p.creation_options.kind === 'thin-blood' ? 'Thin-blood Flaws' : 'Caitiff Flaws (optional)'"></p>
+          <template x-for="m in p.creation_options.flaws" :key="m.name"><div class="font-garamond text-sm text-bone-300">
+            <label><input type="checkbox" :checked="has('flaws', m.name)" @change="toggle('flaws', m.name)"> <span x-text="m.name"></span></label>
+            <span class="text-bone-600 text-xs" x-text="m.summary"></span>
+            <input x-show="m.detail && has('flaws', m.name)" class="text-xs w-40" placeholder="Which?" @input="detail('flaws', m.name, $event.target.value)"></div></template></div>
+      </template>
+      <template x-if="p && p.creation_options && p.creation_options.formulas">
+        <div><p class="font-garamond text-sm text-bone-400">Thin-Blood Alchemy: one dot and a level 1 formula (two formulas with Thin-blood Alchemist)</p>
+          <template x-for="f in p.creation_options.formulas" :key="f"><label class="inline-block mr-3 font-garamond text-sm text-bone-300">
+            <input type="checkbox" :checked="has('formulas', f)" @change="toggle('formulas', f, true)"> <span x-text="f"></span></label></template>
+          <div x-show="has('merits', 'Discipline Affinity')" class="mt-2"><label class="font-garamond text-sm text-bone-300">Discipline Affinity — Discipline
+            <select class="text-sm" x-model="cr.affinity" @change="refresh()"><option value="">— choose —</option>
+              <template x-for="a in p.creation_options.affinity" :key="a.key"><option :value="a.key" x-text="a.label"></option></template></select></label></div></div>
+      </template>
+    </div>
     <label class="block"><span class="font-garamond text-sm text-bone-400">Anything the Storyteller should know (optional)</span>
       <textarea name="note" rows="2" class="w-full text-sm" maxlength="500"></textarea></label>
 
@@ -77,6 +110,15 @@
 const CLAN_DISCS = {{ clan_discs | tojson }}, LVL1 = {{ lvl1 | tojson }};
 function transition(cid, tok) {
   return { kind: '', sire: '', p: null,
+    cr: { disciplines: {}, merits: [], flaws: [], formulas: [], affinity: '' },
+    has(list, n) { return this.cr[list].some(e => (e.name || e) === n); },
+    toggle(list, n, plain) {
+      const i = this.cr[list].findIndex(e => (e.name || e) === n);
+      if (i >= 0) this.cr[list].splice(i, 1); else this.cr[list].push(plain ? n : { name: n, detail: '' });
+      this.refresh();
+    },
+    detail(list, n, val) { const e = this.cr[list].find(e => e.name === n); if (e) e.detail = val; this.refresh(); },
+    setDisc(k, n) { n = parseInt(n) || 0; if (n) this.cr.disciplines[k] = n; else delete this.cr.disciplines[k]; this.refresh(); },
     async refresh() {
       if (!this.kind) { this.p = null; return; }
       const fd = new FormData(this.$root.querySelector('form')); const body = new URLSearchParams();
