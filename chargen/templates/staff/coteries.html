@@ -54,6 +54,9 @@
       <label class="font-garamond text-sm text-bone-300"><input type="checkbox" name="multi" {{ 'checked' if rules.multi }}> A character may belong to more than one coterie (costs 1 dot / 3 XP each extra)</label>
       <label class="font-garamond text-sm text-bone-300">Advantage dots one member may donate, at creation or later (0 = no limit) <input type="number" name="donation_cap" value="{{ rules.donation_cap }}" min="0" max="10" class="text-sm w-16"></label>
       <div><button class="btn-send text-xs">Save rules</button></div></form>
+    <form method="post" action="/staff/coteries/min" class="flex gap-2 items-center mt-4">{{ hid('_csrf', csrf_token) }}
+      <span class="font-garamond text-sm text-bone-300">Characters needed before a coterie can be submitted</span>
+      <input type="number" name="coterie_min_members" value="{{ min_cap }}" min="1" max="20" class="text-sm w-20"><button class="btn-ghost text-xs">Save</button></form>
     <form method="post" action="/staff/coteries/cap" class="flex gap-2 items-center mt-4">{{ hid('_csrf', csrf_token) }}
       <span class="font-garamond text-sm text-bone-300">Member limit</span>
       <input type="number" name="coterie_max_members" value="{{ cap }}" min="2" max="20" class="text-sm w-20"><button class="btn-ghost text-xs">Save</button></form></div>

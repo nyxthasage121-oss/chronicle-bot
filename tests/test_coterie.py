@@ -10,7 +10,7 @@ def conn(client_factory):
     client_factory("player")
     with get_db() as c:
         upsert_settings(c, coterie_free_dots_per_member=1, coterie_small_group_bonus=0, coterie_bonus_pool=0, coterie_flaw_cap=0,
-                        coterie_domain_creation_cap=5, coterie_multi_allowed=0, coterie_donation_cap=0, coterie_max_members=6)
+                        coterie_domain_creation_cap=5, coterie_multi_allowed=0, coterie_donation_cap=0, coterie_max_members=6, coterie_min_members=2)
         yield c
 
 
@@ -212,3 +212,18 @@ def test_growth_needs_a_project_confirmed_and_one_payer(conn):
     forming = formed(conn, "11")[0]
     with pytest.raises(ValueError):
         co.request_advance(conn, forming["id"], co.members(conn, forming["id"])[0]["character_id"], "lien", None, "A long enough project note")
+
+
+def test_default_minimum_is_three_characters(conn):
+    upsert_settings(conn, coterie_min_members=3)
+    a, b, c = mk(conn, "A1", "9001"), mk(conn, "B1", "9002"), mk(conn, "C1", "9003")
+    cot = co.create(conn, a, "Trio", "", "", True)
+    for ch in (b,):
+        assert co.respond_invite(conn, co.invite(conn, cot["id"], ch["id"], a["discord_id"]), ch["discord_id"], True) == "joined"
+    agree_all(conn, cot, a, b)
+    with pytest.raises(ValueError, match="at least 3 characters"):
+        co.submit(conn, cot["id"], a["discord_id"])
+    assert co.respond_invite(conn, co.invite(conn, cot["id"], c["id"], a["discord_id"]), c["discord_id"], True) == "joined"
+    agree_all(conn, cot, a, b, c)
+    co.submit(conn, cot["id"], a["discord_id"])
+    assert co.get(conn, cot["id"])["creation_state"] == "submitted"

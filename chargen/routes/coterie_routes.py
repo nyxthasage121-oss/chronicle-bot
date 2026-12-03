@@ -82,7 +82,7 @@ async def coterie_page(request: Request, coterie_id: int, user: dict = Depends(r
                    traits=co.traits(conn, coterie_id), sheet=co.sheet(conn, coterie_id), budget=co.budget(conn, coterie_id), avail=co.available(conn, coterie_id),
                    site=sites.get(conn, c["site_id"]) if c["site_id"] else None, site_options=sites.claimable(conn),
                    site_warnings=sites.warnings_for(conn, c["site_id"], coterie_id) if c["site_id"] else [],
-                   invites=co.invites_for_coterie(conn, coterie_id), candidates=candidates, cap=co.max_members(conn),
+                   invites=co.invites_for_coterie(conn, coterie_id), candidates=candidates, cap=co.max_members(conn), min_cap=co.min_members(conn),
                    shared_bgs=blanking.coterie_backgrounds(conn, coterie_id), advances=co.advances(conn, coterie_id), avail_all=co.available(conn, coterie_id), my_backgrounds=[b for b in ((me or {}).get("sheet_json") or {}).get("backgrounds", []) if isinstance(b, dict)])
     return templates.TemplateResponse(request, "player/coterie.html", _ctx(request, **ctx))
 
@@ -179,7 +179,7 @@ async def staff_coteries(request: Request, user: dict = Depends(require_permissi
             c["site"] = sites.get(conn, c["site_id"]) if c["site_id"] else None
             c["site_warnings"] = sites.warnings_for(conn, c["site_id"], c["id"]) if c["site_id"] else []
         ctx = dict(coteries=allc, signoff=[c for c in allc if c["creation_state"] == "submitted"],
-                   requests=co.pending_member_requests(conn), site_options=sites.claimable(conn), pending_advances=co.advances(conn, None, "pending"), donations=co.pending_donations(conn), cap=co.max_members(conn),
+                   requests=co.pending_member_requests(conn), site_options=sites.claimable(conn), pending_advances=co.advances(conn, None, "pending"), donations=co.pending_donations(conn), cap=co.max_members(conn), min_cap=co.min_members(conn),
                    rules=co.pool_rules(conn, 4), small_group=bool(co.setting(conn, "coterie_small_group_bonus", 0)))
     return templates.TemplateResponse(request, "staff/coteries.html", _ctx(request, **ctx))
 
@@ -214,6 +214,7 @@ _S = {
         coterie_bonus_pool=max(0, min(10, _int(f.get("bonus_pool")))), coterie_flaw_cap=max(0, min(20, _int(f.get("flaw_cap")))),
         coterie_domain_creation_cap=max(1, min(5, _int(f.get("domain_cap"), 5))), coterie_multi_allowed=1 if f.get("multi") == "on" else 0,
         coterie_donation_cap=max(0, min(10, _int(f.get("donation_cap"), 0)))), "Coterie rules saved.")[1],
+    "min": lambda c, f, u: (upsert_settings(c, actor_id=u, coterie_min_members=max(1, min(20, _int(f.get("coterie_min_members"), 3)))), "Minimum saved.")[1],
     "cap": lambda c, f, u: (upsert_settings(c, actor_id=u, coterie_max_members=max(2, min(20, _int(f.get("coterie_max_members"), 6)))), "Member limit saved.")[1],
 }
 for _path, _fn in _S.items():

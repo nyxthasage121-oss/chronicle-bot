@@ -40,6 +40,14 @@ def setting(conn, key: str, default: int) -> int:
         return default
 
 
+def min_members(conn) -> int:
+    try:
+        n = int((get_settings(conn) or {}).get("coterie_min_members") or 3)
+    except (TypeError, ValueError):
+        n = 3
+    return max(1, min(n, max_members(conn)))
+
+
 def max_members(conn) -> int:
     try:
         n = int((get_settings(conn) or {}).get("coterie_max_members") or 6)
@@ -471,8 +479,9 @@ def leave(conn, coterie_id: int, character_id: int, actor: str = "") -> None:
 def submit(conn, coterie_id: int, actor: str) -> None:
     co = _forming(conn, coterie_id)
     ms = members(conn, coterie_id)
-    if len(ms) < 2:
-        raise ValueError("A coterie needs at least two members before it can be submitted.")
+    need = min_members(conn)
+    if len(ms) < need:
+        raise ValueError(f"A coterie needs at least {need} characters before it can be submitted. You have {len(ms)}. Invite more members first.")
     waiting = [m["character_name"] for m in ms if not m["agreed"]]
     if waiting:
         raise ValueError("Every member has to agree to the sheet first. Still waiting on: " + ", ".join(waiting) + ".")

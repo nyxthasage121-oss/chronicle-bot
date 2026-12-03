@@ -72,6 +72,7 @@
   </div>
   <div class="gilded p-5 mb-5"><p class="label-gold mb-2">Agree and submit</p>
     <p class="font-garamond text-sm text-bone-500 mb-2">Everyone has to agree to the sheet. Changing it clears the agreements. Once all agree, any member can send it to staff and the sheet locks.</p>
+    <p class="font-garamond text-sm {{ 'text-gold-400' if members|length >= min_cap else 'text-blood-400' }} mb-2">At least {{ min_cap }} characters are needed to start a coterie ({{ members|length }} so far).</p>
     {% for m in members %}<p class="font-garamond text-sm {{ 'text-gold-400' if m.agreed else 'text-bone-600' }}">{{ '✓' if m.agreed else '·' }} {{ m.character_name }}</p>{% endfor %}
     <div class="flex gap-2 mt-3">{% if not members|selectattr('character_id', 'equalto', me.id)|map(attribute='agreed')|first %}{% call post('agree', 'I agree to this sheet', 'btn-ghost') %}{% endcall %}{% endif %}
       {% call post('submit', 'Submit for sign-off') %}{% endcall %}</div></div>

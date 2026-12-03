@@ -84,6 +84,9 @@ def test_wishlist_saves_prices_and_sends(client_factory):
 def test_coterie_pages_flow(client_factory):
     from chargen import coterie as co
     player, cid = _setup(client_factory)
+    with get_db() as conn:
+        from chargen.db import upsert_settings
+        upsert_settings(conn, coterie_min_members=2)
     tok = csrf(player)
     assert "Coteries" in player.get("/coteries").text
     player.post("/coteries", data={"_csrf": tok, "character_id": cid, "name": "Night Owls", "acquainted": "on"})
