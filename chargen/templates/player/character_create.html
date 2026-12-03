@@ -3799,7 +3799,7 @@
         // ── Eras (Table 1: Oceans of Time) ──
         const ageOpt = this.EMBRACE_AGES.find(o => o.id === this.im.embrace_age);
         let humanityLoss = (ageOpt ? ageOpt.humanityLoss : 0) + (humanityTrade ? 1 : 0);
-        let eraAdv = 0, eraFlaw = 0, eraMerit = 0, specialties = 0, removeFlaw = 0;
+        let eraAdv = 0, eraFlaw = 0, eraMerit = 0, specialties = 0, removeFlaw = 0, darkSecret = 0;
         let poolSkill = genSkillXp, poolDisc = 0, poolSorcery = 0;
         for (const era of (this.im.eras || [])) {
           if (!era.type) continue;
@@ -3813,7 +3813,7 @@
             case 'calm':      specialties += 1; poolSkill += 6; if (took) poolSkill += 3; break;
             case 'intrigue':  eraAdv += 2; specialties += 1; if (took) eraAdv += 2; break;
             case 'excess':    eraMerit += 3; if (took) poolDisc += 10; break;
-            case 'violence':  poolDisc += 15; break;
+            case 'violence':  poolDisc += 15; if (failed) darkSecret = 2; break;   // Dark Secret (••) is added to the sheet automatically
             case 'sorcery':   poolSorcery += 15; if (took) poolSorcery += 3; break;
             case 'torpor':    removeFlaw += 1; if (took) removeFlaw += 2; break;
           }
@@ -3823,12 +3823,13 @@
         const rawHumanity = 7 - humanityLoss;
         // RAW 6-Flaw cap: a character can't gain more than 6 Flaw dots; each Flaw
         // dot past 6 instead subtracts 2 Advantage dots.
-        const grossFlaw = genFlaw + eraFlaw;
+        const grossFlaw = genFlaw + eraFlaw + darkSecret;
         const flawExcess = Math.max(0, grossFlaw - 6);
         return {
           // Dots the player places. RAW lumps Backgrounds + Merits as Advantages.
           advantageDots: Math.max(0, genAdv + eraAdv + eraMerit - flawExcess * 2),
-          flawDots: Math.max(0, Math.min(grossFlaw, 6) - removeFlaw),
+          flawDots: Math.max(0, Math.min(grossFlaw, 6) - removeFlaw - darkSecret),
+          darkSecret,
           flawExcess,
           humanityTraded: humanityTrade,
           specialties,

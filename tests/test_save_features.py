@@ -263,3 +263,41 @@ def test_ghoul_needs_domitor_and_is_flagged(client_factory):
     from chargen.review_warnings import review_warnings
     w = review_warnings({"character_type": "ghoul", "ghoul_regnant": "Lord Vance"}, {}, {})
     assert any("domitor" in x["text"] and "Lord Vance" in x["text"] for x in w)
+
+
+def test_in_memoriam_server_checks():
+    from chargen.v5_traits import im_summary, validate_in_memoriam
+    ok = {"embrace_age": "up_to_100", "eras": [{"type": "calm"}, {"type": "excess"}, {"type": "torpor"}]}
+    assert validate_in_memoriam(ok, "12th") == []
+    assert validate_in_memoriam({**ok, "eras": ok["eras"] + [{"type": "calm"}]}, "12th")      # too many eras
+    assert validate_in_memoriam({**ok, "eras": [{"type": "calm"}, {"type": "x"}, {"type": "calm"}]}, "12th")
+    assert validate_in_memoriam(ok, "7th")                                                     # bad generation
+    assert validate_in_memoriam({**ok, "eras": [{"type": "calm", "gambit_taken": True}] + ok["eras"][1:]}, "12th")  # no roll
+    viol = lambda r: {"type": "violence", "gambit_roll": r}
+    assert validate_in_memoriam({**ok, "eras": [viol(2), viol(9), {"type": "calm"}]}, "12th")  # repeat after fail
+    assert not validate_in_memoriam({**ok, "eras": [viol(9), viol(8), {"type": "calm"}]}, "12th")
+    s = im_summary({"embrace_age": "over_150", "eras": [viol(2)] * 5}, "12th")
+    assert s["humanity"] == 4 and s["dark_secret"]
+    assert im_summary({"embrace_age": "up_to_100", "eras": [{"type": "adversity", "gambit_taken": True, "gambit_roll": 3}] * 3}, "12th")["humanity"] == 4
+
+
+def test_in_memoriam_submit_recomputes_and_grants_dark_secret(client_factory):
+    import json as j
+    from chargen.db import get_db, upsert_settings
+    from tests.conftest import csrf
+    from tests.test_flow import raw_traits
+    with get_db() as c:
+        upsert_settings(c, in_memoriam_enabled=1)
+    p = client_factory("player")
+    im = {"embrace_age": "up_to_100", "eras": [{"type": "violence", "gambit_roll": 2}, {"type": "calm"}, {"type": "calm"}]}
+    d = {"_csrf": csrf(p), "name": "IMDark", "clan": "brujah", "character_type": "kindred", "character_tier": "ancilla",
+         "ancilla_mode": "in_memoriam", "im_generation": "12th", "in_memoriam": j.dumps(im),
+         "im_computed_humanity": "10", **raw_traits(xp=0)}
+    r = p.post("/characters/new", data=d, follow_redirects=False)
+    assert r.status_code == 303, r.text[:300]
+    with get_db() as c:
+        sh = j.loads(c.execute("SELECT sheet_json FROM characters WHERE name='IMDark'").fetchone()["sheet_json"])
+    assert sh["humanity"] == 6                                  # 7 - 1 (Violence), posted 10 ignored
+    assert any(f.get("src") == "im_violence" and f["dots"] == 2 for f in sh["flaws"])
+    d["name"] = "IMBad"; d["in_memoriam"] = j.dumps({**im, "eras": im["eras"] * 3})
+    assert p.post("/characters/new", data=d, follow_redirects=False).status_code == 200

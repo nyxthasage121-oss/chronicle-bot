@@ -1861,3 +1861,72 @@ def validate_loresheets(sheet: dict, clan: str) -> list[str]:
                 elif g.get("needs_detail") and not str(picked[0].get("detail", "")).strip():
                     errors.append(f"{cat['name']} ({lv}): say which {picked[0]['name']}.")
     return errors
+
+
+# ── In Memoriam (Oceans of Time) — server-side recompute ────────────────────
+IM_GENERATIONS = {"12th", "11th-10th", "9th-8th"}
+IM_EMBRACE_AGES = {"up_to_100": (3, 0), "up_to_150": (4, 1), "over_150": (5, 2)}   # eras, humanity loss
+IM_ERA_TYPES = {"adversity", "calm", "intrigue", "excess", "violence", "sorcery", "torpor"}
+_IM_BASE_LOSS = {"violence": 1, "sorcery": 1}
+_IM_FAIL_LOSS = {"adversity": 1, "intrigue": 1}          # Humanity lost when the gambit roll is 1-5
+IM_GENERATION_FLAWS = {"12th": 0, "11th-10th": 3, "9th-8th": 5}
+
+
+def _im_roll(v):
+    try:
+        n = int(v)
+    except (TypeError, ValueError):
+        return None
+    return n if 1 <= n <= 10 else None
+
+
+def im_summary(im: dict, generation: str) -> dict:
+    """Humanity and auto-granted Flaw dots implied by an In Memoriam build.
+    Mirrors imTotals in the wizard so the server doesn't have to trust it."""
+    loss = IM_EMBRACE_AGES.get((im or {}).get("embrace_age"), (0, 0))[1]
+    traded = generation == "9th-8th" and bool((im or {}).get("humanity_sacrifice"))
+    loss += 1 if traded else 0
+    dark_secret = False
+    for era in (im or {}).get("eras") or []:
+        t = era.get("type") if isinstance(era, dict) else None
+        if t not in IM_ERA_TYPES:
+            continue
+        roll = _im_roll(era.get("gambit_roll"))
+        failed = roll is not None and roll <= 5
+        loss += _IM_BASE_LOSS.get(t, 0)
+        if t == "violence" and failed:
+            dark_secret = True
+        elif era.get("gambit_taken") and failed:
+            loss += _IM_FAIL_LOSS.get(t, 0)
+    return {"humanity": max(4, 7 - loss), "dark_secret": dark_secret}
+
+
+def validate_in_memoriam(im: dict, generation: str | None) -> list[str]:
+    errors: list[str] = []
+    if generation not in IM_GENERATIONS:
+        errors.append("In Memoriam: pick a generation (12th, 11th–10th or 9th–8th).")
+    age = (im or {}).get("embrace_age")
+    if age not in IM_EMBRACE_AGES:
+        errors.append("In Memoriam: pick when you were Embraced.")
+        return errors
+    eras = [e for e in (im or {}).get("eras") or [] if isinstance(e, dict)]
+    want = IM_EMBRACE_AGES[age][0]
+    if len(eras) != want:
+        errors.append(f"In Memoriam: an Embrace that old takes exactly {want} eras (you have {len(eras)}).")
+    blocked = False
+    for i, e in enumerate(eras, 1):
+        t = e.get("type")
+        if t not in IM_ERA_TYPES:
+            errors.append(f"In Memoriam: era {i} has no valid type.")
+            continue
+        if t == "violence":
+            if blocked:
+                errors.append(f"In Memoriam: era {i} — Violence can't be chosen again after a failed Violence roll.")
+            roll = _im_roll(e.get("gambit_roll"))
+            if roll is None:
+                errors.append(f"In Memoriam: era {i} (Violence) needs its d10 roll.")
+            elif roll <= 5:
+                blocked = True
+        elif e.get("gambit_taken") and _im_roll(e.get("gambit_roll")) is None:
+            errors.append(f"In Memoriam: era {i} took a gambit but has no d10 roll (1–10).")
+    return errors

@@ -452,14 +452,10 @@ async def character_create(
                 sheet["blood_potency"] = _tier_bp.get(character_tier, 1)
         if "humanity" not in sheet:
             if ancilla_mode == "in_memoriam":
-                # The wizard owns the Oceans-of-Time Humanity math (base 7 minus
-                # era + embrace-age losses, RAW floor 4). Trust its posted result
-                # — staff verify at approval — and clamp to the legal 4-10 band.
-                try:
-                    _im_h = int(form.get("im_computed_humanity") or 7)
-                except (TypeError, ValueError):
-                    _im_h = 7
-                sheet["humanity"] = max(4, min(10, _im_h))
+                # Recomputed from the era log (never trusted from the browser);
+                # RAW floor 4.
+                from ..v5_traits import im_summary
+                sheet["humanity"] = im_summary(in_memoriam, im_generation or "")["humanity"]
             else:
                 sheet["humanity"] = _tier_humanity.get(character_tier, 7)
         if "hunger" not in sheet:
@@ -547,6 +543,16 @@ async def character_create(
         else:
             sheet.pop("bane_flaw_pool", None)
 
+    # In Memoriam: a failed Violence roll gives Dark Secret (••) — applied here, free,
+    # and re-derived each save so it can't stack or be dropped.
+    if ancilla_mode == "in_memoriam" and (require_sheet or as_draft):
+        from ..v5_traits import im_summary
+        _fl = sheet.setdefault("flaws", [])
+        _fl[:] = [f for f in _fl if not (isinstance(f, dict) and f.get("src") == "im_violence")]
+        if im_summary(in_memoriam, im_generation or "")["dark_secret"]:
+            _fl.append({"name": "Dark Secret", "dots": 2, "src": "im_violence",
+                        "detail": "Failed Time of Violence roll"})
+
     # V5 RAW chargen validation (Standard ruleset only). The base allocation —
     # attributes + skills before starting-XP buys — must follow the priority
     # spreads. Drafts stay tolerant; only full submissions are gated, and only
@@ -559,6 +565,11 @@ async def character_create(
         # characters follow the Era rules instead of the Standard spreads, so they
         # skip this Standard RAW check too (IM validation lives in the Era flow).
         # Starting XP can never be overspent, in any creation mode or character type.
+        if ancilla_mode == "in_memoriam":
+            from ..v5_traits import validate_in_memoriam
+            _im_errs = validate_in_memoriam(in_memoriam, im_generation)
+            if _im_errs:
+                return _rerender_wizard(_im_errs)
         xp_errs = _xp_errors(sheet, clan=clan, character_type=character_type,
                              character_tier=character_tier, settings=_settings,
                              in_memoriam=ancilla_mode == "in_memoriam",
