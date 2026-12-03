@@ -173,12 +173,18 @@ def test_ingrained_powers_dont_use_slots_or_levels():
     assert not [e for e in validate_powers(sheet) if "Dementation" in e]
 
 
-def test_predator_cant_grant_sorcery_or_oblivion_out_of_clan():
+def test_predator_clan_restrictions():
     opts = ["disc_blood_sorcery", "disc_oblivion", "disc_obfuscate"]
-    assert predator_grant_options(opts, "brujah") == ["disc_obfuscate"]
-    assert predator_grant_options(opts, "tremere") == ["disc_blood_sorcery", "disc_obfuscate"]
-    assert predator_grant_options(opts, "hecata") == ["disc_oblivion", "disc_obfuscate"]
-    assert "disc_blood_sorcery" in predator_grant_options(opts, "gangrel", ["protean sorcerer"])
+    bagger = {"disc_blood_sorcery": ["tremere", "banu-haqim"], "disc_oblivion": ["hecata"]}
+    assert predator_grant_options(opts, "brujah", restrict=bagger) == ["disc_obfuscate"]
+    assert predator_grant_options(opts, "tremere", restrict=bagger) == ["disc_blood_sorcery", "disc_obfuscate"]
+    assert predator_grant_options(opts, "hecata", restrict=bagger) == ["disc_oblivion", "disc_obfuscate"]
+    # Without a printed restriction (Graverobber-style) any clan may take it ...
+    assert predator_grant_options(["disc_fortitude", "disc_oblivion"], "brujah") == ["disc_fortitude", "disc_oblivion"]
+    # ... unless the optional occult rules are on (Courts of the Damned p.166).
+    assert predator_grant_options(["disc_fortitude", "disc_oblivion"], "brujah", strict=True) == ["disc_fortitude"]
+    assert "disc_oblivion" in predator_grant_options(["disc_oblivion"], "lasombra", strict=True)
+    assert "disc_blood_sorcery" in predator_grant_options(opts, "gangrel", ["protean sorcerer"], strict=True)
 
 
 def test_occult_merits_need_the_setting_and_stay_off_the_legacy_list(client_factory):

@@ -444,6 +444,7 @@ V5_PREDATOR_INFO: dict[str, dict] = {
                 {"skill": "skill_larceny", "name": "Lock Picking"},
                 {"skill": "skill_streetwise", "name": "Black Market"}]},
             {"kind": "discipline", "options": ["disc_blood_sorcery", "disc_oblivion", "disc_obfuscate"],
+             "restrict": {"disc_blood_sorcery": ["tremere", "banu-haqim"], "disc_oblivion": ["hecata"]},
              "note": "Blood Sorcery (Tremere/Banu Haqim) · Oblivion (Hecata) · else Obfuscate"},
             {"kind": "fixed", "list": "merits", "name": "Iron Gullet", "dots": 3},
             {"kind": "fixed", "list": "flaws", "name": "Enemy", "dots": 2},
@@ -553,6 +554,7 @@ V5_PREDATOR_INFO: dict[str, dict] = {
                 {"skill": "skill_occult", "name": "Specific Tradition"},
                 {"skill": "skill_performance", "name": "Specific Field"}]},
             {"kind": "discipline", "options": ["disc_blood_sorcery", "disc_presence"],
+             "restrict": {"disc_blood_sorcery": ["tremere", "banu-haqim"]},
              "note": "Blood Sorcery (Tremere/Banu Haqim) only; else Presence"},
             {"kind": "pool", "list": "backgrounds", "dots": 3, "options": ["Fame", "Herd"]},
             {"kind": "pool", "list": "flaws", "dots": 2, "options": ["Enemies", "Mythic"]},
@@ -768,21 +770,31 @@ def _disc_keys() -> list[str]:
     return [k for k, _ in V5_DISCIPLINES]
 
 
-# Predator types can't hand out these: Blood Sorcery and Oblivion are only
-# granted to clans that have them in-clan (Tremere / Banu Haqim; Hecata /
-# Lasombra), or to a character whose merit swaps one in.
+# Predator Type Discipline grants.
+# Always: a grant may carry its own `restrict` map ({disc: [clan slugs]}) — printed
+# clan limits such as Bagger / Siren Blood Sorcery (Tremere, Banu Haqim).
+# Optional (Courts of the Damned p.166, "make occult harder"): when the chronicle
+# enables the optional occult rules, EVERY Predator Type may grant Blood Sorcery or
+# Oblivion only to a clan that has it in-clan (or a holder of the matching merit).
 GATED_PREDATOR_DISCIPLINES = ("disc_blood_sorcery", "disc_oblivion")
 
 
 def predator_grant_options(options: list[str], clan: str | None,
-                           names: list[str] | None = None) -> list[str]:
-    """Filter a predator type's Discipline options by the clan rule above."""
+                           names: list[str] | None = None, *,
+                           restrict: dict | None = None, strict: bool = False) -> list[str]:
     inclan = set(effective_clan_disciplines(clan or "", names) or [])
-    return [o for o in options if o not in GATED_PREDATOR_DISCIPLINES or o in inclan]
+    out = []
+    for o in options:
+        if restrict and o in restrict and (clan or "") not in restrict[o] and o not in inclan:
+            continue
+        if strict and o in GATED_PREDATOR_DISCIPLINES and o not in inclan:
+            continue
+        out.append(o)
+    return out
 
 
 def _predator_disc_options(predator_type: str | None, clan: str | None = None,
-                           names: list[str] | None = None) -> set[str]:
+                           names: list[str] | None = None, strict: bool = False) -> set[str]:
     """Disciplines a predator type can grant a free dot in (its choice options) —
     allowed at creation even when out-of-clan."""
     info = V5_PREDATOR_INFO.get(predator_type or "")
@@ -791,7 +803,8 @@ def _predator_disc_options(predator_type: str | None, clan: str | None = None,
         for g in info.get("grants", []):
             if g.get("kind") == "discipline":
                 o = list(g.get("options", []) or [])
-                opts.update(predator_grant_options(o, clan, names) if clan is not None else o)
+                opts.update(predator_grant_options(o, clan, names, restrict=g.get("restrict"),
+                                                   strict=strict) if clan is not None else o)
     return opts
 
 
@@ -971,7 +984,7 @@ def validate_chargen_raw(
     clan: str = "", predator_type: str | None = None,
     family_disciplines: list[str] | None = None,
     advantage_pool: int | None = None, flaw_cap: int | None = None,
-    flaw_min: int = 2, character_tier: str = "",
+    flaw_min: int = 2, character_tier: str = "", strict_occult: bool = False,
 ) -> list[str]:
     """Validate a chargen sheet against V5 "rules as written" priority spreads.
 
@@ -1055,7 +1068,7 @@ def validate_chargen_raw(
     if character_type == "kindred":
         inclan = effective_clan_disciplines(clan, trait_names(sheet))
         if inclan is not None:
-            allowed = set(inclan) | _predator_disc_options(predator_type, clan, trait_names(sheet))
+            allowed = set(inclan) | _predator_disc_options(predator_type, clan, trait_names(sheet), strict_occult)
             disc_labels = dict(V5_DISCIPLINES)
             for k in _disc_keys():
                 if base_trait_value(sheet, k) > 0 and k not in allowed:

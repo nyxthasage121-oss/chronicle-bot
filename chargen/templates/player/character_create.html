@@ -3801,10 +3801,15 @@
         const ch = this.occultChoice();
         if (ch && (!this.optionalOccultRules || !this.occultOptions().some(o => o.name === ch))) this.setOccult('');
       },
-      // Predator types can't grant Blood Sorcery / Oblivion unless it's in-clan.
+      // Printed clan limits (Bagger, Siren) always apply; with the optional occult
+      // rules on, no Predator Type grants Blood Sorcery / Oblivion out of clan.
       grantDiscOptions(g) {
-        return (g.options || []).filter(d =>
-          !['disc_blood_sorcery', 'disc_oblivion'].includes(d) || this.isInClan(d));
+        const restrict = g.restrict || {};
+        return (g.options || []).filter(d => {
+          if (restrict[d] && !restrict[d].includes(this.charName.clan) && !this.isInClan(d)) return false;
+          if (this.optionalOccultRules && ['disc_blood_sorcery', 'disc_oblivion'].includes(d) && !this.isInClan(d)) return false;
+          return true;
+        });
       },
 
       // ── Ingrained Discipline Flaw ──

@@ -580,6 +580,7 @@ async def character_create(
                 family_disciplines=_fam_discs,
                 advantage_pool=_bud["merits"] + _bud["advantages"] + _bud["backgrounds"],
                 flaw_cap=_bud["flaw_cap"], character_tier=character_tier,
+                strict_occult=bool(_settings.get("optional_occult_rules")),
             )
             if raw_errors:
                 return _rerender_wizard(raw_errors)
