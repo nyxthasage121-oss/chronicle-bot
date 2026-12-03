@@ -561,12 +561,14 @@ async def character_create(
         # (amalgams, one power per lower level, named prerequisites) hold in
         # every mode except Open, including In Memoriam and homebrew.
         if _creation_mode != "open" and character_type == "kindred":
-            from ..v5_traits import (validate_discipline_access, validate_ingrained,
-                                     validate_loresheets, validate_merit_rules,
-                                     validate_powers, validate_ritual_prereqs)
+            from ..v5_traits import (validate_creation_rituals, validate_discipline_access,
+                                     validate_ingrained, validate_loresheets, validate_merit_rules,
+                                     validate_mystic, validate_powers, validate_ritual_prereqs)
             rule_errors = (validate_merit_rules(sheet, clan) + validate_loresheets(sheet, clan)
                            + validate_discipline_access(sheet, clan, _db_low_clans(_settings))
                            + validate_powers(sheet) + validate_ritual_prereqs(sheet)
+                           + validate_mystic(sheet, clan)
+                           + ([] if ancilla_mode == "in_memoriam" else validate_creation_rituals(sheet))
                            + validate_ingrained(sheet, clan, has_ingrained, ingrained_discipline))
             if not _settings.get("optional_occult_rules") and any(
                     n in ("protean sorcerer", "oblivion's corruption")
@@ -778,6 +780,8 @@ async def character_resume_draft(
         # predator-grant pickers / spread selections come back blank and the
         # player has to re-choose everything on the Hunt step.
         "predator_choices":  sheet.get("predator_choices") or {},
+        "mystic_powers":     sheet.get("mystic_powers") or [],
+        "discipline_access_picks": sheet.get("discipline_access_picks") or {},
         "skill_spread":      sheet.get("skill_spread") or "",
         "discipline_spread": sheet.get("discipline_spread") or "",
         "bane_choice":       sheet.get("bane_choice") or "standard",
@@ -1232,6 +1236,14 @@ def _parse_sheet_from_form(form, base: dict | None = None) -> dict:
     disc_spread = (form.get("discipline_spread") or "").strip()[:40]
     if disc_spread:
         sheet["discipline_spread"] = disc_spread
+    raw = form.get("mystic_powers")
+    if raw:
+        try:
+            mp = json.loads(raw)
+            if isinstance(mp, list):
+                sheet["mystic_powers"] = [str(n)[:80] for n in mp][:3]
+        except (ValueError, TypeError):
+            pass
     raw = form.get("discipline_access_picks")
     if raw:
         try:

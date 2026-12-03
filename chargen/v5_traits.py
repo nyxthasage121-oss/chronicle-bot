@@ -1471,6 +1471,7 @@ def validate_ritual_prereqs(sheet: dict) -> list[str]:
     errors: list[str] = []
     known = {p["name"].lower() for ps in DISCIPLINE_POWERS.values() for p in ps}
     have = {str(p.get("name", "")).lower() for p in sheet.get("powers") or [] if isinstance(p, dict)}
+    have |= {str(n).lower() for n in sheet.get("mystic_powers") or []}   # Mystic of the Void
     cat = {c["name"].lower(): c for c in CEREMONY_CATALOG}
     for it in sheet.get("ceremonies") or []:
         c = cat.get(str((it or {}).get("name", "")).lower())
@@ -1484,6 +1485,62 @@ def validate_ritual_prereqs(sheet: dict) -> list[str]:
                 errors.append(f"{c['name']} needs the " + " and ".join(missing) + " power.")
         elif not any(r.lower() in have for r in reqs):
             errors.append(f"{c['name']} needs the " + " or ".join(reqs) + " power.")
+    return errors
+
+
+def validate_mystic(sheet: dict, clan: str) -> list[str]:
+    """Mystic of the Void (Tattered Facade p.100): one Oblivion Power you don't know
+    (level <= your Oblivion dots) counts as known for ceremony prerequisites.
+    Hecata and Lasombra may take it at two dots for three Powers instead."""
+    mv = next((m for key in ("merits", "advantages") for m in sheet.get(key) or []
+               if isinstance(m, dict) and str(m.get("name", "")).strip().lower() == "mystic of the void"), None)
+    picks = [str(n) for n in sheet.get("mystic_powers") or []]
+    if not mv:
+        return ["Mystic of the Void powers were chosen without the merit."] if picks else []
+    errors: list[str] = []
+    try:
+        dots = int(mv.get("dots", 1) or 1)
+    except (TypeError, ValueError):
+        dots = 1
+    if dots >= 2 and (clan or "").lower() not in ("hecata", "lasombra"):
+        errors.append("Mystic of the Void at two dots is only for Hecata and Lasombra.")
+        dots = 1
+    oblivion = int(sheet.get("disc_oblivion") or 0)
+    if oblivion < 1:
+        return errors + ["Mystic of the Void needs at least one dot of Oblivion."]
+    need = 3 if dots >= 2 else 1
+    if len(picks) != need:
+        errors.append(f"Mystic of the Void: choose {need} Oblivion Power{'s' if need > 1 else ''}.")
+    known = {str(p.get("name", "")).lower() for p in sheet.get("powers") or [] if isinstance(p, dict)}
+    cat = {p["name"].lower(): p for p in DISCIPLINE_POWERS.get("disc_oblivion", [])}
+    if len({n.lower() for n in picks}) != len(picks):
+        errors.append("Mystic of the Void: each Power can only be chosen once.")
+    for n in picks:
+        p = cat.get(n.lower())
+        if not p:
+            errors.append(f"Mystic of the Void: {n} isn't an Oblivion Power.")
+        elif p["level"] > oblivion:
+            errors.append(f"Mystic of the Void: {p['name']} is above your Oblivion rating.")
+        elif n.lower() in known:
+            errors.append(f"Mystic of the Void: you already know {p['name']}.")
+    return errors
+
+
+def validate_creation_rituals(sheet: dict) -> list[str]:
+    """Blood Sorcery and Oblivion each come with one Level 1 ritual / ceremony at
+    creation (Core p.246; Players Guide). Further ones are bought with XP."""
+    errors: list[str] = []
+    for disc, key, noun in (("disc_blood_sorcery", "rituals", "ritual"),
+                            ("disc_oblivion", "ceremonies", "ceremony")):
+        if int(sheet.get(disc) or 0) < 1:
+            continue
+        items = [i for i in sheet.get(key) or [] if isinstance(i, dict) and i.get("name")]
+        paid = sum(1 for b in sheet.get("xp_buys") or []
+                   if isinstance(b, dict) and b.get("cat") in (noun, key))
+        if not any(int(i.get("level", 0) or 0) == 1 for i in items):
+            errors.append(f"Pick your free Level 1 {noun} (it comes with the Discipline).")
+        elif len(items) > 1 + paid:
+            errors.append(f"You only get one free {noun} at creation — remove the extras or buy them with XP.")
     return errors
 
 

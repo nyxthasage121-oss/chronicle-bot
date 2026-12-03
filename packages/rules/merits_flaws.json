@@ -810,9 +810,17 @@
         1,
         2
       ],
-      "summary": "count selected Oblivion powers as known for ceremony prerequisites",
+      "summary": "choose Oblivion powers you don't know (level no higher than your Oblivion dots); they count as known for ceremony prerequisites. 1 dot = one power; Hecata and Lasombra may take 2 dots for three powers",
       "category": "Cult",
-      "advanced": true
+      "advanced": true,
+      "source": "tattered-facade",
+      "picker": "oblivion_powers",
+      "dot_clan_limits": {
+        "2": [
+          "Hecata",
+          "Lasombra"
+        ]
+      }
     },
     {
       "name": "Nuit Mode",

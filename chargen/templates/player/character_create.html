@@ -2009,6 +2009,20 @@
           {% endwith %}
         </div>
 
+        {# Mystic of the Void — Oblivion Powers that count as known for ceremony prerequisites #}
+        <div class="gilded p-5" x-show="mysticMerit()" x-cloak>
+          <p class="label-gold text-xs mb-1">Mystic of the Void</p>
+          <p class="font-garamond text-bone-500 text-xs mb-2">
+            Choose Oblivion Powers you don't know, no higher than your Oblivion rating. They count as known when a ceremony asks for a prerequisite Power.</p>
+          <template x-for="i in mysticNeeded()" :key="i">
+            <select x-model="mysticPowers[i - 1]" class="w-full mb-1 bg-ink-900 border border-ink-600 text-bone-200 font-garamond text-sm px-2 py-1">
+              <option value="">Choose a Power…</option>
+              <template x-for="p in mysticOptions(i - 1)" :key="p.name"><option :value="p.name" x-text="p.name + ' (' + p.level + ')'"></option></template>
+            </select>
+          </template>
+          <p x-show="mysticProblem()" x-cloak class="font-garamond text-blood-400 text-xs mt-1" x-text="mysticProblem()"></p>
+        </div>
+
         {# Formulae — Thin-Blood Alchemy #}
         <div class="gilded p-5" :class="(sheet.disc_thin_blood_alchemy || 0) > 0 ? '' : 'opacity-60'">
           <div class="flex items-baseline justify-between mb-2">
@@ -2026,6 +2040,7 @@
 
       <input type="hidden" name="rituals"    :value="JSON.stringify(rituals)">
       <input type="hidden" name="ceremonies" :value="JSON.stringify(ceremonies)">
+      <input type="hidden" name="mystic_powers" :value="JSON.stringify(mysticNeeded() ? mysticPowers.slice(0, mysticNeeded()) : [])">
       <input type="hidden" name="formulae"   :value="JSON.stringify(formulae)">
 
       {% include "player/partials/wizard_nav.html" %}
@@ -2805,6 +2820,7 @@
       maxBankedXp:       Number.isFinite(+opts.maxBankedXp) ? +opts.maxBankedXp : 5,
       xpOverspendNote: false,
       xpUnspentNote: false,
+      mysticPowers:      Array.isArray(initial.mystic_powers) ? initial.mystic_powers.slice() : [],
       // Draft tracking — when resuming, draft_id is pre-filled so the
       // POST handler updates this row instead of creating a new one.
       draftId:           initial.draft_id || '',
@@ -4198,6 +4214,29 @@
         this.newBonusFlawName = '';
       },
 
+      // Mystic of the Void (Tattered Facade p.100): Oblivion Powers that count as
+      // known for ceremony prerequisites — one, or three for Hecata/Lasombra at two dots.
+      mysticMerit() {
+        return [...this.merits, ...this.advantages]
+          .find(m => (m.name || '').trim().toLowerCase() === 'mystic of the void') || null;
+      },
+      mysticNeeded() {
+        const m = this.mysticMerit();
+        if (!m || (this.sheet.disc_oblivion || 0) < 1) return 0;
+        return ((m.dots || 1) >= 2 && ['hecata', 'lasombra'].includes(this.charName.clan)) ? 3 : 1;
+      },
+      mysticOptions(i) {
+        const known = new Set(this.powers.map(p => (p.name || '').toLowerCase()));
+        const taken = new Set(this.mysticPowers.filter((n, j) => j !== i).map(n => (n || '').toLowerCase()));
+        return ((this.disciplinePowers || {}).disc_oblivion || [])
+          .filter(p => p.level <= (this.sheet.disc_oblivion || 0) && !known.has(p.name.toLowerCase()) && !taken.has(p.name.toLowerCase()));
+      },
+      mysticProblem() {
+        const m = this.mysticMerit();
+        if (m && (m.dots || 1) >= 2 && !['hecata', 'lasombra'].includes(this.charName.clan)) return 'Two dots of Mystic of the Void are only for Hecata and Lasombra.';
+        const n = this.mysticNeeded();
+        return n && this.mysticPowers.slice(0, n).filter(Boolean).length < n ? 'Choose ' + n + ' Oblivion Power' + (n > 1 ? 's' : '') + '.' : '';
+      },
       // Rituals / Ceremonies / Formulae helpers — used by the partial
       // Rituals / Ceremonies / Formulae names autocomplete from a catalog:
       // rituals → blood sorcery rituals, ceremonies → oblivion ceremonies,

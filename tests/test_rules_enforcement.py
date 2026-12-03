@@ -384,3 +384,43 @@ def test_unspent_limit_allows_carrying_five():
     assert _unspent_errors(29, "kindred", "ancilla", {}, False, True)
     assert _unspent_errors(0, "kindred", "neonate", {}, False, False) == []     # Open mode
     assert _unspent_errors(0, "kindred", "neonate", {}, True, True) == []       # In Memoriam
+
+
+# ── Mystic of the Void and the free Level 1 ritual / ceremony ───────────────
+def _oblivion_powers():
+    from chargen.v5_traits import DISCIPLINE_POWERS
+    return {p["level"]: p["name"] for p in reversed(DISCIPLINE_POWERS["disc_oblivion"])}
+
+
+def test_mystic_of_the_void_rules():
+    from chargen.v5_traits import validate_mystic
+    lv = _oblivion_powers()
+    base = {"merits": [{"name": "Mystic of the Void", "dots": 1}], "disc_oblivion": 2,
+            "powers": [], "mystic_powers": [lv[1]]}
+    assert validate_mystic(base, "hecata") == []
+    assert validate_mystic({**base, "mystic_powers": []}, "hecata")              # must choose
+    assert validate_mystic({**base, "mystic_powers": [lv[3]]}, "hecata")         # above Oblivion rating
+    assert validate_mystic({**base, "powers": [{"name": lv[1], "level": 1}]}, "hecata")   # already known
+    two = {**base, "merits": [{"name": "Mystic of the Void", "dots": 2}], "mystic_powers": [lv[1], lv[2], "Ashes to Ashes"]}
+    assert any("only for Hecata" in e for e in validate_mystic(two, "toreador"))
+    assert not any("only for Hecata" in e for e in validate_mystic(two, "lasombra"))
+    assert validate_mystic({"mystic_powers": [lv[1]]}, "hecata")                 # no merit
+
+
+def test_mystic_counts_for_ceremony_prerequisites():
+    from chargen.v5_traits import validate_ritual_prereqs
+    sheet = {"ceremonies": [{"name": "Gift of False Life", "level": 1}], "powers": []}
+    sheet["ceremonies"][0]["name"] = "The Gift of False Life"
+    assert validate_ritual_prereqs(sheet)
+    assert validate_ritual_prereqs({**sheet, "mystic_powers": ["Ashes to Ashes"]}) == []
+
+
+def test_free_level_one_ritual_and_ceremony_are_required_at_creation():
+    from chargen.v5_traits import validate_creation_rituals
+    assert validate_creation_rituals({"disc_blood_sorcery": 1})
+    assert validate_creation_rituals({"disc_blood_sorcery": 1, "rituals": [{"name": "x", "level": 1}]}) == []
+    assert validate_creation_rituals({"disc_blood_sorcery": 1,
+                                      "rituals": [{"name": "x", "level": 1}, {"name": "y", "level": 1}]})
+    assert validate_creation_rituals({"disc_oblivion": 2, "ceremonies": [{"name": "c", "level": 2}]})
+    assert validate_creation_rituals({"disc_oblivion": 2, "ceremonies": [{"name": "c", "level": 1}]}) == []
+    assert validate_creation_rituals({"disc_celerity": 3}) == []
