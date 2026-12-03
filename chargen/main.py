@@ -192,7 +192,7 @@ async def landing(request: Request):
     return templates.TemplateResponse(request, "landing.html", _ctx(request))
 
 
-from .routes import alert_routes, site_routes, retire_routes, nights_routes, access_routes, auth, character_admin, staff_data, bot_api, boon_routes, companion_routes, coterie_routes, staff_tools_routes, dev, player, staff, transition_routes, xp_routes  # noqa: E402
+from .routes import import_routes, alert_routes, site_routes, retire_routes, nights_routes, access_routes, auth, character_admin, staff_data, bot_api, boon_routes, companion_routes, coterie_routes, staff_tools_routes, dev, player, staff, transition_routes, xp_routes  # noqa: E402
 
 app.include_router(auth.router)
 app.include_router(bot_api.router)
@@ -212,6 +212,7 @@ app.include_router(transition_routes.player_router)
 app.include_router(xp_routes.player_router)
 app.include_router(access_routes.router)
 app.include_router(nights_routes.router)
+app.include_router(import_routes.router)
 app.include_router(alert_routes.staff_router)
 app.include_router(alert_routes.public_router)
 app.include_router(site_routes.player_router)

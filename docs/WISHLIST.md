@@ -12,9 +12,15 @@ Things we want but haven't built. Roughly in the order we plan to tackle them.
 - **Retirement and Legacy XP:** players can retire (staff can undo until the bonus is used); death counts too. Admin sets forced retirement after the XP cap and the bonus rule (percent, flat, flat at cap, flat after N nights, or per night with a limit plus a milestone). The player is offered the bonus when starting a new character; it is spent at approval.
 - **Hunting sites** (Admin): Force/Stealth/Seduction DCs, Predator Type to style mapping, Domain Merit tags (+1 die), single-owner or shared-Chasse mode, optional Rack, coterie site claims with area warnings. No resonance, dice, hunt logging or map.
 
+- **Staff tools round two:** Activity report (by night and by staff member, CSV), staff Alerts, forced-retirement warning (14 days before, plus a notice when the cap is hit), players can edit a pending XP claim, optional claim reminders (Admin sets the hours; players can opt out), a calendar feed at `/calendar.ics`, and Admin CSV import of a roster and XP history (check first, then import).
+
 ## Still undecided
 - Projects: big; later.
 - Sending an XP claim back for revision (instead of rejecting) was suggested from Enoch; not wanted unless a need appears.
+
+## Later ideas
+- Player directory with a short IC profile (from Enoch).
+- Import full character sheets (the roster import creates characters with an empty sheet that staff fill in).
 
 ## Next up
 1. **Coterie follow-ups:** coterie XP advances after sign-off (Advantages cost 3 XP a dot), "blanking" a shared Background for the night.
