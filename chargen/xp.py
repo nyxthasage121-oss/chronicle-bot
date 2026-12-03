@@ -475,6 +475,8 @@ def preview_spend(conn, char: dict, req: dict) -> dict:
         label, cat = (entry["name"] if entry else trait), "Advantage"
         if not entry:
             errors.append("Pick a Merit or Background from the list (Flaws can't be bought).")
+        elif entry.get("category") == "Boons and Debts":
+            errors.append("Boons and Debts can't be bought or bought off with XP. Record them on the Boons & Debts page.")
         else:
             lst = sheet.get("backgrounds" if entry.get("kind") == "background" else "merits") or []
             have = next((e for e in lst if isinstance(e, dict) and str(e.get("name", "")).lower() == entry["name"].lower()), None)
