@@ -220,7 +220,7 @@ def test_thinblood_merits_and_flaws_must_be_equal_one_to_three():
         sheet = {"merits": [{"name": n, "dots": 1} for n in tm[:m]],
                  "flaws": [{"name": n, "dots": 1} for n in tf[:f]]}
         return [e for e in validate_chargen_raw(sheet, clan="thin-blood", advantage_pool=7,
-                                                flaw_cap=2, flaw_min=0) if "Thin-Blood" in e or "Thin-bloods take" in e]
+                                                flaw_cap=2, flaw_min=0) if ("Thin-Blood" in e or "Thin-bloods take" in e) and "Alchemy" not in e]
     assert errs(1, 1) == [] and errs(3, 3) == []
     assert errs(0, 0)                    # at least one pair
     assert errs(2, 1) and errs(1, 2)     # unequal either way

@@ -3,8 +3,7 @@
   "budgets": {
     "mortal": 0,
     "ghoul": 0,
-    "revenant": 0,
-    "fledgling": 0,
+      "fledgling": 0,
     "thinblood": 0,
     "neonate": 15,
     "ancilla": 35

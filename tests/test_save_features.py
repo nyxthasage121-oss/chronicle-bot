@@ -107,11 +107,12 @@ def test_short_form_stages_draft_until_submit_for_review(client_factory):
             upsert_settings(conn, require_sheet_on_create=1)
 
 
-def test_revenants_are_not_available(client_factory):
+def test_revenants_are_gone(client_factory):
     p = client_factory("player")
-    assert "revenantsEnabled:  false" in p.get("/characters/new").text
+    page = p.get("/characters/new").text
+    assert "revenantsEnabled" not in page and "revenant_family" not in page and "Revenant Family *" not in page
     p.post("/characters/new", data={"_csrf": csrf(p), "as_draft": "1", "name": "Not A Revenant",
-           "character_type": "revenant", "revenant_family": "Zantosa"})
+           "character_type": "revenant"})
     assert char_by_name("Not A Revenant")["character_type"] == "kindred"
 
 
@@ -233,3 +234,32 @@ def test_mortal_sheet_drops_disciplines(client_factory):
     with get_db() as c:
         sh = j.loads(c.execute("SELECT sheet_json FROM characters WHERE name='MortalDisc'").fetchone()["sheet_json"])
     assert not [k for k in sh if k.startswith("disc_")] and "blood_potency" not in sh
+
+
+def test_thinblood_alchemy_and_discipline_rules():
+    from chargen.v5_traits import validate_chargen_raw
+    def errs(**sheet):
+        return [e for e in validate_chargen_raw(sheet, clan="thin-blood", advantage_pool=9, flaw_cap=2,
+                flaw_min=0, character_tier="thinblood") if "Alchemy" in e or "Discipline Affinity" in e]
+    assert errs(disc_thin_blood_alchemy=1) == []
+    assert errs(disc_thin_blood_alchemy=0) and errs(disc_thin_blood_alchemy=2)
+    assert errs(disc_thin_blood_alchemy=1, disc_potence=1)
+    assert errs(disc_thin_blood_alchemy=1, disc_potence=1,
+                merits=[{"name": "Discipline Affinity", "dots": 1}]) == []
+
+
+def test_ghoul_needs_domitor_and_is_flagged(client_factory):
+    from tests.conftest import csrf
+    from tests.test_flow import raw_traits
+    p = client_factory("player")
+    t = raw_traits(xp=0)
+    for k in [k for k in t if k.startswith("disc_")]:
+        t.pop(k)
+    d = {"_csrf": csrf(p), "name": "Ghouly", "clan": "", "character_type": "ghoul", "character_tier": "neonate", **t}
+    r = p.post("/characters/new", data=d, follow_redirects=False)
+    assert r.status_code == 200 and "must name their domitor" in r.text
+    d["ghoul_regnant"] = "Lord Vance"
+    assert p.post("/characters/new", data=d, follow_redirects=False).status_code == 303
+    from chargen.review_warnings import review_warnings
+    w = review_warnings({"character_type": "ghoul", "ghoul_regnant": "Lord Vance"}, {}, {})
+    assert any("domitor" in x["text"] and "Lord Vance" in x["text"] for x in w)

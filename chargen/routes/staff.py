@@ -18,7 +18,7 @@ def _v5_disciplines():
 
 router = APIRouter(prefix="/staff", tags=["staff"])
 
-TIERS = ("mortal", "ghoul", "revenant", "fledgling", "thinblood", "neonate", "ancilla")
+TIERS = ("mortal", "ghoul", "fledgling", "thinblood", "neonate", "ancilla")
 
 
 def _flash(request: Request, message: str, kind: str = "success") -> None:
@@ -41,7 +41,7 @@ async def dashboard(request: Request, user: dict = Depends(require_staff)):
 async def save_settings(request: Request, user: dict = Depends(require_staff),
                         _: None = Depends(csrf_protect)):
     """Staff-level creation toggles: In Memoriam, creation mode, character cap.
-    (Ruleset, sheet requirement, revenants and budgets live on the dev site.)"""
+    (Ruleset, sheet requirement and budgets live on the dev site.)"""
     form = await request.form()
     try:
         cap = max(0, min(20, int(form.get("max_chars_per_player") or 0)))

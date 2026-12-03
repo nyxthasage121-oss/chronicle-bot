@@ -17,8 +17,6 @@
        initialForm:       {{ (form | default({})) | tojson | forceescape }},
        clans:             {{ (clans | default([])) | tojson | forceescape }},
        clanDisciplines:   {{ (clan_disciplines | default({})) | tojson | forceescape }},
-       revenantsEnabled:  {{ 'true' if (revenants_enabled | default(false)) else 'false' }},
-       revenantFamilies:  {{ (revenant_families | default([])) | tojson | forceescape }},
        budgets:           {{ (budgets | default({})) | tojson | forceescape }},
        tierBudgets:       {{ (tier_budgets | default({})) | tojson | forceescape }},
        activeRuleset:     {{ (active_ruleset | default('standard')) | tojson | forceescape }},
@@ -356,11 +354,10 @@
 
     {# Hidden inputs mirroring the new Nature-step fields #}
     <input type="hidden" name="character_type"  :value="charName.character_type">
-    <input type="hidden" name="revenant_family" :value="charName.revenant_family">
     <input type="hidden" name="ghoul_regnant"   :value="charName.ghoul_regnant">
 
     {# ═══════════════════════════════════════════════════
-       STEP 1 — NATURE: Kindred / Mortal / Ghoul / Revenant
+       STEP 1 — NATURE: Kindred / Mortal / Ghoul
        ═══════════════════════════════════════════════════ #}
     <div x-show="step === 1" x-cloak>
       <div class="mb-6">
@@ -437,73 +434,19 @@
         </button>
         {% endfor %}
 
-        {% if revenants_enabled %}
-        <button type="button"
-                class="gilded-inset px-5 py-4 text-left transition-all duration-200 border-2
-                       hover:border-gold-700 relative"
-                :class="charName.character_type === 'revenant'
-                  ? 'border-gold-400 bg-ink-900/80 shadow-[0_0_18px_-2px_rgba(212,160,23,0.5)]'
-                  : 'border-ink-800 hover:bg-ink-900/40'"
-                @click="charName.character_type = 'revenant'; applyTierBloodDefaults();">
-          <span x-show="charName.character_type === 'revenant'" x-cloak
-                class="absolute top-2 right-2 inline-flex items-center justify-center w-5 h-5 rounded-full bg-gold-500 text-ink-950 font-bold text-xs">✓</span>
-          <p class="font-cinzel text-base tracking-wide mb-1"
-             :class="charName.character_type === 'revenant' ? 'text-gold-300' : 'text-bone-200'">Revenant</p>
-        </button>
-        {% endif %}
-      </div>
-
-      {# Revenant family dropdown — shown only when Revenant is picked #}
-      <div x-show="charName.character_type === 'revenant'" x-cloak
-           class="gilded p-5 mb-5">
-        <label class="label-gold block mb-2">
-          Revenant Family <span class="text-blood-500 font-sans normal-case text-xs">*</span>
-        </label>
-        {# `:required` (not a static `required`) — this select is always in
-           the DOM but hidden for non-revenants. A static required on a
-           display:none control makes the whole form invalid, so the browser
-           silently blocks Submit for every Kindred/Mortal/Ghoul. Gate it on
-           the character type so it only applies when actually shown. The
-           value posts via the hidden #revenant_family input regardless. #}
-        <select x-model="charName.revenant_family"
-                :required="charName.character_type === 'revenant'" class="w-full">
-          <option value="">— Select a family —</option>
-          <template x-for="fam in revenantFamilies" :key="fam.name">
-            <option :value="fam.name"
-                    x-text="fam.parent_clan ? fam.name + ' (' + fam.parent_clan + ')' : fam.name"></option>
-          </template>
-        </select>
-        <p class="font-garamond text-bone-700 text-xs mt-2 italic">
-          Your family's parent clan grants access to its in-clan Disciplines.
-        </p>
-
-        {# Family disciplines — just the mechanics, no flavor text #}
-        <template x-if="charName.revenant_family">
-          <div class="mt-4 pt-4 border-t border-ink-800">
-            <template x-for="fam in revenantFamilies.filter(f => f.name === charName.revenant_family)"
-                      :key="fam.name">
-              <template x-if="fam.disciplines && fam.disciplines.length">
-                <div>
-                  <p class="font-cinzel text-[0.55rem] tracking-[0.25em] uppercase text-bone-700 mb-1">Family Disciplines</p>
-                  <p class="font-garamond text-sm text-gold-400" x-text="fam.disciplines.join(' · ')"></p>
-                </div>
-              </template>
-            </template>
-          </div>
-        </template>
       </div>
 
       {# Ghoul regnant field — shown only when Ghoul is picked #}
       <div x-show="charName.character_type === 'ghoul'" x-cloak
            class="gilded p-5 mb-5">
         <label class="label-gold block mb-2">
-          Regnant <span class="text-bone-700 font-sans normal-case text-[0.6rem]">(your domitor)</span>
+          Domitor <span class="text-blood-500 font-sans normal-case text-xs">*</span> <span class="text-bone-700 font-sans normal-case text-[0.6rem]">(the Kindred who sustains you)</span>
         </label>
         <input type="text" x-model="charName.ghoul_regnant" maxlength="80"
                placeholder="Name of the Kindred who sustains you…"
                class="w-full">
         <p class="font-garamond text-bone-700 text-xs mt-2 italic">
-          Their clan determines which Disciplines you can inherit.
+          Must be a Kindred character on this server — the Storyteller will confirm. Their clan determines which Disciplines you can inherit.
         </p>
       </div>
 
@@ -618,8 +561,8 @@
           <span x-show="charName.character_type === 'kindred' && charName.character_tier === 'ancilla' && !charName.ancilla_mode && activeRuleset !== 'in_memoriam'">
             Pick an Ancilla path to continue
           </span>
-          <span x-show="charName.character_type === 'revenant' && !charName.revenant_family">
-            Pick a Revenant family to continue
+          <span x-show="charName.character_type === 'ghoul' && !(charName.ghoul_regnant || '').trim()">
+            Name your domitor to continue
           </span>
         </span>
         <button type="button"
@@ -892,9 +835,6 @@
           <template x-if="charName.character_type === 'ghoul'">
             <span>Choose a name. Your clan is your regnant's — you may indicate it below.</span>
           </template>
-          <template x-if="charName.character_type === 'revenant'">
-            <span>Choose a name. Your parent clan comes from your family — no need to pick one here.</span>
-          </template>
         </p>
       </div>
 
@@ -925,11 +865,10 @@
         </p>
       </div>
 
-      {# Clan picker — hidden for Mortals, Revenants, and Kindred Thin-Bloods.
+      {# Clan picker — hidden for Mortals and Kindred Thin-Bloods.
          Optional for Ghouls (regnant's clan). #}
       <div class="mb-5"
            x-show="charName.character_type !== 'mortal'
-                   && charName.character_type !== 'revenant'
                    && !(charName.character_type === 'kindred' && charName.character_tier === 'thinblood')"
            x-cloak>
         <p class="label-gold mb-3">
@@ -1089,8 +1028,8 @@
 
       <div class="gilded p-6 space-y-6 mb-5" :class="charName.clan ? 'clan-' + charName.clan : ''">
 
-        {# Predator type — Kindred + Revenant only (Ghouls + Mortals don't hunt). #}
-        <div x-show="charName.character_type === 'kindred' || charName.character_type === 'revenant'"
+        {# Predator type — Kindred only (Ghouls + Mortals don't hunt). #}
+        <div x-show="charName.character_type === 'kindred'"
              x-cloak>
           <label class="label-gold block mb-2">Predator Type
             <span class="text-bone-700 font-sans normal-case text-[0.6rem]">(optional)</span></label>
@@ -1530,17 +1469,6 @@
         </div>
       </template>
 
-      <template x-if="charName.character_type === 'revenant'">
-        <div class="gilded-inset px-4 py-3 mb-4 border border-ink-700">
-          <p class="font-cinzel text-[0.55rem] tracking-[0.25em] uppercase text-bone-700 mb-1">Revenant Disciplines</p>
-          <p class="font-garamond text-xs text-bone-400 leading-snug">
-            Start with 2 dots split across your family's Disciplines, plus 1
-            dot of a Discipline drawn from your domitor's clan. Family
-            Disciplines are listed back on the Nature step. Max 5 powers per
-            Discipline; Blood Sorcery / Oblivion rituals may be learned.
-          </p>
-        </div>
-      </template>
 
       <template x-if="charName.character_type === 'mortal'">
         <div class="gilded-inset px-4 py-3 mb-4 border border-ink-700">
@@ -2715,7 +2643,6 @@
             <div class="flex gap-2"><span class="text-bone-700 w-24 shrink-0">Name</span><span class="font-garamond text-bone-300" x-text="charName.name || '—'"></span></div>
             <div class="flex gap-2"><span class="text-bone-700 w-24 shrink-0">Nature</span><span class="font-garamond text-bone-300" x-text="natureSummary && natureSummary()"></span></div>
             <div class="flex gap-2" x-show="charName.character_type === 'kindred'"><span class="text-bone-700 w-24 shrink-0">Clan</span><span class="font-garamond text-bone-300" x-text="clanLabel() || '—'"></span></div>
-            <div class="flex gap-2" x-show="charName.character_type === 'revenant'"><span class="text-bone-700 w-24 shrink-0">Family</span><span class="font-garamond text-bone-300" x-text="charName.revenant_family || '—'"></span></div>
             <div class="flex gap-2" x-show="charName.character_type === 'ghoul'"><span class="text-bone-700 w-24 shrink-0">Regnant</span><span class="font-garamond text-bone-300" x-text="charName.ghoul_regnant || '—'"></span></div>
             <div class="flex gap-2"><span class="text-bone-700 w-24 shrink-0">Predator</span><span class="font-garamond text-bone-400" x-text="charName.predator_type || '—'"></span></div>
           </div>
@@ -2977,8 +2904,6 @@
       // Skill / Discipline distribution choices — guidance + live trackers.
       skillSpread:       initial.skill_spread || '',
       disciplineSpread:  initial.discipline_spread || '',
-      revenantsEnabled:  !!opts.revenantsEnabled,
-      revenantFamilies:  opts.revenantFamilies || [],
       // Default ("seed") budget — a dead fallback. The route ALWAYS passes
       // `budgets` (computed server-side from db._TIER_DEFAULTS via tier_budget),
       // so this only guards a missing-context edge; kept matching the neonate
@@ -3019,7 +2944,6 @@
         has_ingrained_flaw: !!initial.has_ingrained_flaw,
         ingrained_discipline: initial.ingrained_discipline || '',
         character_type:     initial.character_type || 'kindred',
-        revenant_family:    initial.revenant_family || '',
         ghoul_regnant:      initial.ghoul_regnant || '',
         character_tier:     initial.character_tier || 'neonate',
         // If chronicle ruleset forces IM, default any Ancilla to IM
@@ -3309,7 +3233,7 @@
           else if (tier === 'fledgling') { bp = 1; humanity = 7; }
           else if (tier === 'neonate')   { bp = 1; humanity = 7; }
           else if (tier === 'ancilla')   { bp = 2; humanity = 6; }
-        } else if (t === 'ghoul' || t === 'revenant') {
+        } else if (t === 'ghoul') {
           bp = 0; humanity = 7;
         } else if (t === 'mortal') {
           bp = 0; humanity = 7;
@@ -3321,7 +3245,7 @@
         this.sheet.blood_potency = Math.max(0, bp + this.predatorBpDelta);
         this.sheet.humanity      = Math.max(0, humanity + this.predatorHumanityDelta);
         // Hunger starts at 1 for Kindred only, 0 otherwise (mortals,
-        // ghouls, revenants — they're not yet vampires).
+        // ghouls — they're not yet vampires).
         if (t === 'kindred' && !this.sheet.hunger) {
           this.sheet.hunger = 1;
         } else if (t !== 'kindred') {
@@ -3763,7 +3687,8 @@
         if (!t) return false;
         // Name collected on Nature step — required before leaving.
         if (!this.charName.name || !this.charName.name.trim().length) return false;
-        if (t === 'revenant' && !this.charName.revenant_family) return false;
+        // Ghouls must name their domitor (the ST confirms they're on the server).
+        if (t === 'ghoul' && !(this.charName.ghoul_regnant || '').trim()) return false;
         // Kindred Ancilla must pick a path before moving on.
         if (t === 'kindred'
             && this.charName.character_tier === 'ancilla'
@@ -3774,7 +3699,7 @@
       },
       canAdvanceBlood() {
         const t = this.charName.character_type;
-        // Mortals + ghouls + revenants don't require a clan — they
+        // Mortals + ghouls don't require a clan — they
         // inherit one or have none. Kindred must pick a clan
         // (Thin-Blood tier auto-pins clan to 'thin-blood').
         return (t === 'kindred') ? !!this.charName.clan : true;
@@ -3783,7 +3708,7 @@
       // (Disciplines, Blood Potency, Hunger). Mortals are excluded.
       hasVampireMechanics() {
         const t = this.charName.character_type;
-        return t === 'kindred' || t === 'ghoul' || t === 'revenant';
+        return t === 'kindred' || t === 'ghoul';
       },
       // Step-visibility gates.
       //   - Step 2 (In Memoriam) is shown only for Kindred Ancilla with
@@ -3816,12 +3741,12 @@
           if (this.charName.ancilla_mode !== 'in_memoriam') return true;
           return false;
         }
-        // Clan (Blood, step 3) is Kindred-only. Mortals/ghouls/revenants have
-        // no clan — ghouls have a regnant, revenants a family, both set on
+        // Clan (Blood, step 3) is Kindred-only. Mortals/ghouls have
+        // no clan — ghouls have a domitor, set on
         // Nature — so skip the clan picker entirely (canAdvanceBlood already
         // lets them pass, but no reason to show an irrelevant step).
         if (n === 3 && t !== 'kindred') return true;
-        // Hunt (4) is predator type + sire — both Kindred/Revenant only.
+        // Hunt (4) is predator type + sire — Kindred only.
         if (n === 4 && (t === 'mortal' || t === 'ghoul')) return true;
         // Submit (5) is just the short-form submit gateway now — long-form
         // characters continue straight to the sheet, so hide it for them.
@@ -4042,12 +3967,12 @@
       },
       // Which Disciplines may take BASE dots at creation: in-clan, plus any a
       // predator type can grant. Caitiff = any; thin-bloods = Alchemy only;
-      // mortals = none; ghouls/revenants = all (staff verifies their special
+      // mortals = none; ghouls = all (staff verifies their special
       // rules). Already-set dots (XP-bought / predator-applied) stay visible.
       isDiscPickable(key) {
         const ct = this.charName.character_type;
         if (ct === 'mortal') return false;
-        if (ct === 'ghoul' || ct === 'revenant') return true;
+        if (ct === 'ghoul') return true;
         if (this.charName.character_tier === 'thinblood' ||
             this.charName.clan === 'thin-blood') return key === 'disc_thin_blood_alchemy';
         if (this.charName.clan === 'caitiff') return true;
@@ -4812,7 +4737,7 @@
       },
       // Human-readable Nature summary for the Review step:
       // "Kindred · Neonate", "Kindred · Ancilla (In Memoriam)",
-      // "Mortal", "Ghoul", "Revenant", etc.
+      // "Mortal", "Ghoul", etc.
       natureSummary() {
         const t    = this.charName.character_type || '';
         const tier = this.charName.character_tier || '';
@@ -4832,11 +4757,6 @@
             return `Kindred · ${tierLabel} (Standard)`;
           }
           return `Kindred · ${tierLabel}`;
-        }
-        if (t === 'revenant') {
-          return this.charName.revenant_family
-            ? `Revenant · ${this.charName.revenant_family}`
-            : 'Revenant';
         }
         const label = { mortal: 'Mortal', ghoul: 'Ghoul' }[t] || t;
         return label;
@@ -5177,7 +5097,6 @@
         let key;
         if (ct === 'mortal')   key = 'mortal';
         else if (ct === 'ghoul')    key = 'ghoul';
-        else if (ct === 'revenant') key = 'revenant';
         else if (ct === 'kindred' && tier === 'thinblood') key = 'thinblood';
         else if (ct === 'kindred' && this.charName.clan === 'thin-blood') key = 'thinblood';
         else if (ct === 'kindred' && tier === 'fledgling') key = 'fledgling';

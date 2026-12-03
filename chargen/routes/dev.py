@@ -14,7 +14,7 @@ from ..deps import csrf_protect, require_dev, require_owner
 from ..main import _ctx, templates
 
 router = APIRouter(prefix="/dev", tags=["dev"])
-TIERS = ("mortal", "ghoul", "revenant", "fledgling", "thinblood", "neonate", "ancilla")
+TIERS = ("mortal", "ghoul", "fledgling", "thinblood", "neonate", "ancilla")
 SEED_PLAYERS = [("900000000000000001", "SeedPlayer1"), ("900000000000000002", "SeedPlayer2")]
 
 

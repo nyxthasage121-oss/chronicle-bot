@@ -204,15 +204,13 @@ def _wizard_extras() -> dict:
     # Pre-resolve a budget per tier so the wizard can switch live.
     tier_budgets = {
         tier: tier_budget(s, tier)
-        for tier in ("mortal", "ghoul", "revenant", "fledgling", "thinblood", "neonate", "ancilla")
+        for tier in ("mortal", "ghoul", "fledgling", "thinblood", "neonate", "ancilla")
     }
     # Default tier shown in the wizard is neonate — that's the budget
     # the sidebar initializes against on first render.
     default = tier_budgets["neonate"]
     return {
         "require_sheet":      bool(s.get("require_sheet_on_create", 1)),
-        "revenants_enabled":  False,   # Mortal / Ghoul / Kindred only
-        "revenant_families":  [],
         "clan_info":          _V5_CLAN_INFO,
         # Per-clan chargen Bane flaws keyed by choice (e.g. Nosferatu standard
         # → Repulsive ••, free) + the variant Bane name/effect the player can
@@ -274,9 +272,8 @@ async def character_create(
     character_type   = (form.get("character_type") or "kindred").strip().lower()
     # Normalize character_type up front so downstream tier-nulling and
     # ancilla-mode logic see the canonical value.
-    if character_type not in {"kindred", "mortal", "ghoul"}:   # revenants are out of scope here
+    if character_type not in {"kindred", "mortal", "ghoul"}:
         character_type = "kindred"
-    revenant_family  = (form.get("revenant_family") or "").strip() or None
     ghoul_regnant    = (form.get("ghoul_regnant") or "").strip() or None
     as_draft         = form.get("as_draft") == "1"
     # Background autosave (save-as-you-go): the wizard posts this on step
@@ -352,14 +349,14 @@ async def character_create(
     # the player explicitly submits.
     if not as_draft:
         # Clan required for Kindred only. Mortals have none, Ghouls inherit
-        # from their regnant, Revenants from their family.
+        # from their domitor.
         if character_type == "kindred":
             if not clan or clan not in {c[0] for c in _CLANS}:
                 errors.append("Please select a valid clan.")
         else:
             clan = clan if (clan and clan in {c[0] for c in _CLANS}) else ""
-        if character_type == "revenant" and not revenant_family:
-            errors.append("Please select a revenant family.")
+        if character_type == "ghoul" and not ghoul_regnant:
+            errors.append("A Ghoul must name their domitor (the Kindred who sustains them).")
         if predator_type and predator_type not in _PREDATOR_TYPES:
             errors.append("Please select a valid predator type.")
         elif predator_type and predator_type not in _available_predator_types():
@@ -467,9 +464,9 @@ async def character_create(
                 sheet["humanity"] = _tier_humanity.get(character_tier, 7)
         if "hunger" not in sheet:
             sheet["hunger"] = 1
-    elif character_type == "ghoul" or character_type == "revenant":
+    elif character_type == "ghoul":
         sheet.setdefault("humanity", 7)
-        # Ghouls + Revenants don't have Hunger or independent BP
+        # Ghouls don't have Hunger or independent BP
         sheet.pop("hunger", None)
         sheet.pop("blood_potency", None)
     elif character_type == "mortal":
@@ -550,18 +547,6 @@ async def character_create(
         else:
             sheet.pop("bane_flaw_pool", None)
 
-    # Revenants get their family Bane at Bane Severity 1 (NYbN) — auto-applied
-    # free like a clan Bane (src='revenant_bane'); the full bane text lives in
-    # the seeded revenant_families data. Strip stale ones first so re-submits
-    # don't stack.
-    if character_type == "revenant" and revenant_family and (require_sheet or as_draft):
-        _rev_flaws = sheet.setdefault("flaws", [])
-        _rev_flaws[:] = [f for f in _rev_flaws
-                         if not (isinstance(f, dict) and f.get("src") == "revenant_bane")]
-        _rev_flaws.append({"name": f"{revenant_family} Bane", "dots": 1,
-                           "src": "revenant_bane"})
-        sheet["bane_severity"] = 1
-
     # V5 RAW chargen validation (Standard ruleset only). The base allocation —
     # attributes + skills before starting-XP buys — must follow the priority
     # spreads. Drafts stay tolerant; only full submissions are gated, and only
@@ -606,18 +591,9 @@ async def character_create(
         if _creation_mode != "open" and _ruleset == "standard" and ancilla_mode != "in_memoriam":
             from ..db import tier_budget
             _bud = tier_budget(_settings, character_tier)
-            # Revenants: resolve the family's Disciplines so the validator can
-            # enforce the 2-family + 1-domitor split.
-            _fam_discs = None
-            if character_type == "revenant" and revenant_family:
-                _fam_discs = next(
-                    (f.get("disciplines")
-                     for f in (_settings.get("revenant_families") or [])
-                     if f.get("name") == revenant_family), None)
             raw_errors = _validate_chargen_raw(
                 sheet, character_type=character_type,
                 clan=clan, predator_type=predator_type,
-                family_disciplines=_fam_discs,
                 advantage_pool=_bud["merits"] + _bud["advantages"] + _bud["backgrounds"],
                 flaw_cap=_bud["flaw_cap"], character_tier=character_tier,
                 # Ancilla "take" their full Flaw allowance; every other tier needs 2.
@@ -654,7 +630,7 @@ async def character_create(
                 sheet_json=sheet, has_ingrained_flaw=has_ingrained,
                 ingrained_discipline=ingrained_discipline if has_ingrained else None,
                 character_type=character_type,
-                revenant_family=revenant_family, ghoul_regnant=ghoul_regnant,
+                ghoul_regnant=ghoul_regnant,
                 character_tier=character_tier, ancilla_mode=ancilla_mode,
                 im_generation=im_generation,
                 im_discipline_spread=im_discipline_spread,
@@ -682,7 +658,7 @@ async def character_create(
                 concept=concept, sire=sire, covenant=covenant,
                 sheet_json=sheet, has_ingrained_flaw=has_ingrained,
                 character_type=character_type,
-                revenant_family=revenant_family, ghoul_regnant=ghoul_regnant,
+                ghoul_regnant=ghoul_regnant,
             )
             post_fields = {
                 "ingrained_discipline":  ingrained_discipline if has_ingrained else None,
@@ -790,7 +766,6 @@ async def character_resume_draft(
         "has_ingrained_flaw": "on" if char.get("has_ingrained_flaw") else "",
         "ingrained_discipline": char.get("ingrained_discipline") or "",
         "character_type":   char.get("character_type") or "kindred",
-        "revenant_family":  char.get("revenant_family") or "",
         "ghoul_regnant":    char.get("ghoul_regnant") or "",
         "character_tier":   char.get("character_tier") or "neonate",
         "ancilla_mode":     char.get("ancilla_mode") or "",

@@ -17,6 +17,12 @@ def review_warnings(char: dict, sheet: dict, settings: dict | None) -> list[dict
         add("problem", "This character's saved sheet data was damaged and has been reset. The raw "
                        "text is kept below — ask the player to re-check every section.")
 
+    # Ghouls: the named domitor must be a real player on the server.
+    if char.get("character_type") == "ghoul":
+        dom = (char.get("ghoul_regnant") or "").strip()
+        add("check", f"Ghoul domitor: “{dom}” — confirm this is a Kindred character on the server and that "
+                     "their player agrees." if dom else "Ghoul has no domitor named.")
+
     # Loresheets: every one needs Storyteller sign-off; clan limits are rule breaks.
     for ls in sheet.get("loresheets") or []:
         cat = v.get_loresheet(str((ls or {}).get("id", "")))

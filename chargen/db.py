@@ -251,23 +251,22 @@ def create_character(
     sheet_json: dict | None = None,
     has_ingrained_flaw: bool = False,
     character_type: str = "kindred",
-    revenant_family: str | None = None,
     ghoul_regnant: str | None = None,
 ) -> dict:
     now = _now()
-    if character_type not in ("kindred", "mortal", "ghoul", "revenant"):
+    if character_type not in ("kindred", "mortal", "ghoul"):
         character_type = "kindred"
     cur = conn.execute("""
         INSERT INTO characters
             (discord_id, name, clan, predator_type, concept, sire, covenant,
              sheet_json, has_ingrained_flaw,
-             character_type, revenant_family, ghoul_regnant,
+             character_type, ghoul_regnant,
              created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """, (
         discord_id, name, clan, predator_type, concept, sire, covenant,
         _j(sheet_json or {}), int(has_ingrained_flaw),
-        character_type, revenant_family, ghoul_regnant,
+        character_type, ghoul_regnant,
         now, now,
     ))
     return get_character(conn, cur.lastrowid)
@@ -280,7 +279,7 @@ def update_character(conn, character_id: int, **fields) -> dict:
         "sheet_json", "status", "is_approved", "approved_by", "approved_at",
         "retirement_eligible_at", "has_ingrained_flaw", "ingrained_xp_used",
         "profile_image_url", "profile_blurb", "rejection_reason", "rejected_at",
-        "character_type", "revenant_family", "ghoul_regnant",
+        "character_type", "ghoul_regnant",
         "is_draft", "submission_notes",
         "character_tier", "ancilla_mode",
         "im_generation", "im_discipline_spread", "in_memoriam",
@@ -426,7 +425,7 @@ def list_audit(conn, limit: int = 40) -> list[dict]:
 #               touches — the standard starting vampire).
 #   ancilla   — embraced 1780-1940. BP 2. 35 XP (Sea-of-Time bonus for age),
 #               plus +2 advantages / +2 flaws / -1 Humanity over baseline.
-#   mortal / ghoul / revenant — non-Kindred archetypes: 0 finishing XP.
+#   mortal / ghoul — non-Kindred archetypes: 0 finishing XP.
 #
 # The "merits + advantages + backgrounds" total is the V5 RAW pool of
 # 7 advantage points; the split into three buckets is for the wizard
@@ -445,7 +444,6 @@ MAX_BANKED_XP: int = int(_CC_XP["max_banked_xp"])
 _TIER_DEFAULTS = {
     "mortal":    {"xp": _CC_XP["budgets"]["mortal"],  "merits": 2, "advantages": 2, "backgrounds": 3, "flaw_cap": 2},
     "ghoul":     {"xp": _CC_XP["budgets"]["ghoul"],  "merits": 2, "advantages": 2, "backgrounds": 3, "flaw_cap": 2},
-    "revenant":  {"xp": _CC_XP["budgets"]["revenant"],  "merits": 2, "advantages": 2, "backgrounds": 3, "flaw_cap": 2},
     # Childer / Fledgling — baseline Kindred, no Sea of Time XP bonus.
     "fledgling": {"xp": _CC_XP["budgets"]["fledgling"],  "merits": 2, "advantages": 2, "backgrounds": 3, "flaw_cap": 2},
     # Thin-Blood — same XP as Fledgling but uses Alchemy instead of
