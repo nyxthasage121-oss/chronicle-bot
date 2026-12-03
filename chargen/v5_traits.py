@@ -1546,12 +1546,15 @@ def validate_details(sheet: dict) -> list[str]:
     return errors
 
 
-def validate_creation_max(sheet: dict, cap: int) -> list[str]:
+def validate_creation_max(sheet: dict, cap: int, disc_cap: int | None = None) -> list[str]:
     """Nothing above `cap` dots at creation (staff setting; default 4). Flaws excluded."""
     errors: list[str] = []
     for k, v in sheet.items():
-        if k.startswith(("attr_", "skill_", "disc_")) and isinstance(v, (int, float)) and v > cap:
-            errors.append(f"{k.split('_', 1)[1].replace('_', ' ').title()} can't be above {cap} at creation.")
+        if not k.startswith(("attr_", "skill_", "disc_")) or not isinstance(v, (int, float)):
+            continue
+        limit = (disc_cap if disc_cap is not None else cap) if k.startswith("disc_") else cap
+        if v > limit:
+            errors.append(f"{k.split('_', 1)[1].replace('_', ' ').title()} can't be above {limit} at creation.")
     for key in ("merits", "backgrounds", "advantages"):
         for it in sheet.get(key) or []:
             try:

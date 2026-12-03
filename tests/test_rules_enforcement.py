@@ -483,3 +483,20 @@ def test_nothing_above_the_creation_cap():
     assert validate_creation_max({"loresheets": [{"id": "low-clan", "name": "Low Clan", "levels": [5]}]}, 4)
     assert validate_creation_max({"loresheets": [{"id": "low-clan", "name": "Low Clan", "levels": [5]}]}, 5) == []
     assert validate_creation_max({"flaws": [{"name": "Enemy", "dots": 5}]}, 4) == []     # flaws aren't capped
+
+
+def test_discipline_cap_can_differ_from_the_rest():
+    from chargen.db import creation_max_disc
+    from chargen.v5_traits import validate_creation_max
+    assert creation_max_disc({}) == 4 and creation_max_disc({"creation_max_disc": 3}) == 3
+    sheet = {"disc_potence": 4, "attr_wits": 4, "skill_brawl": 4}
+    assert validate_creation_max(sheet, 4) == []
+    errs = validate_creation_max(sheet, 4, 3)
+    assert len(errs) == 1 and "Potence" in errs[0] and "3" in errs[0]
+
+
+def test_loresheet_grants_added_in_the_flaw_sweep():
+    from chargen.v5_traits import get_loresheet
+    def g(i, dot): return next(x for x in get_loresheet(i)["dots"] if x["dot"] == dot).get("grants") or []
+    assert any(x["kind"] == "choice" and x["dots"] == 3 for x in g("cainite-heresy", 2))
+    assert any(x["kind"] == "flaw" and x["name"] == "Shunned" for x in g("temple-of-boom-contract", 5))

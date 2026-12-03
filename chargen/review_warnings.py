@@ -25,6 +25,15 @@ def review_warnings(char: dict, sheet: dict, settings: dict | None) -> list[dict
             add("check", f"Loresheet “{cat['name']}” (entries {levels}) needs Storyteller approval.")
     for e in v.validate_loresheets(sheet, clan):
         add("problem", e)
+    # Entries whose text adds a flaw the system doesn't apply on its own.
+    import re
+    for ls in sheet.get("loresheets") or []:
+        cat = v.get_loresheet(str((ls or {}).get("id", "")))
+        for lv in (ls.get("levels") or []) if cat and not ls.get("src") else []:
+            d = next((x for x in cat.get("dots", []) if int(x["dot"]) == int(lv)), None)
+            if d and re.search(r"\bflaw\b", d.get("description", ""), re.I) \
+                    and not any(g.get("kind") == "flaw" for g in d.get("grants") or []):
+                add("check", f"{cat['name']} ({int(lv)}) mentions a flaw — confirm the player took it.")
 
     # Ingrained Discipline Flaw.
     if char.get("has_ingrained_flaw"):

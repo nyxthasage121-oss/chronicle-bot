@@ -27,6 +27,7 @@
        lowClans:          {{ (low_clans | default([])) | tojson | forceescape }},
        maxBankedXp:       {{ (max_banked_xp | default(5)) | tojson | forceescape }},
        creationMaxDots:   {{ (creation_max_dots | default(4)) | tojson | forceescape }},
+       creationMaxDisc:   {{ (creation_max_disc | default(4)) | tojson | forceescape }},
        clanInfo:          {{ (clan_info | default({})) | tojson | forceescape }},
        predatorInfo:      {{ (predator_info | default({})) | tojson | forceescape }},
        clanBaneFlaws:     {{ (clan_bane_flaws | default({})) | tojson | forceescape }},
@@ -2876,6 +2877,7 @@
       accessPicks:       (initial.discipline_access_picks && typeof initial.discipline_access_picks === 'object') ? initial.discipline_access_picks : {},
       maxBankedXp:       Number.isFinite(+opts.maxBankedXp) ? +opts.maxBankedXp : 5,
       creationMaxDots:   Number.isFinite(+opts.creationMaxDots) ? +opts.creationMaxDots : 4,
+      creationMaxDisc:   Number.isFinite(+opts.creationMaxDisc) ? +opts.creationMaxDisc : 4,
       xpOverspendNote: false,
       xpUnspentNote: false,
       mysticPowers:      Array.isArray(initial.mystic_powers) ? initial.mystic_powers.slice() : [],
@@ -3444,6 +3446,7 @@
       canBuy(cat, key, max) {
         if ((this.sheet[key] || 0) >= (max || 5)) return false;
         if (cat === 'disc' && this.teacherBlock(key)) return false;
+        if (cat === 'disc' && (this.sheet[key] || 0) >= this.creationMaxDisc) return false;
         // In Memoriam: draw from the trait's category-locked pool. A trait with
         // no pool (Physical/Social Attributes, advantages) can't be bought here.
         if (this.isInMemoriam) {

@@ -49,5 +49,12 @@
   <select name="creation_max_dots" class="ml-2 bg-ink-900 border border-ink-600 text-bone-200 font-garamond text-sm px-2 py-1">
     {% for n in [3, 4, 5] %}<option value="{{ n }}" {{ 'selected' if (cs.get('creation_max_dots') or 4) == n }}>{{ n }}</option>{% endfor %}
   </select>
-  <span class="font-garamond text-xs text-bone-500 block">No attribute, skill, Discipline, merit, background or loresheet entry may be above this when a character is created. Default 4.</span>
+  <span class="font-garamond text-xs text-bone-500 block">No attribute, skill, merit, background or loresheet entry may be above this when a character is created. Default 4.</span>
+</label>
+<label class="block mb-3">
+  <span class="font-cinzel text-sm text-bone-200">Highest Discipline at creation</span>
+  <select name="creation_max_disc" class="ml-2 bg-ink-900 border border-ink-600 text-bone-200 font-garamond text-sm px-2 py-1">
+    {% for n in [2, 3, 4, 5] %}<option value="{{ n }}" {{ 'selected' if (cs.get('creation_max_disc') or 4) == n }}>{{ n }}</option>{% endfor %}
+  </select>
+  <span class="font-garamond text-xs text-bone-500 block">Set to 3 if your chronicle keeps Disciplines at 3 dots out of character creation while everything else may reach 4.</span>
 </label>

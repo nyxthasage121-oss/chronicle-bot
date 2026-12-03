@@ -14,7 +14,7 @@ from ..forms import form_int
 from ..db import (
     count_active_player_characters, create_character, delete_character, get_character_for_player,
     get_db, get_settings, list_player_characters, tier_budget, update_character,
-    low_clans as _db_low_clans, creation_max_dots as _db_creation_max, MAX_BANKED_XP as _MAX_BANKED_XP,
+    low_clans as _db_low_clans, creation_max_dots as _db_creation_max, creation_max_disc as _db_creation_disc, MAX_BANKED_XP as _MAX_BANKED_XP,
 )
 from ..main import _ctx, templates
 
@@ -224,6 +224,7 @@ def _wizard_extras() -> dict:
         "optional_occult_rules": bool(s.get("optional_occult_rules", 0)),
         "max_banked_xp":      _MAX_BANKED_XP,
         "creation_max_dots":  _db_creation_max(s),
+        "creation_max_disc":  _db_creation_disc(s),
         "low_clans":          _db_low_clans(s),
         "creation_mode":      (s.get("creation_mode") or "guided").lower(),
         "tier_budgets":       tier_budgets,
@@ -571,7 +572,7 @@ async def character_create(
                            + validate_discipline_access(sheet, clan, _db_low_clans(_settings))
                            + validate_powers(sheet) + validate_ritual_prereqs(sheet)
                            + validate_mystic(sheet, clan) + validate_loresheet_specialties(sheet)
-                           + validate_details(sheet) + validate_creation_max(sheet, _db_creation_max(_settings))
+                           + validate_details(sheet) + validate_creation_max(sheet, _db_creation_max(_settings), _db_creation_disc(_settings))
                            + ([] if ancilla_mode == "in_memoriam" else validate_creation_rituals(sheet))
                            + validate_ingrained(sheet, clan, has_ingrained, ingrained_discipline))
             if not _settings.get("optional_occult_rules") and any(

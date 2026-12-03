@@ -582,7 +582,24 @@
       {
         "dot": 2,
         "name": "Hand of the Heresy",
-        "description": "Take a total of three dots from among Allies, Herd, Mawla, or Retainers to represent your role in the city's Heretical deaconate. For example, if you took Herd and Mawla, you might bless a small cult of human worshipers and have a renowned scholar of the Heresy as your teacher. You also have the Dark Secret Flaw (Heresy) in some domains."
+        "description": "Take a total of three dots from among Allies, Herd, Mawla, or Retainers to represent your role in the city's Heretical deaconate. For example, if you took Herd and Mawla, you might bless a small cult of human worshipers and have a renowned scholar of the Heresy as your teacher. You also have the Dark Secret Flaw (Heresy) in some domains.",
+        "grants": [
+          {
+            "kind": "choice",
+            "dots": 3,
+            "options": [
+              "Allies",
+              "Herd",
+              "Mawla",
+              "Retainers"
+            ]
+          },
+          {
+            "kind": "flaw",
+            "name": "Dark Secret",
+            "dots": 1
+          }
+        ]
       },
       {
         "dot": 3,
@@ -798,7 +815,19 @@
       {
         "dot": 1,
         "name": "The Great and the Good",
-        "description": "Note: Unavailable to Nosferatu characters. Even just being around perfect and beautiful people has its advantages. You have two free dots to distribute between the Contacts, Fame, Herd, and Influence Backgrounds, though the kinds of followers you attract verge on the fanatical and dangerous to you and your loved ones."
+        "description": "Note: Unavailable to Nosferatu characters. Even just being around perfect and beautiful people has its advantages. You have two free dots to distribute between the Contacts, Fame, Herd, and Influence Backgrounds, though the kinds of followers you attract verge on the fanatical and dangerous to you and your loved ones.",
+        "grants": [
+          {
+            "kind": "choice",
+            "dots": 2,
+            "options": [
+              "Contacts",
+              "Fame",
+              "Herd",
+              "Influence"
+            ]
+          }
+        ]
       },
       {
         "dot": 2,
@@ -926,7 +955,17 @@
       {
         "dot": 4,
         "name": "Figure-in-Waiting",
-        "description": "Following your dreams paid off. Name a titled position in the domain. The current titleholder considers you next in line should something happen to them, granting four dots to spread between Mawla (the present titleholder) and Status. However, this also earns you a one-dot Adversary in the form of a vampire who also wants the position."
+        "description": "Following your dreams paid off. Name a titled position in the domain. The current titleholder considers you next in line should something happen to them, granting four dots to spread between Mawla (the present titleholder) and Status. However, this also earns you a one-dot Adversary in the form of a vampire who also wants the position.",
+        "grants": [
+          {
+            "kind": "choice",
+            "dots": 4,
+            "options": [
+              "Mawla",
+              "Status"
+            ]
+          }
+        ]
       },
       {
         "dot": 5,
@@ -1343,7 +1382,18 @@
       {
         "dot": 5,
         "name": "Succubus Club Franchise",
-        "description": "Helena succumbed to the Beckoning in recent years, leaving the Succubus Club in Chicago to a manager once again. She bestowed a license upon you to establish a franchised Succubus Club in your domain. This rare honor guarantees the city's Kindred respond to your call, as every vampire Embraced in the last 200 years has heard of the Succubus Club. As long as the club remains open, the Chasse rating of your coterie's Domain increases by two dots. You also have four dots to select among Resources, Fame, and Status among all Kindred."
+        "description": "Helena succumbed to the Beckoning in recent years, leaving the Succubus Club in Chicago to a manager once again. She bestowed a license upon you to establish a franchised Succubus Club in your domain. This rare honor guarantees the city's Kindred respond to your call, as every vampire Embraced in the last 200 years has heard of the Succubus Club. As long as the club remains open, the Chasse rating of your coterie's Domain increases by two dots. You also have four dots to select among Resources, Fame, and Status among all Kindred.",
+        "grants": [
+          {
+            "kind": "choice",
+            "dots": 4,
+            "options": [
+              "Resources",
+              "Fame",
+              "Status"
+            ]
+          }
+        ]
       }
     ],
     "clan_restriction": [
@@ -1558,7 +1608,19 @@
       {
         "dot": 2,
         "name": "Carthago Delenda Est",
-        "description": "Menele maintained an elaborate network of spies, informants, and retainers. His network fragmented upon his destruction, but you managed to claim a portion for your own. You have three dots to split between Retainers, Influence, Allies, and Resources — with the absolute certainty that Helena and her agents will attempt to take them from you."
+        "description": "Menele maintained an elaborate network of spies, informants, and retainers. His network fragmented upon his destruction, but you managed to claim a portion for your own. You have three dots to split between Retainers, Influence, Allies, and Resources — with the absolute certainty that Helena and her agents will attempt to take them from you.",
+        "grants": [
+          {
+            "kind": "choice",
+            "dots": 3,
+            "options": [
+              "Retainers",
+              "Influence",
+              "Allies",
+              "Resources"
+            ]
+          }
+        ]
       },
       {
         "dot": 3,
@@ -1932,7 +1994,18 @@
       {
         "dot": 3,
         "name": "Loyal Hound",
-        "description": "You resisted the winds of change, remaining with the Camarilla despite your clan's actions. For your loyalty, the local Camarilla Prince awarded you status, feeding rights, and territory, amounting to four dots you can distribute among Domain, Herd, and Status. Non-Camarilla Gangrel despise you, and even Camarilla vampires of other clans pity your solitude, but you guarantee yourself a voice among the Primogen, should any rebel Gangrel pass through your domain."
+        "description": "You resisted the winds of change, remaining with the Camarilla despite your clan's actions. For your loyalty, the local Camarilla Prince awarded you status, feeding rights, and territory, amounting to four dots you can distribute among Domain, Herd, and Status. Non-Camarilla Gangrel despise you, and even Camarilla vampires of other clans pity your solitude, but you guarantee yourself a voice among the Primogen, should any rebel Gangrel pass through your domain.",
+        "grants": [
+          {
+            "kind": "choice",
+            "dots": 4,
+            "options": [
+              "Domain",
+              "Herd",
+              "Status"
+            ]
+          }
+        ]
       },
       {
         "dot": 4,
@@ -2095,7 +2168,18 @@
       {
         "dot": 4,
         "name": "The Directorate",
-        "description": "A shadowy Ventrue sub-group called the Directorate approaches you to suborn Fiorenza's operations. Whether you accept or not, you gain six dots divided among Contacts, Mawla, and Resources."
+        "description": "A shadowy Ventrue sub-group called the Directorate approaches you to suborn Fiorenza's operations. Whether you accept or not, you gain six dots divided among Contacts, Mawla, and Resources.",
+        "grants": [
+          {
+            "kind": "choice",
+            "dots": 6,
+            "options": [
+              "Contacts",
+              "Mawla",
+              "Resources"
+            ]
+          }
+        ]
       },
       {
         "dot": 5,
@@ -2421,6 +2505,16 @@
         "description": "Ministry characters only. Hesha has taught you the old ways of the Followers of Set, in which mortals and ghouls perform more than a servile role. Your cult encompasses a warrior, a priest, and a scholar, as well as willing vessels from which you feed. Three Background dots can be split between these specialized cultists, who can count as Herd or Retainers. They possess more knowledge and ability of your kind than typical servants and ghouls, giving them an additional die in all interactions with vampires.",
         "clan_restriction": [
           "Ministry"
+        ],
+        "grants": [
+          {
+            "kind": "choice",
+            "dots": 3,
+            "options": [
+              "Herd",
+              "Retainers"
+            ]
+          }
         ]
       },
       {
@@ -2833,7 +2927,17 @@
       {
         "dot": 3,
         "name": "Petty Cash",
-        "description": "The Giovanni started as merchants and still know the power of cold, hard cash. As one of the favored childer of the family, you have access to a substantial bank account. You get four dots to spread among the Resources and Retainers Backgrounds for free, though these dots can be pulled back by elder members of the family at any time, especially if you cross them."
+        "description": "The Giovanni started as merchants and still know the power of cold, hard cash. As one of the favored childer of the family, you have access to a substantial bank account. You get four dots to spread among the Resources and Retainers Backgrounds for free, though these dots can be pulled back by elder members of the family at any time, especially if you cross them.",
+        "grants": [
+          {
+            "kind": "choice",
+            "dots": 4,
+            "options": [
+              "Resources",
+              "Retainers"
+            ]
+          }
+        ]
       },
       {
         "dot": 4,
@@ -3268,7 +3372,23 @@
       {
         "dot": 4,
         "name": "Becoming the Mask",
-        "description": "You've assimilated into humanity so well that you have a separate, almost mortal life. You receive an identity represented by Mask 2 and may split two dots between Contacts, Resources, and Influence. When you take on this Mask, you take on mortal connections including family and friends, though they pose risks to your security and privacy."
+        "description": "You've assimilated into humanity so well that you have a separate, almost mortal life. You receive an identity represented by Mask 2 and may split two dots between Contacts, Resources, and Influence. When you take on this Mask, you take on mortal connections including family and friends, though they pose risks to your security and privacy.",
+        "grants": [
+          {
+            "kind": "background",
+            "name": "Mask",
+            "dots": 2
+          },
+          {
+            "kind": "choice",
+            "dots": 2,
+            "options": [
+              "Contacts",
+              "Resources",
+              "Influence"
+            ]
+          }
+        ]
       },
       {
         "dot": 5,
@@ -3320,13 +3440,28 @@
               "Contacts",
               "Influence"
             ]
+          },
+          {
+            "kind": "flaw",
+            "name": "Shunned",
+            "dots": 1
           }
         ]
       },
       {
         "dot": 4,
         "name": "The River Rats",
-        "description": "You have managed to ingratiate yourself to the Nosferatu cabal of secret-seekers who infest Minneapolis from the sewers and riverfront to the dark corners of the skywalk and ruins of ancient flour mills. You may distribute three dots between Contacts and Mawla (Nosferatu Mawla only), and once per story you may gain one valuable piece of information (at Storyteller's discretion) relevant to your character's Ambition."
+        "description": "You have managed to ingratiate yourself to the Nosferatu cabal of secret-seekers who infest Minneapolis from the sewers and riverfront to the dark corners of the skywalk and ruins of ancient flour mills. You may distribute three dots between Contacts and Mawla (Nosferatu Mawla only), and once per story you may gain one valuable piece of information (at Storyteller's discretion) relevant to your character's Ambition.",
+        "grants": [
+          {
+            "kind": "choice",
+            "dots": 3,
+            "options": [
+              "Contacts",
+              "Mawla"
+            ]
+          }
+        ]
       },
       {
         "dot": 5,
@@ -3878,7 +4013,18 @@
       {
         "dot": 5,
         "name": "Rudi's Army",
-        "description": "Rudi's Army comprises outsiders of all clans, all mortal colors, and creeds. You hold sway over an arm of this \"paramilitary\" force. You can call them to act against mortal or immortal governments in many ways, from staging peaceful protests outside a governor's home to organizing rallies against the leaders of oppressive groups. Large, unwieldy, and potentially dangerous, your brigade of the army gives you six dots to split among Allies, Influence, and Contacts, that can be directed – but never controlled."
+        "description": "Rudi's Army comprises outsiders of all clans, all mortal colors, and creeds. You hold sway over an arm of this \"paramilitary\" force. You can call them to act against mortal or immortal governments in many ways, from staging peaceful protests outside a governor's home to organizing rallies against the leaders of oppressive groups. Large, unwieldy, and potentially dangerous, your brigade of the army gives you six dots to split among Allies, Influence, and Contacts, that can be directed – but never controlled.",
+        "grants": [
+          {
+            "kind": "choice",
+            "dots": 6,
+            "options": [
+              "Allies",
+              "Influence",
+              "Contacts"
+            ]
+          }
+        ]
       }
     ]
   },
@@ -4401,7 +4547,14 @@
       {
         "dot": 1,
         "name": "Chocolate Drop",
-        "description": "You're the newest employee of Temple of Boom, either as a performer or promoter in your city. Gain a dot in Fame and a dot in Contacts. Your newfound status has a downside: gain the Stalker Flaw."
+        "description": "You're the newest employee of Temple of Boom, either as a performer or promoter in your city. Gain a dot in Fame and a dot in Contacts. Your newfound status has a downside: gain the Stalker Flaw.",
+        "grants": [
+          {
+            "kind": "flaw",
+            "name": "Stalkers",
+            "dots": 1
+          }
+        ]
       },
       {
         "dot": 2,
@@ -4442,7 +4595,14 @@
       {
         "dot": 5,
         "name": "If Not Now, When?",
-        "description": "Victor Temple owes you a Major Boon. Whether you obtained this from him personally or through transfers, it is the most valuable currency you own. At Storyteller discretion, you may personally request something significant from the wealthy, influential Ventrue — such as access to Hunter weapons or even the phone number of a local Werewolf. Should you do this, the Ivory Tower will not be able to ignore your connection to the Anarch Movement. Gain the Shunned (Camarilla) Flaw."
+        "description": "Victor Temple owes you a Major Boon. Whether you obtained this from him personally or through transfers, it is the most valuable currency you own. At Storyteller discretion, you may personally request something significant from the wealthy, influential Ventrue — such as access to Hunter weapons or even the phone number of a local Werewolf. Should you do this, the Ivory Tower will not be able to ignore your connection to the Anarch Movement. Gain the Shunned (Camarilla) Flaw.",
+        "grants": [
+          {
+            "kind": "flaw",
+            "name": "Shunned",
+            "dots": 1
+          }
+        ]
       }
     ]
   },
@@ -4551,7 +4711,14 @@
       {
         "dot": 5,
         "name": "First-Cursed",
-        "description": "Lilith's worshipers maintain that she was the first living being cursed by God, before Adam, Eve, or Caine. The Bahari strive to emulate Lilith's lesser curse, and in so doing find their Cainite weaknesses lessened. You retain your clan bane, but you can now walk in the first hour of daylight and final hour of dusk; you can also engage in intercourse without Rousing the Blood. However, you radiate danger: the equivalent of the Obvious Predator (●) Flaw. All Social tests to ostracize or slander you have their Difficulty reduced by one. Finally, any vampire assessing you with Auspex immediately suffers migraine-like headaches; their Resolve and Willpower drop by half your Resolve (rounded up) for one scene."
+        "description": "Lilith's worshipers maintain that she was the first living being cursed by God, before Adam, Eve, or Caine. The Bahari strive to emulate Lilith's lesser curse, and in so doing find their Cainite weaknesses lessened. You retain your clan bane, but you can now walk in the first hour of daylight and final hour of dusk; you can also engage in intercourse without Rousing the Blood. However, you radiate danger: the equivalent of the Obvious Predator (●) Flaw. All Social tests to ostracize or slander you have their Difficulty reduced by one. Finally, any vampire assessing you with Auspex immediately suffers migraine-like headaches; their Resolve and Willpower drop by half your Resolve (rounded up) for one scene.",
+        "grants": [
+          {
+            "kind": "flaw",
+            "name": "Obvious Predator",
+            "dots": 1
+          }
+        ]
       }
     ]
   },
@@ -4860,7 +5027,17 @@
       {
         "dot": 1,
         "name": "Friends in Low Places",
-        "description": "Puttanesca Kindred have close ties to the street and usually have a few side hustles happening at any one time. You get two dots to spread between Allies and Resources, and you can reallocate those two dots at the start of each story. These Advantages are immediately subject to police scrutiny."
+        "description": "Puttanesca Kindred have close ties to the street and usually have a few side hustles happening at any one time. You get two dots to spread between Allies and Resources, and you can reallocate those two dots at the start of each story. These Advantages are immediately subject to police scrutiny.",
+        "grants": [
+          {
+            "kind": "choice",
+            "dots": 2,
+            "options": [
+              "Allies",
+              "Resources"
+            ]
+          }
+        ]
       },
       {
         "dot": 2,
@@ -5553,6 +5730,11 @@
             "kind": "background",
             "name": "Haven",
             "dots": 2
+          },
+          {
+            "kind": "flaw",
+            "name": "Infamy",
+            "dots": 1
           }
         ]
       },
