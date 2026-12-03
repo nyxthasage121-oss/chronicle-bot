@@ -29,6 +29,7 @@ from ..v5_traits import (
     V5_SKILLS       as _V5_SKILLS,
     V5_DISCIPLINES  as _V5_DISCIPLINES,
     DISCIPLINE_POWERS as _DISCIPLINE_POWERS,
+    CULTS,
     MERIT_CATALOG   as _MERIT_CATALOG,
     FLAW_CATALOG    as _FLAW_CATALOG,
     RITUAL_CATALOG  as _RITUAL_CATALOG,
@@ -55,6 +56,7 @@ from ..v5_traits import (
 # Make the V5 reference catalogs available to every template render (the chargen
 # wizard pickers, and the edit page) without threading them through each call.
 templates.env.globals["discipline_powers"] = _DISCIPLINE_POWERS
+templates.env.globals["cults"] = CULTS
 templates.env.globals["merit_catalog"] = _MERIT_CATALOG
 templates.env.globals["flaw_catalog"] = _FLAW_CATALOG
 templates.env.globals["ritual_catalog"] = _RITUAL_CATALOG
@@ -573,10 +575,10 @@ async def character_create(
         if _creation_mode != "open" and character_type == "kindred":
             from ..v5_traits import (validate_creation_rituals, validate_discipline_access,
                                      validate_ingrained, validate_loresheets, validate_merit_rules,
-                                     validate_creation_max, validate_details, validate_loresheet_specialties,
+                                     validate_creation_max, validate_cult_traits, validate_details, validate_loresheet_specialties,
                                      validate_mystic, validate_powers,
                                      validate_ritual_prereqs)
-            rule_errors = (validate_merit_rules(sheet, clan) + validate_loresheets(sheet, clan)
+            rule_errors = (validate_merit_rules(sheet, clan) + validate_cult_traits(sheet) + validate_loresheets(sheet, clan)
                            + validate_discipline_access(sheet, clan, _db_low_clans(_settings))
                            + validate_powers(sheet) + validate_ritual_prereqs(sheet)
                            + validate_mystic(sheet, clan) + validate_loresheet_specialties(sheet)
@@ -1080,6 +1082,12 @@ def _parse_sheet_from_form(form, base: dict | None = None) -> dict:
             if alch:
                 clean["alchemist"] = alch
             sheet["merit_grants"] = clean
+
+    cult = (form.get("cult") or "").strip()
+    if cult in CULTS:
+        sheet["cult"] = cult
+    else:
+        sheet.pop("cult", None)
 
     # Optional literal generation (flavour/reference; the tier drives BP/XP).
     raw = form.get("generation")

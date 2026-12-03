@@ -1,0 +1,14 @@
+{
+  "_note": "Cults and religions a character can belong to. Cult merits/flaws carry a 'cult' list in merits_flaws.json: named cults only, or 'any' for any cult member. Mapping of the generic entries is provisional - confirm against Cults of the Blood Gods.",
+  "cults": [
+    "The Bahari",
+    "Cult of Shalim",
+    "Cult of Mithras",
+    "Church of Set",
+    "Children of Angel Michael",
+    "Cult of Lilith",
+    "The Gorgons (Lamiae)",
+    "Gehenna Cults",
+    "Other cult or religion"
+  ]
+}

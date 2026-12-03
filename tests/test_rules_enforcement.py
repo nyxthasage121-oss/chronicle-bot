@@ -520,3 +520,18 @@ def test_merit_flaw_sweep():
         bucket = "flaws" if nm in ("Life Debt", "Banned From...", "Clan Curse", "Cursed Object") else "merits"
         assert validate_details({bucket: [{"name": nm, "dots": 1}]}), nm
         assert validate_details({bucket: [{"name": nm, "dots": 1, "detail": "x"}]}) == [], nm
+
+
+def test_cult_merits_need_the_right_cult():
+    from chargen.v5_traits import validate_cult_traits
+    gardener = {"merits": [{"name": "Gardener", "dots": 1}]}
+    assert validate_cult_traits(gardener)                                   # no cult
+    assert validate_cult_traits({**gardener, "cult": "Cult of Mithras"})    # wrong cult
+    assert validate_cult_traits({**gardener, "cult": "The Bahari"}) == []
+    # unassigned cult entries open to any cult member
+    vig = {"merits": [{"name": "Vigilant", "dots": 2}]}
+    assert validate_cult_traits(vig) and validate_cult_traits({**vig, "cult": "Church of Set"}) == []
+    assert validate_cult_traits({"flaws": [{"name": "Schism", "dots": 1}]})
+    # granted entries exempt
+    assert validate_cult_traits({"merits": [{"name": "Gardener", "dots": 1, "src": "loresheet"}]}) == []
+    assert validate_cult_traits({"merits": [{"name": "Iron Will", "dots": 1}]}) == []

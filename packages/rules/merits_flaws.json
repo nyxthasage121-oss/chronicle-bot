@@ -53,7 +53,10 @@
       ],
       "summary": "possess disputed writings that help related Intelligence rolls",
       "category": "Cult",
-      "advanced": true
+      "advanced": true,
+      "cult": [
+        "any"
+      ]
     },
     {
       "name": "Archangel's Grace",
@@ -62,7 +65,10 @@
       ],
       "summary": "swap Performance and Athletics for athletic artistry, fights, or dancing",
       "category": "Cult",
-      "advanced": true
+      "advanced": true,
+      "cult": [
+        "Children of Angel Michael"
+      ]
     },
     {
       "name": "Armored",
@@ -83,7 +89,10 @@
       ],
       "summary": "reduce Difficulty when assessing a deal or transaction",
       "category": "Cult",
-      "advanced": true
+      "advanced": true,
+      "cult": [
+        "any"
+      ]
     },
     {
       "name": "Beautiful",
@@ -148,7 +157,10 @@
       ],
       "summary": "reroll regular dice during extended tests as you adapt to a chosen target",
       "category": "Cult",
-      "advanced": true
+      "advanced": true,
+      "cult": [
+        "Cult of Mithras"
+      ]
     },
     {
       "name": "Business Establishment",
@@ -277,7 +289,10 @@
       ],
       "summary": "gain dice when recruiting others into Lilith worship through grief or pain",
       "category": "Cult",
-      "advanced": true
+      "advanced": true,
+      "cult": [
+        "Cult of Lilith"
+      ]
     },
     {
       "name": "Day Drinker",
@@ -403,7 +418,10 @@
       ],
       "summary": "convert a little fire aggravated damage during daysleep more efficiently",
       "category": "Cult",
-      "advanced": true
+      "advanced": true,
+      "cult": [
+        "any"
+      ]
     },
     {
       "name": "Fixer",
@@ -412,7 +430,10 @@
       ],
       "summary": "once per story, call in leverage from someone you procured secrets for",
       "category": "Cult",
-      "advanced": true
+      "advanced": true,
+      "cult": [
+        "any"
+      ]
     },
     {
       "name": "Furcus",
@@ -439,7 +460,10 @@
       ],
       "summary": "lead a Bahari garden that acts as selective Herd and Influence",
       "category": "Cult",
-      "advanced": true
+      "advanced": true,
+      "cult": [
+        "The Bahari"
+      ]
     },
     {
       "name": "Gematria",
@@ -448,7 +472,10 @@
       ],
       "summary": "understand the Shalimite cipher well enough to encrypt and decrypt messages",
       "category": "Cult",
-      "advanced": true
+      "advanced": true,
+      "cult": [
+        "Cult of Shalim"
+      ]
     },
     {
       "name": "Go to Ground",
@@ -457,7 +484,10 @@
       ],
       "summary": "add dice to evade pursuit with prepared escape routes and go bags",
       "category": "Cult",
-      "advanced": true
+      "advanced": true,
+      "cult": [
+        "any"
+      ]
     },
     {
       "name": "Haven",
@@ -559,7 +589,10 @@
       ],
       "summary": "score criticals more easily when undermining a target's Conviction",
       "category": "Cult",
-      "advanced": true
+      "advanced": true,
+      "cult": [
+        "any"
+      ]
     },
     {
       "name": "Inspired Artist",
@@ -568,7 +601,10 @@
       ],
       "summary": "cult-themed art makes viewers more susceptible to cult social pressure",
       "category": "Cult",
-      "advanced": true
+      "advanced": true,
+      "cult": [
+        "any"
+      ]
     },
     {
       "name": "Iron Gullet",
@@ -1142,7 +1178,10 @@
       ],
       "summary": "mapped safe routes reduce notice from hunters while traveling",
       "category": "Cult",
-      "advanced": true
+      "advanced": true,
+      "cult": [
+        "any"
+      ]
     },
     {
       "name": "Unbondable",
@@ -1239,7 +1278,10 @@
       ],
       "summary": "always know when you are watched unless supernatural concealment hides it",
       "category": "Cult",
-      "advanced": true
+      "advanced": true,
+      "cult": [
+        "any"
+      ]
     },
     {
       "name": "Warding",
@@ -1668,7 +1710,10 @@
       ],
       "summary": "your hollowness unsettles outsiders and penalizes social rolls",
       "category": "Cult",
-      "advanced": true
+      "advanced": true,
+      "cult": [
+        "any"
+      ]
     },
     {
       "name": "Enemy",
@@ -1689,7 +1734,10 @@
       ],
       "summary": "your former cult shuns you or actively works toward your ruin",
       "category": "Cult",
-      "advanced": true
+      "advanced": true,
+      "cult": [
+        "any"
+      ]
     },
     {
       "name": "Failed Initiate",
@@ -1698,7 +1746,10 @@
       ],
       "summary": "a cult minder scrutinizes and interrupts you after a failed step",
       "category": "Cult",
-      "advanced": true
+      "advanced": true,
+      "cult": [
+        "any"
+      ]
     },
     {
       "name": "Faithless",
@@ -1707,7 +1758,10 @@
       ],
       "summary": "you fake belief and suffer when acting for the cult or advancing within it",
       "category": "Cult",
-      "advanced": true
+      "advanced": true,
+      "cult": [
+        "any"
+      ]
     },
     {
       "name": "False Alarms",
@@ -1716,7 +1770,10 @@
       ],
       "summary": "failed Awareness rolls become total failures under constant paranoia",
       "category": "Cult",
-      "advanced": true
+      "advanced": true,
+      "cult": [
+        "any"
+      ]
     },
     {
       "name": "Farmer",
@@ -2177,7 +2234,10 @@
       ],
       "summary": "your lineage or history makes your cult suspicious of your loyalty",
       "category": "Cult",
-      "advanced": true
+      "advanced": true,
+      "cult": [
+        "any"
+      ]
     },
     {
       "name": "Secret Master",
@@ -2484,7 +2544,10 @@
       ],
       "summary": "working against a lost master's goals costs Willpower",
       "category": "Cult",
-      "advanced": true
+      "advanced": true,
+      "cult": [
+        "any"
+      ]
     }
   ]
 }

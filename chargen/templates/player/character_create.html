@@ -1234,6 +1234,16 @@
           </template>
         </div>
 
+        {# Cult / religion — unlocks the cult merits and flaws that belong to it. #}
+        <div>
+          <label class="label-gold block mb-2">Cult / religion
+            <span class="text-bone-700 font-sans normal-case text-[0.6rem]">— optional; unlocks that cult's merits and flaws</span></label>
+          <select name="cult" x-model="sheet.cult" class="w-full">
+            <option value="">— None —</option>
+            {% for c in cults %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+          </select>
+        </div>
+
         {# Sire is set post-creation in the About My Character panel, not during
            chargen (staff direction 2026-05) — it's editable any time there. #}
 
@@ -4220,6 +4230,7 @@
       },
       // Thin-blood / Caitiff / ghoul-only entries show only for that kind of character.
       mfAllowed(c) {
+        if (c && c.cult && !((this.sheet.cult || '') && (c.cult.includes('any') || c.cult.includes(this.sheet.cult)))) return false;
         if (!c || !c.restriction) return true;
         if (c.restriction === 'thinblood') return this.isThinblood();
         if (c.restriction === 'caitiff')   return this.charName.clan === 'caitiff';
@@ -4253,6 +4264,11 @@
         // Clan-limited merits (Protean Sorcerer, Oblivion's Corruption, …).
         if (c && c.clan_restriction && !c.clan_restriction.includes(this.charName.clan)) {
           this.mfError = name + ' is only available to ' + c.clan_restriction.map(x => x.replace(/-/g, ' ')).join(', ') + '.';
+          return true;
+        }
+        if (c && c.cult && !this.mfAllowed(c)) {
+          const need = c.cult.filter(x => x !== 'any');
+          this.mfError = name + ' needs you to belong to ' + (need.join(' / ') || 'a cult or religion') + ' — pick it on the identity step.';
           return true;
         }
         if (c && !this.mfAllowed(c)) {

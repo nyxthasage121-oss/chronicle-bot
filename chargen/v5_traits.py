@@ -123,6 +123,9 @@ MERITS_FLAWS: dict[str, list[dict]] = json.loads(
 MERIT_CATALOG: list[dict] = MERITS_FLAWS.get("merits", [])
 FLAW_CATALOG:  list[dict] = MERITS_FLAWS.get("flaws", [])
 
+_CULTS_PATH = Path(__file__).parent.parent / "packages" / "rules" / "cults.json"
+CULTS: list[str] = json.loads(_CULTS_PATH.read_text(encoding="utf-8")).get("cults", [])
+
 # Mutual exclusions hold both ways, whichever side the catalog lists them on
 # (e.g. No Haven lists Haven but Haven's rivals only list No Haven).
 _ALL_MF = {m["name"].lower(): m for m in MERIT_CATALOG + FLAW_CATALOG}
@@ -1417,6 +1420,34 @@ def validate_merit_rules(sheet: dict, clan: str) -> list[str]:
             if r in type_ok and not type_ok[r] and m["name"] not in seen:
                 seen.add(m["name"])
                 errors.append(f"{m['name']} is only for {type_name[r]} characters.")
+    return errors
+
+
+def cult_ok(entry: dict | None, cult: str) -> bool:
+    """Cult/religion merits and flaws: open to members of the named cult, or to
+    any cult member when the entry says 'any'."""
+    need = (entry or {}).get("cult")
+    if not need:
+        return True
+    cult = (cult or "").strip()
+    return bool(cult) and ("any" in need or cult in need)
+
+
+def validate_cult_traits(sheet: dict) -> list[str]:
+    errors: list[str] = []
+    idx = _merit_flaw_by_name()
+    cult = str(sheet.get("cult") or "")
+    seen: set = set()
+    for key in ("merits", "backgrounds", "advantages", "flaws"):
+        for it in sheet.get(key) or []:
+            if not isinstance(it, dict) or it.get("src"):
+                continue
+            m = idx.get(str(it.get("name", "")).strip().lower())
+            if m and not cult_ok(m, cult) and m["name"] not in seen:
+                seen.add(m["name"])
+                need = [c for c in m["cult"] if c != "any"]
+                errors.append(f"{m['name']} needs you to belong to " + (" / ".join(need) if need else "a cult or religion")
+                              + " — pick your cult on the identity step.")
     return errors
 
 
