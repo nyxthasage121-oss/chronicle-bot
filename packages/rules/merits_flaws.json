@@ -297,7 +297,8 @@
       "summary": "Pick a Discipline (lv1) that you can increase like a normal Vampire",
       "category": "Thin-blood specific",
       "advanced": false,
-      "restriction": "thinblood"
+      "restriction": "thinblood",
+      "needs_detail": true
     },
     {
       "name": "Drive-thru",
@@ -635,7 +636,8 @@
       ],
       "summary": "fluently speak another language",
       "category": "Linguistics",
-      "advanced": false
+      "advanced": false,
+      "needs_detail": true
     },
     {
       "name": "Location",
@@ -713,7 +715,8 @@
       ],
       "summary": "a serious favor owed by another vampire, scaled by their status",
       "category": "Boons and Debts",
-      "advanced": true
+      "advanced": true,
+      "needs_detail": true
     },
     {
       "name": "Mark of Caine",
@@ -769,7 +772,8 @@
       ],
       "summary": "a tracked favor owed by another vampire, scaled by their status",
       "category": "Boons and Debts",
-      "advanced": true
+      "advanced": true,
+      "needs_detail": true
     },
     {
       "name": "Mobile",
@@ -841,7 +845,8 @@
       ],
       "summary": "a rare and powerful item. ● set of uncommonly lucky dice: reroll one non-Hunger die once per story. ●● Grimoire: +1 die to all Level 1 Ritual tests. ●●● golden eye amulet: free Premonition warning once per session when someone is about to harm you.",
       "category": "Mythic",
-      "advanced": true
+      "advanced": true,
+      "needs_detail": true
     },
     {
       "name": "Pack Diablerie",
@@ -898,7 +903,8 @@
       ],
       "summary": "striking feature helps first impressions but hinders disguises",
       "category": "Looks",
-      "advanced": true
+      "advanced": true,
+      "needs_detail": true
     },
     {
       "name": "Resources",
@@ -1004,7 +1010,8 @@
       ],
       "summary": "after committing diablerie on a direct ancestor or descendant, you show no telltale signs. Powers like Scry the Soul or A Taste for Blood do not detect the crime. ●●●: extends to any member of your own clan. Caitiff and Duskborn cannot take the 3-dot version.",
       "category": "Blood Ties",
-      "advanced": true
+      "advanced": true,
+      "needs_detail": true
     },
     {
       "name": "Smugglers Stash",
@@ -1413,7 +1420,8 @@
       ],
       "summary": "barred from a Kindred-ruled city. ● small city (Portland, Salzburg). ●● mid-sized city (Venice, Sacramento). ●●● large city (Paris, Tokyo, Cairo). Getting in anyway causes serious trouble.",
       "category": "Fame",
-      "advanced": true
+      "advanced": true,
+      "needs_detail": true
     },
     {
       "name": "Beacon of Profanity",
@@ -1476,7 +1484,8 @@
       "excludes": [
         "Bond Resistance",
         "Unbondable"
-      ]
+      ],
+      "needs_detail": true
     },
     {
       "name": "Branded by the Camarilla",
@@ -1496,7 +1505,8 @@
       "summary": "Pick a Clan Curse (severity 1)",
       "category": "Thin-blood specific",
       "advanced": false,
-      "restriction": "thinblood"
+      "restriction": "thinblood",
+      "needs_detail": true
     },
     {
       "name": "Compromised",
@@ -1557,7 +1567,8 @@
       ],
       "summary": "something you own wants you dead. Once per session at a time determined by the Storyteller, you must reroll a successful test, risking failure instead.",
       "category": "Mythic",
-      "advanced": true
+      "advanced": true,
+      "needs_detail": true
     },
     {
       "name": "Dark Secret",
@@ -1877,7 +1888,8 @@
       ],
       "summary": "air or sea travel provokes fear frenzy from your Beast",
       "category": "Mythic",
-      "advanced": true
+      "advanced": true,
+      "needs_detail": true
     },
     {
       "name": "Life Debt",
@@ -1887,7 +1899,8 @@
       ],
       "summary": "you owe an overwhelming debt to another vampire",
       "category": "Boons and Debts",
-      "advanced": true
+      "advanced": true,
+      "needs_detail": true
     },
     {
       "name": "Liquidator",
@@ -1933,7 +1946,8 @@
       ],
       "summary": "you owe a dangerous favor to another vampire",
       "category": "Boons and Debts",
-      "advanced": true
+      "advanced": true,
+      "needs_detail": true
     },
     {
       "name": "Methusela's Thirst",
@@ -1952,7 +1966,8 @@
       ],
       "summary": "you owe a smaller boon to another vampire",
       "category": "Boons and Debts",
-      "advanced": true
+      "advanced": true,
+      "needs_detail": true
     },
     {
       "name": "Mortal Frailty",
@@ -2092,7 +2107,8 @@
       ],
       "summary": "owe two minor boons to a more influential Kindred",
       "category": "Other",
-      "advanced": true
+      "advanced": true,
+      "needs_detail": true
     },
     {
       "name": "Prey Exclusion",
@@ -2365,7 +2381,8 @@
       ],
       "summary": "you can be Blood Bound to two individuals simultaneously. May cause complications if you drink Kindred blood recreationally.",
       "category": "Bonding",
-      "advanced": true
+      "advanced": true,
+      "needs_detail": true
     },
     {
       "name": "Ugly",

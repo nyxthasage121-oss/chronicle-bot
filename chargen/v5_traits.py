@@ -123,6 +123,15 @@ MERITS_FLAWS: dict[str, list[dict]] = json.loads(
 MERIT_CATALOG: list[dict] = MERITS_FLAWS.get("merits", [])
 FLAW_CATALOG:  list[dict] = MERITS_FLAWS.get("flaws", [])
 
+# Mutual exclusions hold both ways, whichever side the catalog lists them on
+# (e.g. No Haven lists Haven but Haven's rivals only list No Haven).
+_ALL_MF = {m["name"].lower(): m for m in MERIT_CATALOG + FLAW_CATALOG}
+for _m in MERIT_CATALOG + FLAW_CATALOG:
+    for _ex in list(_m.get("excludes") or []):
+        _o = _ALL_MF.get(_ex.lower())
+        if _o is not None and _m["name"] not in (_o.get("excludes") or []):
+            _o.setdefault("excludes", []).append(_m["name"])
+
 # Split the positive catalog into merits vs backgrounds so the chargen Legacy
 # step can show two focused pickers. Background categories follow the friend's
 # authoritative classification (MeritsAndFlawsPicker BG title sets); everything
@@ -1378,21 +1387,36 @@ def validate_discipline_access(sheet: dict, clan: str, low_clans: list[str]) -> 
 
 
 def validate_merit_rules(sheet: dict, clan: str) -> list[str]:
-    """Clan-restricted merits and mutually-exclusive pairs."""
+    """Clan-restricted merits, type-restricted merits/flaws (Thin-blood, Caitiff, Ghoul)
+    and mutually-exclusive pairs. Entries granted by a predator type or loresheet are exempt
+    from the type check."""
     errors: list[str] = []
     idx = _merit_flaw_by_name()
     taken = trait_names(sheet)
-    for n in taken:
+    clan = (clan or "").lower()
+    for n in sorted(set(taken)):
         m = idx.get(n)
         if not m:
             continue
         allowed = m.get("clan_restriction")
-        if allowed and (clan or "").lower() not in allowed:
+        if allowed and clan not in allowed:
             errors.append(f"{m['name']} is only available to "
                           + ", ".join(a.title() for a in allowed) + ".")
         for ex in m.get("excludes") or []:
             if ex.lower() in taken and n < ex.lower():   # report each pair once
                 errors.append(f"{m['name']} can't be combined with {ex}.")
+    type_ok = {"thinblood": clan == "thin-blood", "caitiff": clan == "caitiff", "ghoul": False}
+    type_name = {"thinblood": "Thin-blood", "caitiff": "Caitiff", "ghoul": "ghoul"}
+    seen: set = set()
+    for key in ("merits", "backgrounds", "advantages", "flaws"):
+        for it in sheet.get(key) or []:
+            if not isinstance(it, dict) or it.get("src"):
+                continue
+            m = idx.get(str(it.get("name", "")).strip().lower())
+            r = m.get("restriction") if m else None
+            if r in type_ok and not type_ok[r] and m["name"] not in seen:
+                seen.add(m["name"])
+                errors.append(f"{m['name']} is only for {type_name[r]} characters.")
     return errors
 
 

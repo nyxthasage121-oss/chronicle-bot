@@ -1993,17 +1993,17 @@
          box offers merits and the Backgrounds box offers backgrounds (both incl.
          advanced-complexity entries, tagged "adv"); flaws have their own. #}
       <datalist id="mf-merits">
-        <template x-for="m in meritCatalog.filter(x => x.kind !== 'background' && !x.picker)" :key="m.name">
+        <template x-for="m in meritCatalog.filter(x => x.kind !== 'background' && !x.picker && mfAllowed(x))" :key="m.name">
           <option :value="m.name" :label="(m.advanced ? '[adv] ' : '') + m.category + (m.summary ? ' · ' + m.summary : '')"></option>
         </template>
       </datalist>
       <datalist id="mf-backgrounds">
-        <template x-for="m in meritCatalog.filter(x => x.kind === 'background' && !x.picker)" :key="m.name">
+        <template x-for="m in meritCatalog.filter(x => x.kind === 'background' && !x.picker && mfAllowed(x))" :key="m.name">
           <option :value="m.name" :label="(m.advanced ? '[adv] ' : '') + m.category + (m.summary ? ' · ' + m.summary : '')"></option>
         </template>
       </datalist>
       <datalist id="mf-flaws">
-        <template x-for="m in flawCatalog" :key="m.name">
+        <template x-for="m in flawCatalog.filter(x => mfAllowed(x))" :key="m.name">
           <option :value="m.name" :label="(m.advanced ? '[adv] ' : '') + m.category + (m.summary ? ' · ' + m.summary : '')"></option>
         </template>
       </datalist>
@@ -4210,6 +4210,14 @@
         return [...this.merits, ...this.backgrounds, ...this.advantages, ...this.flaws]
           .map(x => (x.name || '').toLowerCase());
       },
+      // Thin-blood / Caitiff / ghoul-only entries show only for that kind of character.
+      mfAllowed(c) {
+        if (!c || !c.restriction) return true;
+        if (c.restriction === 'thinblood') return this.isThinblood();
+        if (c.restriction === 'caitiff')   return this.charName.clan === 'caitiff';
+        if (c.restriction === 'ghoul')     return this.charName.character_type === 'ghoul';
+        return true;
+      },
       exclusionReason(name) {
         const n = (name || '').trim().toLowerCase();
         if (!n) return '';
@@ -4237,6 +4245,10 @@
         // Clan-limited merits (Protean Sorcerer, Oblivion's Corruption, …).
         if (c && c.clan_restriction && !c.clan_restriction.includes(this.charName.clan)) {
           this.mfError = name + ' is only available to ' + c.clan_restriction.map(x => x.replace(/-/g, ' ')).join(', ') + '.';
+          return true;
+        }
+        if (c && !this.mfAllowed(c)) {
+          this.mfError = name + ' is only for ' + ({thinblood: 'Thin-blood', caitiff: 'Caitiff', ghoul: 'ghoul'}[c.restriction]) + ' characters.';
           return true;
         }
         // Block mutually-exclusive picks (Beautiful vs Ugly, …).

@@ -500,3 +500,23 @@ def test_loresheet_grants_added_in_the_flaw_sweep():
     def g(i, dot): return next(x for x in get_loresheet(i)["dots"] if x["dot"] == dot).get("grants") or []
     assert any(x["kind"] == "choice" and x["dots"] == 3 for x in g("cainite-heresy", 2))
     assert any(x["kind"] == "flaw" and x["name"] == "Shunned" for x in g("temple-of-boom-contract", 5))
+
+
+def test_merit_flaw_sweep():
+    # exclusions hold both ways, wherever the catalog lists them
+    a = {"merits": [{"name": "Surgery", "dots": 1}], "flaws": [{"name": "No Haven", "dots": 1}]}
+    assert any("can't be combined" in e for e in validate_merit_rules(a, "brujah"))
+    # type-restricted entries
+    tb = {"merits": [{"name": "Day Drinker", "dots": 1}]}
+    assert validate_merit_rules(tb, "brujah") and validate_merit_rules(tb, "thin-blood") == []
+    cf = {"flaws": [{"name": "Muddled Blood", "dots": 1}]}
+    assert validate_merit_rules(cf, "ventrue") and validate_merit_rules(cf, "caitiff") == []
+    assert validate_merit_rules({"merits": [{"name": "Blood Empathy", "dots": 2}]}, "caitiff")
+    # entries granted by a predator type / loresheet are exempt
+    assert validate_merit_rules({"merits": [{"name": "Day Drinker", "dots": 1, "src": "predator"}]}, "brujah") == []
+    # more traits that need their detail box
+    from chargen.v5_traits import validate_details
+    for nm in ("Life Debt", "Minor Boon", "Linguistics", "Banned From...", "Clan Curse", "Cursed Object"):
+        bucket = "flaws" if nm in ("Life Debt", "Banned From...", "Clan Curse", "Cursed Object") else "merits"
+        assert validate_details({bucket: [{"name": nm, "dots": 1}]}), nm
+        assert validate_details({bucket: [{"name": nm, "dots": 1, "detail": "x"}]}) == [], nm
