@@ -200,8 +200,8 @@ def _wizard_extras() -> dict:
     default = tier_budgets["neonate"]
     return {
         "require_sheet":      bool(s.get("require_sheet_on_create", 1)),
-        "revenants_enabled":  bool(s.get("revenants_enabled", 0)),
-        "revenant_families":  s.get("revenant_families") or [],
+        "revenants_enabled":  False,   # Mortal / Ghoul / Kindred only
+        "revenant_families":  [],
         "clan_info":          _V5_CLAN_INFO,
         # Per-clan chargen Bane flaws keyed by choice (e.g. Nosferatu standard
         # → Repulsive ••, free) + the variant Bane name/effect the player can
@@ -257,7 +257,7 @@ async def character_create(
     character_type   = (form.get("character_type") or "kindred").strip().lower()
     # Normalize character_type up front so downstream tier-nulling and
     # ancilla-mode logic see the canonical value.
-    if character_type not in {"kindred", "mortal", "ghoul", "revenant"}:
+    if character_type not in {"kindred", "mortal", "ghoul"}:   # revenants are out of scope here
         character_type = "kindred"
     revenant_family  = (form.get("revenant_family") or "").strip() or None
     ghoul_regnant    = (form.get("ghoul_regnant") or "").strip() or None
@@ -1289,3 +1289,68 @@ async def character_detail(request: Request, character_id: int,
         raise HTTPException(status_code=404)
     return templates.TemplateResponse(request, "player/character_detail.html", _ctx(
         request, c=char, state=char_state(char), sheet=char.get("sheet_json") or {}))
+
+
+# ── After creation: narrative edits only (stats move via approved XP spends) ──
+
+# Fields a player may edit at any time. Traits, disciplines, merits/flaws, XP and
+# clan/tier are deliberately NOT here: once a character is approved those change
+# only through an approved XP spend (handled by the XP tracker, not this project).
+ABOUT_FIELDS = ("concept", "sire", "covenant", "ambition", "desire", "profession",
+                "pronouns", "backstory", "profile_blurb")
+ABOUT_INT_FIELDS = ("true_age", "apparent_age")
+_ABOUT_MAX = {"pronouns": 60, "profession": 80}
+
+
+@router.post("/characters/{character_id}/about", response_class=HTMLResponse)
+async def character_about_save(request: Request, character_id: int,
+                               user: dict = Depends(require_auth),
+                               _: None = Depends(csrf_protect)):
+    with get_db() as conn:
+        char = get_character_for_player(conn, character_id, user["id"])
+    if not char:
+        raise HTTPException(status_code=404)
+    if not char.get("is_approved") and char.get("review_started_at"):
+        request.session["flash"] = [{"kind": "error",
+            "message": "Staff is reviewing this character — edits are locked until they finish."}]
+        return RedirectResponse(url=f"/characters/{character_id}", status_code=303)
+    form = await request.form()
+    updates: dict = {f: ((form.get(f) or "").strip()[:_ABOUT_MAX.get(f, 5000)] or None)
+                     for f in ABOUT_FIELDS}
+    for f in ABOUT_INT_FIELDS:
+        updates[f] = form_int(form.get(f), 0, lo=0, hi=100000) or None
+    with get_db() as conn:
+        update_character(conn, character_id, **updates)
+    request.session["flash"] = [{"kind": "success", "message": "Character details updated."}]
+    return RedirectResponse(url=f"/characters/{character_id}", status_code=303)
+
+
+# ── Printing: print-optimised page + the official V5 fillable PDF ─────────────
+
+def pdf_response(char: dict):
+    from fastapi.responses import Response
+    from ..pdf_sheet import fill_character_pdf
+    safe = "".join(c for c in (char.get("name") or "character")
+                   if c.isalnum() or c in " -_").strip() or "character"
+    return Response(content=fill_character_pdf(char), media_type="application/pdf",
+                    headers={"Content-Disposition": f'inline; filename="{safe}.pdf"'})
+
+
+@router.get("/characters/{character_id}/print", response_class=HTMLResponse)
+async def character_print(request: Request, character_id: int, user: dict = Depends(require_auth)):
+    with get_db() as conn:
+        char = get_character_for_player(conn, character_id, user["id"])
+    if not char:
+        raise HTTPException(status_code=404)
+    return templates.TemplateResponse(request, "player/character_print.html", _ctx(
+        request, char=char, v5_attributes=_V5_ATTRIBUTES, v5_skills=_V5_SKILLS,
+        v5_disciplines=_V5_DISCIPLINES, back_url=f"/characters/{character_id}"))
+
+
+@router.get("/characters/{character_id}/sheet.pdf")
+async def character_sheet_pdf(character_id: int, user: dict = Depends(require_auth)):
+    with get_db() as conn:
+        char = get_character_for_player(conn, character_id, user["id"])
+    if not char:
+        raise HTTPException(status_code=404)
+    return pdf_response(char)

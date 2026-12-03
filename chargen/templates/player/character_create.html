@@ -1835,16 +1835,6 @@
         {# Flaws #}
         <div class="gilded p-5">
           <p class="label-gold mb-3 text-xs">Flaws</p>
-          {# Standard-Ancilla house rule: one flaw must be Archaic. #}
-          <template x-if="charName.character_type === 'kindred'
-                          && charName.character_tier === 'ancilla'
-                          && charName.ancilla_mode !== 'in_memoriam'">
-            <p class="font-garamond text-[0.78rem] text-mauve-300 italic mb-3 gilded-inset px-3 py-2">
-              As an Ancilla, one of your flaws must be
-              <span class="text-mauve-200">Archaic</span> — a habit or limitation
-              carried over from your older nights.
-            </p>
-          </template>
           <template x-for="(f, idx) in flaws" :key="'f'+idx">
             <div class="py-1 border-b border-ink-800 last:border-0">
               <div class="flex items-center gap-2">

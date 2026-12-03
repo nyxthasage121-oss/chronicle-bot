@@ -18,6 +18,32 @@
     <form method="post" action="/characters/{{ c.id }}/withdraw" onsubmit="return confirm('Withdraw and delete this character?')">
       <input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn-ghost text-xs">Withdraw</button></form>{% endif %}
   </div>
+  <div class="flex gap-2 mb-5">
+    <a class="btn-ghost text-xs" href="/characters/{{ c.id }}/sheet.pdf" target="_blank">Official V5 sheet (PDF)</a>
+    <a class="btn-ghost text-xs" href="/characters/{{ c.id }}/print" target="_blank">Print view</a>
+  </div>
   {% include "partials/sheet_summary.html" %}
+
+  {# About — narrative fields stay editable; stats do not. #}
+  {% set locked = (not c.is_approved) and c.review_started_at %}
+  <form method="post" action="/characters/{{ c.id }}/about" class="gilded p-5 mt-6">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <p class="label-gold mb-1">About my character</p>
+    <p class="font-garamond text-xs text-bone-600 mb-3">
+      {% if c.is_approved %}Your stats, Disciplines, Merits and Flaws are locked — they change only through an approved XP spend. You can still edit the details below.
+      {% elif locked %}Staff is reviewing this character — edits are locked until they finish.
+      {% else %}These details can be changed at any time.{% endif %}</p>
+    <fieldset {{ 'disabled' if locked }} class="grid md:grid-cols-2 gap-3">
+      {% for f, lbl in [('concept','Concept'),('sire','Sire'),('covenant','Sect / covenant'),('profession','Profession'),('pronouns','Pronouns'),('ambition','Ambition'),('desire','Desire')] %}
+      <label class="block"><span class="label-gold">{{ lbl }}</span>
+        <input name="{{ f }}" value="{{ c.get(f) or '' }}" class="w-full mt-1 bg-ink-900 border border-ink-700 text-bone-300 p-2 text-sm"></label>
+      {% endfor %}
+      <label class="block"><span class="label-gold">True age</span><input type="number" name="true_age" value="{{ c.true_age or '' }}" class="w-full mt-1 bg-ink-900 border border-ink-700 text-bone-300 p-2 text-sm"></label>
+      <label class="block"><span class="label-gold">Apparent age</span><input type="number" name="apparent_age" value="{{ c.apparent_age or '' }}" class="w-full mt-1 bg-ink-900 border border-ink-700 text-bone-300 p-2 text-sm"></label>
+      <label class="block md:col-span-2"><span class="label-gold">Short blurb</span><textarea name="profile_blurb" rows="2" class="w-full mt-1 bg-ink-900 border border-ink-700 text-bone-300 p-2 text-sm">{{ c.profile_blurb or '' }}</textarea></label>
+      <label class="block md:col-span-2"><span class="label-gold">Backstory</span><textarea name="backstory" rows="6" class="w-full mt-1 bg-ink-900 border border-ink-700 text-bone-300 p-2 text-sm">{{ c.backstory or '' }}</textarea></label>
+    </fieldset>
+    {% if not locked %}<button class="btn-send text-xs mt-3">Save details</button>{% endif %}
+  </form>
 </div>
 {% endblock %}

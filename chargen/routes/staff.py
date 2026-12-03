@@ -97,3 +97,25 @@ async def reject(request: Request, character_id: int, user: dict = Depends(requi
         c = reject_character(conn, character_id, str(user["id"]), reason)
     _flash(request, f"{c['name']} returned to the player.", "info")
     return RedirectResponse(url="/staff/characters?queue=pending", status_code=303)
+
+
+@router.get("/characters/{character_id}/print", response_class=HTMLResponse)
+async def staff_print(request: Request, character_id: int, user: dict = Depends(require_staff)):
+    from .player import _V5_ATTRIBUTES, _V5_DISCIPLINES, _V5_SKILLS
+    with get_db() as conn:
+        char = get_character(conn, character_id)
+    if not char:
+        raise HTTPException(status_code=404)
+    return templates.TemplateResponse(request, "player/character_print.html", _ctx(
+        request, char=char, v5_attributes=_V5_ATTRIBUTES, v5_skills=_V5_SKILLS,
+        v5_disciplines=_V5_DISCIPLINES, back_url=f"/staff/characters/{character_id}"))
+
+
+@router.get("/characters/{character_id}/sheet.pdf")
+async def staff_sheet_pdf(character_id: int, user: dict = Depends(require_staff)):
+    from .player import pdf_response
+    with get_db() as conn:
+        char = get_character(conn, character_id)
+    if not char:
+        raise HTTPException(status_code=404)
+    return pdf_response(char)

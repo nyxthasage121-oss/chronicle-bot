@@ -55,7 +55,6 @@ async def dev_settings(request: Request, user: dict = Depends(require_dev),
                 creation_mode=form.get("creation_mode") or "guided",
                 active_ruleset=form.get("active_ruleset") or "standard",
                 require_sheet_on_create=1 if form.get("require_sheet_on_create") == "on" else 0,
-                revenants_enabled=1 if form.get("revenants_enabled") == "on" else 0,
                 max_chars_per_player=cap, homebrew_tier_budgets=overrides)
     except ValueError as exc:
         _flash(request, str(exc), "error")

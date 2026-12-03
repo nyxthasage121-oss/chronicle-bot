@@ -1,0 +1,150 @@
+"""Save features: autosave, Save Draft, resume, short-form staging, validation
+re-render, after-creation edits (narrative only), and PDF/print output."""
+import json as j
+import re
+
+from chargen.db import get_character, get_db, upsert_settings
+from tests.conftest import csrf
+from tests.test_flow import raw_traits, submit
+
+
+def autosave(c, **fields):
+    return c.post("/characters/new", data={"_csrf": csrf(c), "autosave": "1", "as_draft": "1", **fields})
+
+
+def char_by_name(name):
+    with get_db() as conn:
+        row = conn.execute("SELECT id FROM characters WHERE name=? ORDER BY id DESC", (name,)).fetchone()
+        return get_character(conn, row["id"]) if row else None
+
+
+def test_autosave_creates_then_updates_same_draft(client_factory):
+    p = client_factory("player")
+    r = autosave(p, name="Autosave WIP", clan="brujah", attr_strength="4", merits=j.dumps([{"name": "Iron Will", "dots": 2}]))
+    assert r.status_code == 200 and r.json()["ok"] is True
+    did = r.json()["draft_id"]
+    with get_db() as conn:
+        ch = get_character(conn, did)
+    assert ch["is_draft"] == 1 and ch["sheet_json"]["attr_strength"] == 4
+    assert ch["sheet_json"]["merits"][0]["name"] == "Iron Will"
+    r2 = autosave(p, name="Autosave WIP v2", clan="brujah", draft_id=str(did), attr_strength="3")
+    assert r2.json()["draft_id"] == did
+    with get_db() as conn:
+        assert conn.execute("SELECT COUNT(*) AS n FROM characters WHERE name LIKE 'Autosave WIP%'").fetchone()["n"] == 1
+        ch = get_character(conn, did)
+    assert ch["name"] == "Autosave WIP v2" and ch["sheet_json"]["attr_strength"] == 3
+
+
+def test_autosave_needs_only_a_name_and_reports_errors(client_factory):
+    p = client_factory("player")
+    r = autosave(p, name="")
+    assert r.json()["ok"] is False and r.json()["errors"]
+
+
+def test_drafts_are_private_to_owner_and_hidden_from_review_queue(client_factory):
+    p, other, s = client_factory("player"), client_factory("player2"), client_factory("staff")
+    did = autosave(p, name="Private Draft", clan="ventrue").json()["draft_id"]
+    assert "Private Draft" in p.get("/characters").text
+    assert other.get(f"/characters/{did}/resume-draft").status_code == 404
+    assert other.get(f"/characters/{did}").status_code == 404
+    assert "Private Draft" not in s.get("/staff/characters?queue=pending").text
+
+
+def test_resume_draft_restores_saved_progress(client_factory):
+    p = client_factory("player")
+    did = autosave(p, name="Resume Me", clan="toreador", concept="Gallery owner",
+                   attr_strength="4", skill_spread="balanced").json()["draft_id"]
+    page = p.get(f"/characters/{did}/resume-draft")
+    assert page.status_code == 200
+    for needle in ("Resume Me", "Gallery owner", "toreador", "attr_strength"):
+        assert needle in page.text
+    assert re.search(r'(?:"|&#34;)draft_id(?:"|&#34;)\s*:\s*(?:"|&#34;)%d' % did, page.text)
+
+
+def test_save_draft_button_redirects_to_dashboard(client_factory):
+    p = client_factory("player")
+    r = p.post("/characters/new", data={"_csrf": csrf(p), "as_draft": "1", "name": "Manual Save", "clan": "gangrel"},
+               follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/characters"
+    assert "Manual Save" in p.get("/characters").text
+    assert char_by_name("Manual Save")["is_draft"] == 1
+
+
+def test_validation_error_keeps_progress(client_factory):
+    p = client_factory("player")
+    r = p.post("/characters/new", data={"_csrf": csrf(p), "name": "Rerender Probe", "clan": "brujah",
+        "character_type": "kindred", "character_tier": "neonate", "attr_strength": "4",
+        "attr_dexterity": "3", "attr_stamina": "2", "skill_spread": "balanced"})
+    assert r.status_code == 200
+    assert re.search(r'(?:"|&#34;|&quot;)sheet(?:"|&#34;|&quot;)\s*:', r.text) and "attr_strength" in r.text
+
+
+def test_finishing_a_resumed_draft_updates_it_not_duplicates(client_factory):
+    p = client_factory("player")
+    did = autosave(p, name="Finish Me", clan="brujah").json()["draft_id"]
+    r = submit(p, "Finish Me", draft_id=str(did))
+    assert r.status_code == 303 and r.headers["location"] == f"/characters/{did}"
+    with get_db() as conn:
+        assert conn.execute("SELECT COUNT(*) AS n FROM characters WHERE name='Finish Me'").fetchone()["n"] == 1
+        assert get_character(conn, did)["is_draft"] == 0
+
+
+def test_short_form_stages_draft_until_submit_for_review(client_factory):
+    p, s = client_factory("player"), client_factory("staff")
+    with get_db() as conn:
+        upsert_settings(conn, require_sheet_on_create=0)
+    try:
+        r = p.post("/characters/new", data={"_csrf": csrf(p), "name": "Short Form", "clan": "nosferatu",
+                   "character_type": "kindred", "character_tier": "neonate"}, follow_redirects=False)
+        assert r.status_code == 303
+        ch = char_by_name("Short Form")
+        assert ch["is_draft"] == 1 and ch["post_wizard"] == 1
+        assert "Short Form" not in s.get("/staff/characters?queue=pending").text
+        p.post(f"/characters/{ch['id']}/submit-for-review", data={"_csrf": csrf(p)})
+        assert "Short Form" in s.get("/staff/characters?queue=pending").text
+    finally:
+        with get_db() as conn:
+            upsert_settings(conn, require_sheet_on_create=1)
+
+
+def test_revenants_are_not_available(client_factory):
+    p = client_factory("player")
+    assert "revenantsEnabled:  false" in p.get("/characters/new").text
+    p.post("/characters/new", data={"_csrf": csrf(p), "as_draft": "1", "name": "Not A Revenant",
+           "character_type": "revenant", "revenant_family": "Zantosa"})
+    assert char_by_name("Not A Revenant")["character_type"] == "kindred"
+
+
+def test_about_edit_changes_narrative_but_never_stats(client_factory):
+    p, s = client_factory("player"), client_factory("staff")
+    r = submit(p, "Editable One")
+    cid = int(re.search(r"/characters/(\d+)", r.headers["location"]).group(1))
+    s.post(f"/staff/characters/{cid}/approve", data={"_csrf": csrf(s)})
+    before = char_by_name("Editable One")
+    p.post(f"/characters/{cid}/about", data={"_csrf": csrf(p), "concept": "New concept", "backstory": "Long ago…",
+           "true_age": "212", "attr_strength": "5", "clan": "ventrue", "xp_total": "999", "disc_potence": "5"})
+    after = char_by_name("Editable One")
+    assert after["concept"] == "New concept" and after["backstory"] == "Long ago…" and after["true_age"] == 212
+    assert after["sheet_json"] == before["sheet_json"]                       # stats untouched
+    assert (after["clan"], after["xp_total"], after["is_approved"]) == (before["clan"], before["xp_total"], 1)
+
+
+def test_about_edit_locked_while_under_review(client_factory):
+    p, s = client_factory("player"), client_factory("staff")
+    cid = int(re.search(r"/characters/(\d+)", submit(p, "Under Review").headers["location"]).group(1))
+    s.get(f"/staff/characters/{cid}")                                          # opens review
+    p.post(f"/characters/{cid}/about", data={"_csrf": csrf(p), "concept": "sneaky"})
+    assert char_by_name("Under Review")["concept"] != "sneaky"
+
+
+def test_pdf_and_print(client_factory):
+    p, other, s = client_factory("player"), client_factory("player2"), client_factory("staff")
+    cid = int(re.search(r"/characters/(\d+)", submit(p, "Print Me").headers["location"]).group(1))
+    for client, url in ((p, f"/characters/{cid}/sheet.pdf"), (s, f"/staff/characters/{cid}/sheet.pdf")):
+        r = client.get(url)
+        assert r.status_code == 200 and r.headers["content-type"] == "application/pdf" and r.content[:5] == b"%PDF-"
+    assert "Print Me" in p.get(f"/characters/{cid}/print").text
+    assert "Print Me" in s.get(f"/staff/characters/{cid}/print").text
+    assert other.get(f"/characters/{cid}/sheet.pdf").status_code == 404
+    assert other.get(f"/characters/{cid}/print").status_code == 404
+    assert p.get(f"/staff/characters/{cid}/sheet.pdf").status_code == 403

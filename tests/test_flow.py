@@ -165,3 +165,19 @@ def test_seed_and_reset(client_factory):
     assert "Seed Draft" in client_factory("staff").get("/staff/characters?queue=all").text
     d.post("/dev/reset", data={"_csrf": csrf(d), "confirm": "RESET"})
     assert "Seed Draft" not in client_factory("staff").get("/staff/characters?queue=all").text
+
+
+def test_character_cap_blocks_extra_submissions(client_factory):
+    from chargen.db import count_active_player_characters
+    p = client_factory("player2")
+    with get_db() as conn:
+        have = count_active_player_characters(conn, "222222222222222222")
+        upsert_settings(conn, max_chars_per_player=have + 1)
+    try:
+        assert submit(p, "Cap One").status_code == 303
+        r = submit(p, "Cap Two")
+        assert r.status_code == 200 and "character limit" in r.text
+        assert "limit reached" in p.get("/characters").text
+    finally:
+        with get_db() as conn:
+            upsert_settings(conn, max_chars_per_player=0)

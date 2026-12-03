@@ -12,6 +12,10 @@
     {% if c.concept %}<p><span class="label-gold">Concept</span> {{ c.concept }}</p>{% endif %}
     {% if c.submission_notes %}<p><span class="label-gold">Notes to staff</span> {{ c.submission_notes }}</p>{% endif %}
     {% if c.backstory %}<p><span class="label-gold">Backstory</span> {{ c.backstory }}</p>{% endif %}</div>{% endif %}
+  <div class="flex gap-2 mb-4">
+    <a class="btn-ghost text-xs" href="/staff/characters/{{ c.id }}/sheet.pdf" target="_blank">Official V5 sheet (PDF)</a>
+    <a class="btn-ghost text-xs" href="/staff/characters/{{ c.id }}/print" target="_blank">Print view</a>
+  </div>
   {% include "partials/sheet_summary.html" %}
   {% if not c.is_approved and not c.is_draft %}
   <div class="grid md:grid-cols-2 gap-4 mt-6">

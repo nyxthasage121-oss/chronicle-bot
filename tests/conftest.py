@@ -17,6 +17,10 @@ from chargen.main import app  # noqa: E402
 def client_factory():
     with TestClient(app):          # runs lifespan → migrations
         pass
+    # Tests share one DB and two dev players; lift the per-player cap (it has its own test).
+    from chargen.db import get_db, upsert_settings
+    with get_db() as conn:
+        upsert_settings(conn, max_chars_per_player=0)
 
     def make(who: str | None = None) -> TestClient:
         c = TestClient(app)
