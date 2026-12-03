@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Retainers &amp; Mawla{% endblock %}
+{% block content %}
+{% set e = edit %}{% set f = form %}
+{% macro num(key, val) %}<input type="number" name="{{ key }}" min="0" max="5" value="{{ val or '' }}" class="text-xs w-12 text-center">{% endmacro %}
+<div class="max-w-5xl">
+  <a href="/characters/{{ c.id }}" class="text-xs text-bone-600 hover:text-bone-300 font-cinzel tracking-widest">← {{ c.name }}</a>
+  <h1 class="font-cinzel text-3xl text-bone-200 mt-2 mb-1">Retainers &amp; Mawla</h1>
+  <p class="font-garamond text-bone-500 mb-4">Named people who use your Retainer and Mawla Background dots. They can't use more dots than you have; add dots through your sheet or XP first.</p>
+  <div class="grid sm:grid-cols-2 gap-3 mb-5">
+    {% for k, a in allowance.items() %}<div class="gilded-inset p-3 font-garamond text-sm text-bone-300"><span class="label-gold">{{ k | title }}</span>
+      <p>{{ a.used }} of {{ a.have }} dot{{ 's' if a.have != 1 }} used{% if a.left %} · <span class="text-gold-400">{{ a.left }} free</span>{% endif %}</p></div>{% endfor %}</div>
+
+  {% for k in companions %}<div class="gilded p-4 mb-3 font-garamond text-bone-300">
+    <p class="text-bone-100 text-lg">{{ k.name }} <span class="text-bone-500 text-sm">· {{ k.kind | title }}{% if k.kind == 'mawla' %} · {{ k.tier | title }}{% if k.is_group %} Mawlai (group){% endif %} · {{ clan_names.get(k.clan, k.clan) }}{% else %} · {{ templates_[k.template].label }}{% if k.is_ghoul %}, ghoul{% endif %}{% endif %} · {{ k.dots }} dot{{ 's' if k.dots != 1 }}</span></p>
+    {% if k.concept %}<p class="text-sm text-bone-400 italic">{{ k.concept }}</p>{% endif %}
+    {% if k.description %}<p class="text-sm">{{ k.description }}</p>{% endif %}
+    <details class="mt-1"><summary class="text-xs text-bone-500 cursor-pointer">Stat block</summary>
+      <p class="text-xs mt-1">{% for _c, tr in attrs %}{% for key, label in tr %}{% if k.sheet_json.get(key) %}{{ label }} {{ k.sheet_json[key] }} · {% endif %}{% endfor %}{% endfor %}</p>
+      <p class="text-xs">{% for _c, tr in skills %}{% for key, label in tr %}{% if k.sheet_json.get(key) %}{{ label }} {{ k.sheet_json[key] }} · {% endif %}{% endfor %}{% endfor %}</p>
+      <p class="text-xs">{% for key, label in discs %}{% if k.sheet_json.get(key) %}{{ label }} {{ k.sheet_json[key] }} · {% endif %}{% endfor %}</p></details>
+    <div class="flex gap-2 mt-2"><a class="btn-ghost text-xs" href="/characters/{{ c.id }}/companions?edit={{ k.id }}">Edit</a>
+      <form method="post" action="/companions/{{ k.id }}/delete" onsubmit="return confirm('Remove {{ k.name }}?')"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn-ghost text-xs">Remove</button></form></div></div>
+  {% else %}<p class="font-garamond text-bone-600 italic mb-4">None yet.</p>{% endfor %}
+
+  <form method="post" action="{{ '/companions/' ~ e.id ~ '/edit' if e else '/characters/' ~ c.id ~ '/companions' }}" class="gilded p-5 mb-5 space-y-3"
+        x-data="{ kind: '{{ (e.kind if e else f.get('kind')) or 'retainer' }}', group: {{ 'true' if (e.is_group if e else f.get('is_group')) else 'false' }} }">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <p class="label-gold">{{ 'Edit ' ~ e.name if e else 'Add one' }}</p>
+    {% if not e %}<div class="flex gap-4 font-garamond text-sm text-bone-300"><label><input type="radio" name="kind" value="retainer" x-model="kind"> Retainer</label>
+      <label><input type="radio" name="kind" value="mawla" x-model="kind"> Mawla</label></div>{% endif %}
+    <div class="grid sm:grid-cols-2 gap-2">
+      <label class="block"><span class="font-garamond text-xs text-bone-500">Name</span><input name="name" value="{{ e.name if e else f.get('name', '') }}" class="w-full text-sm" maxlength="80" required></label>
+      <label class="block"><span class="font-garamond text-xs text-bone-500">Concept</span><input name="concept" value="{{ (e.concept if e else f.get('concept', '')) or '' }}" class="w-full text-sm" maxlength="200"></label></div>
+
+    <div x-show="kind==='retainer'" class="space-y-2">
+      <div class="flex flex-wrap gap-4 items-center font-garamond text-sm text-bone-300">
+        <label>Dots <select name="dots" class="text-sm">{% for d in (1,2,3) %}<option value="{{ d }}" {{ 'selected' if (e.dots if e else f.get('dots')|int) == d }}>{{ d }} — {{ templates_[['','weak','average','gifted'][d]].label }}</option>{% endfor %}</select></label>
+        <label><input type="checkbox" name="is_ghoul" {{ 'checked' if (e.is_ghoul if e else f.get('is_ghoul')) }}> A ghoul (one dot in one of your clan Disciplines)</label></div>
+      <details class="text-xs text-bone-500 font-garamond"><summary class="cursor-pointer">What each level gets</summary>{% for k, t in templates_.items() if t.retainer_dots %}<p>● {{ t.label }} ({{ t.retainer_dots }} dot{{ 's' if t.retainer_dots != 1 }}): {{ t.blurb }}</p>{% endfor %}</details></div>
+
+    <div x-show="kind==='mawla'" class="space-y-2">
+      <div class="flex flex-wrap gap-4 items-center font-garamond text-sm text-bone-300">
+        <label>Standing <select name="tier" class="text-sm">{% for k, (n, d) in tiers.items() %}<option value="{{ k }}" {{ 'selected' if (e.tier if e else f.get('tier')) == k }}>{{ n }} ({{ d }} dot{{ 's' if d != 1 }})</option>{% endfor %}<option value="elder" disabled>Elder — coming soon</option></select></label>
+        <label>Clan <select name="clan" class="text-sm"><option value="">—</option>{% for s, n in clans %}<option value="{{ s }}" {{ 'selected' if (e.clan if e else f.get('clan')) == s }}>{{ n }}</option>{% endfor %}</select></label>
+        <label><input type="checkbox" name="is_group" x-model="group" {{ 'checked' if (e.is_group if e else f.get('is_group')) }}> Mawlai — a group of Kindred (costs one dot more)</label></div>
+      <p class="font-garamond text-xs text-bone-500">A group is built as one stat block for the typical member. {{ elder_note }} Attributes use the standard 4/3/3/3/2/2/2/2/1 spread; Skills use one of the three distributions; Disciplines are in-clan, 2 + 1 (Ancilla may also use 3 + 1 + 1 or 2 + 2 + 1 + 1). Nothing at 5.</p></div>
+
+    <div class="font-garamond text-xs text-bone-500"><p class="label-gold mb-1">Attributes</p>
+      {% for cat, tr in attrs %}<div class="flex flex-wrap gap-3 mb-1">{% for key, label in tr %}<label>{{ label }} {{ num(key, (e.sheet_json if e else f).get(key)) }}</label>{% endfor %}</div>{% endfor %}
+      <p class="label-gold mt-2 mb-1">Skills</p>
+      {% for cat, tr in skills %}<div class="flex flex-wrap gap-3 mb-1">{% for key, label in tr %}<label>{{ label }} {{ num(key, (e.sheet_json if e else f).get(key)) }}</label>{% endfor %}</div>{% endfor %}
+      <p class="label-gold mt-2 mb-1">Disciplines</p>
+      <div class="flex flex-wrap gap-3">{% for key, label in discs %}<label>{{ label }} {{ num(key, (e.sheet_json if e else f).get(key)) }}</label>{% endfor %}</div></div>
+
+    <div class="grid sm:grid-cols-3 gap-2 font-garamond text-xs text-bone-500">
+      <label>Specialties (one per line: Skill: Name)<textarea name="specialties" rows="3" class="w-full text-sm">{% if e %}{% for s in e.sheet_json.get('specialties', []) %}{{ s.skill.replace('skill_','').replace('_',' ').title() }}: {{ s.name }}
+{% endfor %}{% else %}{{ f.get('specialties', '') }}{% endif %}</textarea></label>
+      <label>Advantages (Name, dots)<textarea name="merits" rows="3" class="w-full text-sm">{% if e %}{% for m in e.sheet_json.get('merits', []) %}{{ m.name }}, {{ m.dots }}
+{% endfor %}{% else %}{{ f.get('merits', '') }}{% endif %}</textarea></label>
+      <label>Flaws (Name, dots)<textarea name="flaws" rows="3" class="w-full text-sm">{% if e %}{% for m in e.sheet_json.get('flaws', []) %}{{ m.name }}, {{ m.dots }}
+{% endfor %}{% else %}{{ f.get('flaws', '') }}{% endif %}</textarea></label></div>
+    <label class="block"><span class="font-garamond text-xs text-bone-500">Description</span><textarea name="description" rows="2" class="w-full text-sm" maxlength="2000">{{ (e.description if e else f.get('description', '')) or '' }}</textarea></label>
+    <button class="btn-send text-xs">{{ 'Save' if e else 'Add' }}</button>{% if e %} <a class="btn-ghost text-xs" href="/characters/{{ c.id }}/companions">Cancel</a>{% endif %}
+  </form>
+</div>
+{% endblock %}

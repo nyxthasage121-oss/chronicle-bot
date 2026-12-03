@@ -12,6 +12,10 @@
   <div class="gilded-inset border-l-2 border-gold p-3 mb-4"><p class="label-gold">Newly Embraced</p>
     <p class="font-garamond text-bone-300">You can pick your Predator Type from <strong>{{ c.predator_available_at }}</strong> (after one Downtime period). {% if c.predator_available_at <= today %}<a class="underline text-gold-400" href="/characters/{{ c.id }}/predator">Pick it now</a>.{% else %}<a class="underline" href="/characters/{{ c.id }}/predator">Details</a>.{% endif %}{% if clan_bane %} Your clan Bane applies from the Embrace: {{ clan_bane }}{% endif %}</p></div>
   {% endif %}
+  <div class="gilded p-4 mb-5 flex flex-wrap items-center gap-4 font-garamond text-sm text-bone-300"><span class="label-gold">Attached</span>
+    <a class="underline text-gold-400" href="/characters/{{ c.id }}/companions">Retainers &amp; Mawla</a>
+    {% if c.character_type == 'kindred' %}<a class="underline text-gold-400" href="/characters/{{ c.id }}/familiars">Famulus</a>{% endif %}
+    <a class="underline text-gold-400" href="/boons">Boons &amp; Debts</a></div>
   {% if bg_blanks %}
   <div class="gilded p-5 mb-5"><p class="label-gold mb-1">Blanking Backgrounds</p>
     <p class="font-garamond text-xs text-bone-500 mb-2">Knock some dots of a Background out for the night (a failed hunt, a Lasombra's shadow…). Blanked dots come back tomorrow.</p>

@@ -32,3 +32,9 @@ A lot of work; each needs its own creation flow and stat block, to be detailed l
 - Next: ST-approved "pick Predator Type" request that applies the Predator grants after the unlock date; ghoul level 1 Rituals/Ceremonies are capped at level 1 (needs a Blood Sorcery/Oblivion power); no Thin-Blood Alchemy for ghouls.
 - Done: Alternate Banes can be banned per clan in staff settings (hidden in the wizard, rejected on submit, and not offered at Embrace); Embrace lets the player pick standard/alternate Bane and Caitiff; a 13th-gen-or-higher sire makes a thin-blood (BP 0, clanless, no Bane); Predator Type pick opens on the unlock date and is staff-approved.
 - Done: Embrace follows creation — mortals pick the 2+1 Discipline spread (in-clan, or any for Caitiff); Caitiff may pick Caitiff-only Merits/Flaws; thin-bloods pick 1–3 thin-blood Merits with equal Flaws, a level 1 Alchemy formula (two with Thin-blood Alchemist) and a Discipline Affinity Discipline. Ghouls keep the Disciplines they had.
+
+
+## Attached to a character (done)
+- Retainers (1–3 dots, Mortals Templates, optional ghoul), Mawla / Mawlai (Neonate and Ancilla; a group costs one dot more), one famulus per vampire with the seven Corebook animals; staff toggle for homebrew animals. They can't use more Retainer/Mawla dots than the sheet has.
+- Boons & Debts page (done).
+- Still to do: Elder Mawla (Gehenna War book), Enemy/Adversary as named NPCs, tying blanking to individual retainers, Mawlai considerations in character creation.

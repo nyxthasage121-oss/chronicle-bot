@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Famulus{% endblock %}
+{% block content %}
+{% macro block(a) %}<p class="text-xs text-bone-400">Physical {{ a.physical }} · Social {{ a.social }} · Mental {{ a.mental }} · Health {{ a.health }} · Willpower {{ a.willpower }}{% if a.exceptional %} · {% for n, d in a.exceptional.items() %}{{ n }} {{ d }}{{ ', ' if not loop.last }}{% endfor %}{% endif %}</p>{% if a.special %}<p class="text-xs text-gold-500">{{ a.special }}</p>{% endif %}{% endmacro %}
+<div class="max-w-4xl">
+  <a href="/characters/{{ c.id }}" class="text-xs text-bone-600 hover:text-bone-300 font-cinzel tracking-widest">← {{ c.name }}</a>
+  <h1 class="font-cinzel text-3xl text-bone-200 mt-2 mb-1">Famulus</h1>
+  <p class="font-garamond text-bone-500 mb-4">Bond Famulus (Animalism •): a vampire can only have one famulus, and may bond a new one when it dies. Stat blocks are from the Corebook (p.373).</p>
+  {% for b in bonded %}<div class="gilded p-4 mb-4 font-garamond text-bone-300"><p class="text-bone-100 text-lg">{{ b.name }} <span class="text-bone-500 text-sm">· {{ b.animal }}</span></p>
+    {% if b.notes %}<p class="text-sm">{{ b.notes }}</p>{% endif %}{{ block(b) }}
+    <form method="post" action="/familiars/bonds/{{ b.id }}/unbond" class="mt-2" onsubmit="return confirm('Release {{ b.name }}? Do this when it has died.')"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn-ghost text-xs">Release (it died)</button></form></div>{% endfor %}
+  {% if not bonded and can_bond %}<form method="post" action="/characters/{{ c.id }}/familiars/bond" class="gilded p-5 mb-5 space-y-2"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <p class="label-gold">Bond a famulus</p>
+    <select name="familiar_id" class="text-sm">{% for a in catalog %}<option value="{{ a.id }}">{{ a.name }}{{ '' if a.is_standard else ' (homebrew)' }}</option>{% endfor %}</select>
+    <input name="name" placeholder="Its name" class="text-sm" maxlength="80" required><input name="notes" placeholder="Notes (optional)" class="text-sm w-64" maxlength="500">
+    <button class="btn-send text-xs">Bond</button></form>
+  {% elif not bonded %}<p class="font-garamond text-bone-600 italic mb-4">Only Kindred with Animalism • can bond a famulus.</p>{% endif %}
+  <p class="label-gold mb-2">Animals</p>
+  {% for a in catalog %}<div class="py-2 border-b border-ink-800 font-garamond text-bone-300"><p class="text-bone-100">{{ a.name }}{{ '' if a.is_standard else ' (homebrew)' }}</p><p class="text-sm text-bone-500">{{ a.description }}</p>{{ block(a) }}</div>{% endfor %}
+</div>
+{% endblock %}
