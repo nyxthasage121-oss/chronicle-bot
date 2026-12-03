@@ -514,7 +514,14 @@
       {
         "dot": 3,
         "name": "Lesser Vessels",
-        "description": "To subdue your thirst for human blood, you have learned to subsist on the lesser vitae of base animals. While you are alone, feeding from animals rather than humans slakes one more point of Hunger than it usually would for you, but never more than one level per scene. You also gain the Infamy Flaw: (•) Animal Drinker if news of your reliance on animal vitae gets out."
+        "description": "To subdue your thirst for human blood, you have learned to subsist on the lesser vitae of base animals. While you are alone, feeding from animals rather than humans slakes one more point of Hunger than it usually would for you, but never more than one level per scene. You also gain the Infamy Flaw: (•) Animal Drinker if news of your reliance on animal vitae gets out.",
+        "grants": [
+          {
+            "kind": "flaw",
+            "name": "Infamy",
+            "dots": 1
+          }
+        ]
       },
       {
         "dot": 4,
@@ -639,7 +646,19 @@
       {
         "dot": 1,
         "name": "A Favor for a Favor",
-        "description": "The Capone Gang will do something for you if you do something for them. Favors include procuring drugs, weapons, information, or other illegal goods. Gain Contacts: Capone Gang (•) and Allies: Capone Gang (•) for one use each per story."
+        "description": "The Capone Gang will do something for you if you do something for them. Favors include procuring drugs, weapons, information, or other illegal goods. Gain Contacts: Capone Gang (•) and Allies: Capone Gang (•) for one use each per story.",
+        "grants": [
+          {
+            "kind": "background",
+            "name": "Contacts",
+            "dots": 1
+          },
+          {
+            "kind": "background",
+            "name": "Allies",
+            "dots": 1
+          }
+        ]
       },
       {
         "dot": 2,
@@ -673,7 +692,24 @@
       {
         "dot": 5,
         "name": "Prodigal Child",
-        "description": "Eddie Wu has made you a trusted lieutenant. You're in on organizational meetings and help influence big decisions. Gain Allies: Capone Gang (••••), Mawla: Eddie Wu (••), and Haven: Capone Gang Safehouse (••). If you put your interests before the gang's, you lose all benefits — and possibly gain Eddie as an Enemy."
+        "description": "Eddie Wu has made you a trusted lieutenant. You're in on organizational meetings and help influence big decisions. Gain Allies: Capone Gang (••••), Mawla: Eddie Wu (••), and Haven: Capone Gang Safehouse (••). If you put your interests before the gang's, you lose all benefits — and possibly gain Eddie as an Enemy.",
+        "grants": [
+          {
+            "kind": "background",
+            "name": "Allies",
+            "dots": 4
+          },
+          {
+            "kind": "background",
+            "name": "Mawla",
+            "dots": 2
+          },
+          {
+            "kind": "background",
+            "name": "Haven",
+            "dots": 2
+          }
+        ]
       }
     ]
   },
@@ -1032,7 +1068,14 @@
       {
         "dot": 2,
         "name": "Fresh Cutting",
-        "description": "Under a current Cultivar's sponsorship, you are tested and pushed beyond your limits. You gain a free Skill Specialty in Occult (Bahari, Lilith, or the Ancestor) and a ritual scar conveying one dot in Status: Cultivar."
+        "description": "Under a current Cultivar's sponsorship, you are tested and pushed beyond your limits. You gain a free Skill Specialty in Occult (Bahari, Lilith, or the Ancestor) and a ritual scar conveying one dot in Status: Cultivar.",
+        "grants": [
+          {
+            "kind": "background",
+            "name": "Status",
+            "dots": 1
+          }
+        ]
       },
       {
         "dot": 3,
@@ -1080,7 +1123,19 @@
       {
         "dot": 5,
         "name": "Amr-in-Waiting",
-        "description": "Al-Ashrad has chosen you to succeed him as Amr should he face final death before the schism is resolved and the sorcerers regain their place in the clan. Gain Status ••••• (Banu Haqim) and one free Ritual at your Blood Sorcery level or below. Gain Adversary ••• in the form of a leader of Ur-Shulgi's blood sorcerers and your brother-in-blood."
+        "description": "Al-Ashrad has chosen you to succeed him as Amr should he face final death before the schism is resolved and the sorcerers regain their place in the clan. Gain Status ••••• (Banu Haqim) and one free Ritual at your Blood Sorcery level or below. Gain Adversary ••• in the form of a leader of Ur-Shulgi's blood sorcerers and your brother-in-blood.",
+        "grants": [
+          {
+            "kind": "background",
+            "name": "Status",
+            "dots": 5
+          },
+          {
+            "kind": "flaw",
+            "name": "Adversary",
+            "dots": 3
+          }
+        ]
       }
     ],
     "clan_restriction": [
@@ -2367,7 +2422,19 @@
       {
         "dot": 4,
         "name": "Coordination is Key",
-        "description": "Juggler set you up as a key part of Anarch communications. Other Kindred slip you information about their activities, which you pass along to those who need to know. Gain Status: Anarchs (•••) and Influence: Gary (•••). Once per story, ask your Storyteller for a piece of intel that's recently come across your desk."
+        "description": "Juggler set you up as a key part of Anarch communications. Other Kindred slip you information about their activities, which you pass along to those who need to know. Gain Status: Anarchs (•••) and Influence: Gary (•••). Once per story, ask your Storyteller for a piece of intel that's recently come across your desk.",
+        "grants": [
+          {
+            "kind": "background",
+            "name": "Status",
+            "dots": 3
+          },
+          {
+            "kind": "background",
+            "name": "Influence",
+            "dots": 3
+          }
+        ]
       },
       {
         "dot": 5,
@@ -2978,7 +3045,19 @@
       {
         "dot": 3,
         "name": "Vanguard",
-        "description": "You're a member of Gary's Vanguard, trusted by Eric Sharpe and Maxwell alike. Gain Status: Gary (•••). Sharpe has granted you territory in the city, where you have a two-dot Haven and feeding rights."
+        "description": "You're a member of Gary's Vanguard, trusted by Eric Sharpe and Maxwell alike. Gain Status: Gary (•••). Sharpe has granted you territory in the city, where you have a two-dot Haven and feeding rights.",
+        "grants": [
+          {
+            "kind": "background",
+            "name": "Status",
+            "dots": 3
+          },
+          {
+            "kind": "background",
+            "name": "Haven",
+            "dots": 2
+          }
+        ]
       },
       {
         "dot": 4,
@@ -3114,7 +3193,14 @@
       {
         "dot": 4,
         "name": "Since 1913",
-        "description": "You were part of Modius's original attempt at seizing praxis and took part in attacks on Lodin's loyalists. He's never forgotten your service and made sure the vampires in Gary heard about your deeds. Gain Status: Gary Camarilla (••••). Modius has also declared that you may feed anywhere in Gary, though the Anarchs are unlikely to abide by that if you wander into their territory."
+        "description": "You were part of Modius's original attempt at seizing praxis and took part in attacks on Lodin's loyalists. He's never forgotten your service and made sure the vampires in Gary heard about your deeds. Gain Status: Gary Camarilla (••••). Modius has also declared that you may feed anywhere in Gary, though the Anarchs are unlikely to abide by that if you wander into their territory.",
+        "grants": [
+          {
+            "kind": "background",
+            "name": "Status",
+            "dots": 4
+          }
+        ]
       },
       {
         "dot": 5,
@@ -3171,7 +3257,14 @@
       {
         "dot": 5,
         "name": "Roiling Madness",
-        "description": "The Whispered Court owes you favors, or you have proven yourself and gained the respect of the assembled Fae. You may call upon a motley of Thallain to do your bidding, boiling up from the sewers like mad howling ants upon sugar. You may or may not keep them in check once they have been pointed at a task, and they may stay and cause trouble after the task is complete if you do not word things perfectly, as Fae are wont to do. Be careful what you wish for. Gain Allies: Thallain Motley (••••)."
+        "description": "The Whispered Court owes you favors, or you have proven yourself and gained the respect of the assembled Fae. You may call upon a motley of Thallain to do your bidding, boiling up from the sewers like mad howling ants upon sugar. You may or may not keep them in check once they have been pointed at a task, and they may stay and cause trouble after the task is complete if you do not word things perfectly, as Fae are wont to do. Be careful what you wish for. Gain Allies: Thallain Motley (••••).",
+        "grants": [
+          {
+            "kind": "background",
+            "name": "Allies",
+            "dots": 4
+          }
+        ]
       }
     ]
   },
@@ -3781,7 +3874,19 @@
       {
         "dot": 5,
         "name": "Loyal Hound",
-        "description": "Prince Jackson handed Damien a crew full of wannabe diplomat Hounds, but the Sheriff wants fighters — and you've got a reputation for solving problems with your fists. Gain Contacts: Hound's Agents (••••) and Status: Camarilla (••). You may act with the Sheriff's authority on Kindred matters, and must respond when Damien requires your assistance."
+        "description": "Prince Jackson handed Damien a crew full of wannabe diplomat Hounds, but the Sheriff wants fighters — and you've got a reputation for solving problems with your fists. Gain Contacts: Hound's Agents (••••) and Status: Camarilla (••). You may act with the Sheriff's authority on Kindred matters, and must respond when Damien requires your assistance.",
+        "grants": [
+          {
+            "kind": "background",
+            "name": "Contacts",
+            "dots": 4
+          },
+          {
+            "kind": "background",
+            "name": "Status",
+            "dots": 2
+          }
+        ]
       }
     ]
   },
@@ -3970,7 +4075,14 @@
       {
         "dot": 5,
         "name": "Taunk's Patron",
-        "description": "Kirin's mysterious benefactor took an interest in you, and still has it to this night. Gain Mawla ••••• (Taunk's Patron). Every story, pick three formulae you know — if your Mawla approves of your actions, they send rare or magically potent ingredients that give each formula a two-dice bonus to the Distillation roll. Your Storyteller creates the patron's identity and may reveal it at their leisure."
+        "description": "Kirin's mysterious benefactor took an interest in you, and still has it to this night. Gain Mawla ••••• (Taunk's Patron). Every story, pick three formulae you know — if your Mawla approves of your actions, they send rare or magically potent ingredients that give each formula a two-dice bonus to the Distillation roll. Your Storyteller creates the patron's identity and may reveal it at their leisure.",
+        "grants": [
+          {
+            "kind": "background",
+            "name": "Mawla",
+            "dots": 5
+          }
+        ]
       }
     ],
     "clan_restriction": [
@@ -4738,7 +4850,14 @@
       {
         "dot": 5,
         "name": "Hideout",
-        "description": "The Kindred living in the Labyrinth trust you enough to shelter you when you need to hide. It's a safe haven with no judgment — unless you commit crimes against the community, in which case you're quickly ousted. Gain Allies: Labyrinth Kindred Community (••••)."
+        "description": "The Kindred living in the Labyrinth trust you enough to shelter you when you need to hide. It's a safe haven with no judgment — unless you commit crimes against the community, in which case you're quickly ousted. Gain Allies: Labyrinth Kindred Community (••••).",
+        "grants": [
+          {
+            "kind": "background",
+            "name": "Allies",
+            "dots": 4
+          }
+        ]
       }
     ]
   },
@@ -4898,7 +5017,14 @@
       {
         "dot": 2,
         "name": "Engraved Invitation",
-        "description": "You hold a glossy, ruby-red business card inviting you to come and play. You receive Influence: Painted Lady Enthusiasts (••) and may participate in BDSM scenes, feeding upon any mortal willing to engage in blood play."
+        "description": "You hold a glossy, ruby-red business card inviting you to come and play. You receive Influence: Painted Lady Enthusiasts (••) and may participate in BDSM scenes, feeding upon any mortal willing to engage in blood play.",
+        "grants": [
+          {
+            "kind": "background",
+            "name": "Influence",
+            "dots": 2
+          }
+        ]
       },
       {
         "dot": 3,
@@ -5265,7 +5391,14 @@
       {
         "dot": 2,
         "name": "Financial Problem-solving",
-        "description": "Gain an additional dot in Resources. Additionally, you can spend a level of Willpower to gain a temporary Retainer (such as a private investigator, legal counsel, or mortal bodyguard) for the duration of the story."
+        "description": "Gain an additional dot in Resources. Additionally, you can spend a level of Willpower to gain a temporary Retainer (such as a private investigator, legal counsel, or mortal bodyguard) for the duration of the story.",
+        "grants": [
+          {
+            "kind": "background",
+            "name": "Resources",
+            "dots": 1
+          }
+        ]
       },
       {
         "dot": 3,
@@ -5382,7 +5515,19 @@
       {
         "dot": 5,
         "name": "Sect Neutrality",
-        "description": "Following Theo Bell's lead, you have a small contingent of a few Brujah loyal to your vision, and you can influence them in any direction: the Camarilla, the Anarchs, or even to form a smaller subsect neutral amidst the Jyhad. You may resent their existence or take pride in your following. Not mindless disciples, these Kindred keep track of favors granted. But until they rebel against you, you have five dots to spend among Contacts, Haven (safe houses), Mawla, and Retainers."
+        "description": "Following Theo Bell's lead, you have a small contingent of a few Brujah loyal to your vision, and you can influence them in any direction: the Camarilla, the Anarchs, or even to form a smaller subsect neutral amidst the Jyhad. You may resent their existence or take pride in your following. Not mindless disciples, these Kindred keep track of favors granted. But until they rebel against you, you have five dots to spend among Contacts, Haven (safe houses), Mawla, and Retainers.",
+        "grants": [
+          {
+            "kind": "choice",
+            "dots": 5,
+            "options": [
+              "Contacts",
+              "Haven",
+              "Mawla",
+              "Retainers"
+            ]
+          }
+        ]
       }
     ]
   },
@@ -5400,7 +5545,14 @@
       {
         "dot": 2,
         "name": "Drawing the Flies",
-        "description": "Some kine are drawn to the venae terrae just like you are. You've gotten to know quite a few people seeking out the planet's energies, and they seek your knowledge for a small price in return. Gain Herd ••• representing this group — but without new and interesting information about Tiamat's coils, they could fall away."
+        "description": "Some kine are drawn to the venae terrae just like you are. You've gotten to know quite a few people seeking out the planet's energies, and they seek your knowledge for a small price in return. Gain Herd ••• representing this group — but without new and interesting information about Tiamat's coils, they could fall away.",
+        "grants": [
+          {
+            "kind": "background",
+            "name": "Herd",
+            "dots": 3
+          }
+        ]
       },
       {
         "dot": 3,
@@ -5466,7 +5618,14 @@
       {
         "dot": 2,
         "name": "Off the Back of a Truck",
-        "description": "Some of the material officially destroyed from Vienna Zero ends up in your hands. Gain Contacts ••• (The Slow Drip), a disgruntled contractor from Vienna Zero who can sometimes source the good stuff if you've got something to offer."
+        "description": "Some of the material officially destroyed from Vienna Zero ends up in your hands. Gain Contacts ••• (The Slow Drip), a disgruntled contractor from Vienna Zero who can sometimes source the good stuff if you've got something to offer.",
+        "grants": [
+          {
+            "kind": "background",
+            "name": "Contacts",
+            "dots": 3
+          }
+        ]
       },
       {
         "dot": 3,
@@ -5580,7 +5739,14 @@
       {
         "dot": 5,
         "name": "The Shepherd",
-        "description": "You have made yourself a mysterious benefactor to the Wolves in Sheep's Clothing to such a degree that they have become your loyal, if ignorant, hounds. You gain Allies (••••) representing a cell of these redoubtable ghouls. Once per Chronicle, you may send this cell to dispatch a Kindred enemy. However, should the Wolves discover your true nature, said Allies may very easily become Enemies (••••) instead, not to mention any objections your local Camarilla may take to those who willingly aid and abet anathemas such as these."
+        "description": "You have made yourself a mysterious benefactor to the Wolves in Sheep's Clothing to such a degree that they have become your loyal, if ignorant, hounds. You gain Allies (••••) representing a cell of these redoubtable ghouls. Once per Chronicle, you may send this cell to dispatch a Kindred enemy. However, should the Wolves discover your true nature, said Allies may very easily become Enemies (••••) instead, not to mention any objections your local Camarilla may take to those who willingly aid and abet anathemas such as these.",
+        "grants": [
+          {
+            "kind": "background",
+            "name": "Allies",
+            "dots": 4
+          }
+        ]
       }
     ]
   },
@@ -5603,7 +5769,14 @@
       {
         "dot": 3,
         "name": "A Taste So Sweet",
-        "description": "You gain the Enduring Bond Merit (Gehenna War, p. 44) and +2 dice to interact with mortals during or just after feeding from them. Powers that rely on others drinking your Blood or receiving your Kiss last twice as long."
+        "description": "You gain the Enduring Bond Merit (Gehenna War, p. 44) and +2 dice to interact with mortals during or just after feeding from them. Powers that rely on others drinking your Blood or receiving your Kiss last twice as long.",
+        "grants": [
+          {
+            "kind": "merit",
+            "name": "Enduring Bond",
+            "dots": 1
+          }
+        ]
       },
       {
         "dot": 4,
