@@ -1960,10 +1960,16 @@
                 <span x-show="f.src" class="text-bone-800 text-xs ml-1 w-3 text-center"
                       title="Auto-granted — managed for you">&#128274;</span>
               </div>
-              <template x-if="needsDetail(f.name)">
+              <template x-if="needsDetail(f.name) && f.name !== 'Clan Curse'">
                 <input type="text" maxlength="60" x-model="f.detail"
                        :placeholder="detailPrompt(f.name)"
                        class="mt-1 w-full text-[0.62rem] py-0.5 px-2 border-l-2 border-blood-700/50">
+              </template>
+              <template x-if="f.name === 'Clan Curse'">
+                <select x-model="f.detail" class="mt-1 w-full text-[0.62rem] py-0.5 px-2 border-l-2 border-blood-700/50">
+                  <option value="">— pick the Bane you suffer (severity 1) —</option>
+                  <template x-for="c in clanCurseOptions()" :key="c.slug"><option :value="c.name" x-text="c.name + ' — ' + c.bane"></option></template>
+                </select>
               </template>
             </div>
           </template>
@@ -2593,10 +2599,16 @@
               <button type="button" @click="bonusFlaws.splice(idx, 1)"
                       class="text-bone-700 hover:text-blood-400 text-xs ml-1">×</button>
             </div>
-            <template x-if="needsDetail(f.name)">
+            <template x-if="needsDetail(f.name) && f.name !== 'Clan Curse'">
               <input type="text" maxlength="60" x-model="f.detail"
                      :placeholder="detailPrompt(f.name)"
                      class="mt-1 w-full text-[0.62rem] py-0.5 px-2 border-l-2 border-blood-700/50">
+            </template>
+            <template x-if="f.name === 'Clan Curse'">
+              <select x-model="f.detail" class="mt-1 w-full text-[0.62rem] py-0.5 px-2 border-l-2 border-blood-700/50">
+                <option value="">— pick the Bane you suffer (severity 1) —</option>
+                <template x-for="c in clanCurseOptions()" :key="c.slug"><option :value="c.name" x-text="c.name + ' — ' + c.bane"></option></template>
+              </select>
             </template>
           </div>
         </template>
@@ -4259,6 +4271,12 @@
       needsDetail(name) {
         const e = this._mfCatalogByName()[(name || '').trim().toLowerCase()];
         return !!((e && e.needs_detail) || (name || '').trim().toLowerCase() === 'allies');
+      },
+      // Thin-blood Clan Curse: the Bane of one clan, at severity 1 (Core p.182). Brujah/Gangrel need Bestial Temper;
+      // Tremere needs Catenating Blood — the server enforces that.
+      clanCurseOptions() {
+        return Object.entries(this.clanInfo).filter(([k]) => !['caitiff', 'thin-blood'].includes(k))
+          .map(([k, c]) => ({ slug: k, name: c.name, bane: (c.bane || '').split(' — ')[0] }));
       },
       detailPrompt(name) {
         const map = {

@@ -194,3 +194,11 @@ def test_manual_adjust_and_guard(conn):
     assert get_character(conn, ch["id"])["xp_total"] == 15
     with pytest.raises(ValueError):
         xp.adjust_xp(conn, ch["id"], 5, "", "staff1")
+
+
+def test_thinblood_alchemy_dots_use_the_in_clan_rate(conn):
+    tb = make_char(conn, clan="thin-blood", sheet={"disc_thin_blood_alchemy": 1, "disc_potence": 0, "disc_celerity": 0}, xp_total=100)
+    p = xp.preview_spend(conn, tb, {"kind": "discipline", "trait": "disc_thin_blood_alchemy", "power_name": "Body Paint"})
+    assert p["category"] == "Clan Discipline" and p["cost"] == 10      # new level 2 x 5
+    other = xp.preview_spend(conn, tb, {"kind": "discipline", "trait": "disc_potence", "power_name": "Lethal Body"})
+    assert other["category"] == "Caitiff Discipline" and other["cost"] == 6

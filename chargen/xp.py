@@ -268,7 +268,10 @@ def disc_category(char: dict, key: str, ingrained: bool = False) -> str:
         return "Ingrained Discipline"
     if char.get("character_type") == "ghoul":
         return "Ghoul Discipline"
-    if (char.get("clan") or "") in ("caitiff", "thin-blood") or char.get("character_tier") == "thinblood":
+    thin = (char.get("clan") or "") == "thin-blood" or char.get("character_tier") == "thinblood"
+    if thin and key == "disc_thin_blood_alchemy":
+        return "Clan Discipline"           # Players Guide p.124: thin-bloods learn Alchemy at the in-clan rate
+    if (char.get("clan") or "") in ("caitiff", "thin-blood") or thin:
         return "Caitiff Discipline"
     return "Clan Discipline" if _inclan(char, key) else "Other Discipline"
 

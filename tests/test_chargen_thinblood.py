@@ -92,3 +92,17 @@ def test_thinblood_alchemist_and_affinity_rules():
 def test_thinblood_has_no_clan_bane_text():
     from chargen import v5_traits as v
     assert v.V5_CLAN_INFO["thin-blood"]["bane"].startswith("None")
+
+
+def test_clan_curse_needs_a_clan_bane_and_prerequisites():
+    from chargen import v5_traits as v
+    def errs(detail, merits=(), flaws=()):
+        sheet = {"flaws": [{"name": "Clan Curse", "dots": 1, "detail": detail}, *({"name": n, "dots": 1} for n in flaws)],
+                 "merits": [{"name": n, "dots": 1} for n in merits]}
+        return [e for e in v.validate_merit_rules(sheet, "thin-blood") if "Clan Curse" in e]
+    assert errs("")                                     # must pick
+    assert errs("Caitiff")
+    assert not errs("Nosferatu")
+    assert errs("Brujah") and not errs("Brujah", flaws=["Bestial Temper"])
+    assert errs("Tremere") and not errs("Tremere", merits=["Catenating Blood"])
+

@@ -36,6 +36,7 @@ def options(char: dict, clan: str, thin: bool, settings: dict | None) -> dict:
         out.update({
             "merits": [{"name": m["name"], "summary": m["summary"], "detail": bool(m.get("needs_detail"))} for m in tb_m],
             "flaws": [{"name": m["name"], "summary": m["summary"], "detail": bool(m.get("needs_detail"))} for m in tb_f],
+            "clan_curse": [{"name": c["name"]} for k, c in v.V5_CLAN_INFO.items() if k not in ("caitiff", "thin-blood")],
             "formulas": [p["name"] for p in v.DISCIPLINE_POWERS.get("disc_thin_blood_alchemy", []) if p["level"] == 1],
             "affinity": [{"key": k, "label": _LABELS[k]} for k in _AFFINITY if k not in banned]})
         return out
