@@ -192,3 +192,28 @@ def test_exports(client_factory):
     assert other.get(f"/characters/{cid}/export/inconnu.json").status_code == 404
     assert p.get(f"/staff/characters/{cid}/export/foundry.json").status_code == 403
     assert p.get(f"/characters/{cid}/export/bogus.json").status_code == 404
+
+
+def test_server_reseeds_blood_potency_and_humanity(client_factory):
+    """A hand-edited request can't raise BP/Humanity; the tier seeds them."""
+    import json as j
+    from chargen.db import get_db
+    from tests.conftest import csrf
+    from tests.test_flow import raw_traits
+    p = client_factory("player")
+    d = {"_csrf": csrf(p), "name": "Reseed", "clan": "brujah", "character_type": "kindred",
+         "character_tier": "neonate", **raw_traits(xp=15), "blood_potency": "3", "humanity": "10"}
+    assert p.post("/characters/new", data=d, follow_redirects=False).status_code == 303
+    with get_db() as c:
+        sh = j.loads(c.execute("SELECT sheet_json FROM characters WHERE name='Reseed'").fetchone()["sheet_json"])
+    assert (sh["blood_potency"], sh["humanity"]) == (1, 7)
+
+
+def test_ancilla_needs_full_flaw_allowance(client_factory):
+    from tests.conftest import csrf
+    from tests.test_flow import raw_traits
+    p = client_factory("player")
+    d = {"_csrf": csrf(p), "name": "AncFlaw", "clan": "brujah", "character_type": "kindred",
+         "character_tier": "ancilla", **raw_traits(xp=30)}
+    r = p.post("/characters/new", data=d, follow_redirects=False)   # 2 flaw dots only
+    assert r.status_code == 200 and "at least 3 dots of Flaws" in r.text

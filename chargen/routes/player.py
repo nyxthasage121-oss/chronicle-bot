@@ -443,6 +443,11 @@ async def character_create(
         # overstated Thin-blood (BP 0).
         _tier_bp       = {"thinblood": 0, "fledgling": 1, "neonate": 1, "ancilla": 2}
         _tier_humanity = {"thinblood": 7, "fledgling": 7, "neonate": 7, "ancilla": 6}
+        # The wizard never posts these, so any posted value is a hand-edited
+        # request: always re-seed from the tier (In Memoriam trusts its own math).
+        sheet.pop("blood_potency", None)
+        if ancilla_mode != "in_memoriam":
+            sheet.pop("humanity", None)
         if "blood_potency" not in sheet:
             if ancilla_mode == "in_memoriam" and im_generation:
                 sheet["blood_potency"] = {"12th": 1, "11th-10th": 2, "9th-8th": 3}.get(im_generation, 1)
@@ -609,6 +614,8 @@ async def character_create(
                 family_disciplines=_fam_discs,
                 advantage_pool=_bud["merits"] + _bud["advantages"] + _bud["backgrounds"],
                 flaw_cap=_bud["flaw_cap"], character_tier=character_tier,
+                # Ancilla "take" their full Flaw allowance; every other tier needs 2.
+                flaw_min=min(_bud["flaw_cap"], 3) if character_tier == "ancilla" else 2,
                 strict_occult=bool(_settings.get("optional_occult_rules")),
             )
             if raw_errors:
