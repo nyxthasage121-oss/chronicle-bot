@@ -172,7 +172,7 @@ def test_mawla_sheet_through_the_wizard(client_factory):
         m = get_character(conn, sid)
     assert (m["character_type"], m["character_tier"], m["ancilla_mode"], m["name"]) == ("kindred", "ancilla", "standard", "Aunt")
     assert "Aunt" in c.get(f"/characters/{ch['id']}/companions").text
-    assert "Aunt" not in c.get("/characters").text
+    assert f'/characters/{m["id"]}/resume-draft' not in c.get("/characters").text  # not in the roster (it may appear under "Needs you")
 
 
 def test_elder_mawla_warning_for_staff():

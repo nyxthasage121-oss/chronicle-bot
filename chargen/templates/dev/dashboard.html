@@ -3,6 +3,7 @@
 {% block content %}
 <div class="max-w-6xl">
   <p class="label-gold mb-1">Dev site</p><h1 class="font-cinzel text-3xl text-bone-200 mb-5">Dev Dashboard</h1>
+  {% if not backup_health.ok %}<div class="gilded-inset border-l-2 border-blood-500 p-3 mb-4"><p class="label-gold">Backups need attention</p><p class="font-garamond text-sm text-bone-300">{{ backup_health.text }} <a href="/dev/backups" class="underline">Open backups</a></p></div>{% endif %}
   <div class="grid grid-cols-2 md:grid-cols-6 gap-3 mb-6">
     {% for label, n in [('Players', stats.players), ('Awaiting review', stats.pending), ('Returned', stats.returned), ('Drafts', stats.drafts), ('Approved', stats.approved), ('In Memoriam', stats.im_characters)] %}
     <div class="gilded p-3"><p class="label-gold">{{ label }}</p><p class="font-cinzel text-2xl text-bone-200">{{ n }}</p></div>{% endfor %}
@@ -50,7 +51,7 @@
       <span>{{ m.label or m.username or m.discord_id }} <span class="text-bone-700 text-xs">{{ m.discord_id }}</span></span>
       {% if is_owner %}<form method="post" action="/dev/members/remove"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="discord_id" value="{{ m.discord_id }}"><button class="text-xs text-blood-400">Remove</button></form>{% endif %}</div>
     {% else %}<p class="text-bone-600 italic text-sm">No invited members yet.</p>{% endfor %}
-    {% if is_owner %}<form method="post" action="/dev/members/add" class="flex gap-2 mt-3"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    {% if is_owner %}<form method="post" action="/dev/members/add" class="flex flex-wrap gap-2 mt-3"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
       <input name="discord_id" required placeholder="Discord user ID" class="bg-ink-900 border border-ink-700 text-bone-300 p-1 text-sm"><input name="label" placeholder="Name / note" class="bg-ink-900 border border-ink-700 text-bone-300 p-1 text-sm"><button class="btn-send text-xs">Invite</button></form>{% endif %}</div>
 
   <div class="gilded p-5 mt-6"><p class="label-gold mb-2">Recent audit log</p>

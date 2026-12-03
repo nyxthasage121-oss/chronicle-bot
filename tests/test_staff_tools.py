@@ -71,3 +71,10 @@ def test_pages(client_factory):
     r = p.post("/report", data={"_csrf": csrf(p), "body": "This price is wrong for Blood Potency", "book_ref": "Core p.1"}, follow_redirects=False)
     assert r.status_code == 303
     assert "This price is wrong" in s.get("/staff/rules-check").text
+
+
+def test_player_dashboard_needs_you(client_factory):
+    c = client_factory("player")
+    assert c.get("/characters").status_code == 200
+    d = client_factory("dev")
+    assert d.get("/dev").status_code == 200

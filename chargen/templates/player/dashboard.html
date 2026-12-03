@@ -15,6 +15,9 @@
     <span><span class="label-gold">Slots</span> {{ slots_used }}{% if slot_cap %} / {{ slot_cap }}{% endif %}</span>
   </div>
 
+  {% if needs %}<div class="gilded-inset border-l-2 border-gold-500 p-4 mb-6"><p class="label-gold mb-2">Needs you</p>
+    {% for n in needs %}<p class="font-garamond text-sm text-bone-300 py-1"><a href="{{ n.link }}" class="underline hover:text-gold-400">{{ n.text }}</a></p>{% endfor %}</div>{% endif %}
+
   {% if not characters %}
   <div class="gilded p-10 text-center"><p class="font-garamond text-bone-500 mb-4">No characters yet. The wizard saves as you go, so you can leave and come back.</p>
     <a href="/characters/new" class="btn-send font-cinzel tracking-widest text-xs">Begin a character</a></div>

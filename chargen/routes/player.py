@@ -1483,12 +1483,21 @@ async def dashboard(request: Request, user: dict = Depends(require_auth)):
     with get_db() as conn:
         chars = list_player_characters(conn, user["id"])
         have = count_active_player_characters(conn, str(user["id"]))
+        from .. import boons as _boons, staff_tools as _st
+        needs = []
+        for c in chars:
+            if c.get("is_approved") and c.get("status", "active") == "active":
+                for it in _st.outstanding(conn, c):
+                    if it["level"] == "todo":
+                        needs.append({"text": f"{c.get('name') or 'Unnamed'}: {it['text']}", "link": f"/characters/{c['id']}"})
+        for bn in _boons.for_player(conn, str(user["id"]))["proposed_to_me"]:
+            needs.append({"text": "A boon was proposed to you — please answer it", "link": "/boons"})
     groups: dict[str, list] = {k: [] for k in STATE_LABELS}
     for c in chars:
         groups[char_state(c)].append(c)
     cap = int((_chronicle_settings().get("max_chars_per_player") or 0))
     return templates.TemplateResponse(request, "player/dashboard.html", _ctx(
-        request, groups=groups, characters=chars, slots_used=have, slot_cap=cap,
+        request, needs=needs, groups=groups, characters=chars, slots_used=have, slot_cap=cap,
         at_cap=bool(cap and have >= cap)))
 
 
