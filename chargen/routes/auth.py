@@ -137,6 +137,8 @@ _DEV_USERS = {
     "player": ("111111111111111111", "TestPlayer", {"is_owner": False, "is_dev": False, "is_staff": False}, "/characters"),
     "player2": ("222222222222222222", "TestPlayer2", {"is_owner": False, "is_dev": False, "is_staff": False}, "/characters"),
     "staff": ("333333333333333333", "TestStaff", {"is_owner": False, "is_dev": False, "is_staff": True}, "/staff"),
+    "admin": ("555555555555555555", "TestAdmin", {"is_owner": False, "is_dev": False, "is_staff": True, "staff_base": True}, "/staff"),
+    "helper": ("666666666666666666", "TestHelper", {"is_owner": False, "is_dev": False, "is_staff": True, "staff_base": True}, "/staff"),
     "dev": ("444444444444444444", "TestDev", {"is_owner": True, "is_dev": True, "is_staff": True}, "/dev"),
 }
 
@@ -160,5 +162,11 @@ def register_dev_login(app) -> None:
         uid, name, access, dest = _DEV_USERS[who]
         with get_db() as conn:
             upsert_player(conn, uid, name)
+            if who == "admin":
+                from ..config import settings as _s
+                _s.ADMIN_IDS.add(uid)
+            if who == "helper":
+                from ..permissions import set_role
+                set_role(conn, "dev-login", uid, "helper", name)
         start_session(request, {"id": uid, "username": name, "avatar_url": None}, access)
         return RedirectResponse(url=dest, status_code=303)

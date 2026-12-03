@@ -6,7 +6,7 @@ from .. import transitions as tr
 from .. import predator
 from .. import v5_traits as v5
 from ..db import get_character_for_player, get_db, get_settings, list_characters, upsert_settings
-from ..deps import csrf_protect, require_auth, require_staff
+from ..deps import csrf_protect, require_auth, require_permission, require_staff
 from ..main import _ctx, templates
 
 player_router = APIRouter(tags=["transition"])
@@ -95,14 +95,14 @@ async def cancel(request: Request, cid: int, rid: int, user: dict = Depends(requ
 
 
 @staff_router.get("", response_class=HTMLResponse)
-async def staff_page(request: Request, user: dict = Depends(require_staff)):
+async def staff_page(request: Request, user: dict = Depends(require_permission("manage_transitions"))):
     with get_db() as conn:
         ctx = dict(restricted_predators=list(v5.V5_RESTRICTED_PREDATOR_TYPES), delay=int((get_settings(conn) or {}).get("predator_delay_days") or 60), pending=tr.list_requests(conn, "pending"), recent=[r for r in tr.list_requests(conn) if r["status"] != "pending"][:20])
     return templates.TemplateResponse(request, "staff/transitions.html", _ctx(request, **ctx))
 
 
 @staff_router.post("/{rid}/approve")
-async def staff_approve(request: Request, rid: int, user: dict = Depends(require_staff), _: None = Depends(csrf_protect)):
+async def staff_approve(request: Request, rid: int, user: dict = Depends(require_permission("manage_transitions")), _: None = Depends(csrf_protect)):
     form = await request.form()
     edits = {"new_clan": (form.get("new_clan") or "").strip() or None, "new_generation": _int(form.get("new_generation")),
              "new_blood_potency": _int(form.get("new_blood_potency")), "new_humanity": _int(form.get("new_humanity")),
@@ -117,7 +117,7 @@ async def staff_approve(request: Request, rid: int, user: dict = Depends(require
 
 
 @staff_router.post("/{rid}/reject")
-async def staff_reject(request: Request, rid: int, user: dict = Depends(require_staff), _: None = Depends(csrf_protect)):
+async def staff_reject(request: Request, rid: int, user: dict = Depends(require_permission("manage_transitions")), _: None = Depends(csrf_protect)):
     form = await request.form()
     with get_db() as conn:
         try:
@@ -129,7 +129,7 @@ async def staff_reject(request: Request, rid: int, user: dict = Depends(require_
 
 
 @staff_router.post("/delay")
-async def staff_delay(request: Request, user: dict = Depends(require_staff), _: None = Depends(csrf_protect)):
+async def staff_delay(request: Request, user: dict = Depends(require_permission("predator_delay")), _: None = Depends(csrf_protect)):
     form = await request.form()
     days = max(0, min(730, _int(form.get("predator_delay_days"), 60)))
     with get_db() as conn:

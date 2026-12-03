@@ -143,7 +143,7 @@ def test_player_pages_and_post(client_factory):
 def test_staff_group_size_setting(client_factory):
     from chargen.db import get_db, get_settings
     from tests.conftest import csrf
-    c = client_factory("staff")
+    c = client_factory("admin")
     r = c.post("/staff/familiars/mawlai", data={"_csrf": csrf(c), "mawlai_group_size": "4"}, follow_redirects=False)
     assert r.status_code == 303
     with get_db() as conn:

@@ -5,7 +5,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from .. import companions as cp
 from .. import v5_traits as v
 from ..db import get_character_for_player, get_db, get_settings, upsert_settings
-from ..deps import csrf_protect, require_auth, require_staff
+from ..deps import csrf_protect, require_auth, require_permission, require_staff
 from ..main import _ctx, templates
 
 player_router = APIRouter(tags=["companions"])
@@ -135,14 +135,14 @@ async def familiar_unbond(request: Request, bond_id: int, user: dict = Depends(r
 
 
 @staff_router.get("", response_class=HTMLResponse)
-async def staff_animals(request: Request, edit: int = 0, user: dict = Depends(require_staff)):
+async def staff_animals(request: Request, edit: int = 0, user: dict = Depends(require_permission("manage_companions"))):
     with get_db() as conn:
         return templates.TemplateResponse(request, "staff/familiars.html", _ctx(
             request, catalog=cp.catalog(conn), homebrew=cp.homebrew_enabled(conn), group_size=int((get_settings(conn) or {}).get('mawlai_group_size') or 0), edit=cp.get_animal(conn, edit) if edit else None))
 
 
 @staff_router.post("/toggle")
-async def staff_toggle(request: Request, user: dict = Depends(require_staff), _: None = Depends(csrf_protect)):
+async def staff_toggle(request: Request, user: dict = Depends(require_permission("manage_settings")), _: None = Depends(csrf_protect)):
     form = await request.form()
     with get_db() as conn:
         upsert_settings(conn, actor_id=str(user["id"]), homebrew_animals_enabled=1 if form.get("homebrew_animals_enabled") == "on" else 0)
@@ -150,7 +150,7 @@ async def staff_toggle(request: Request, user: dict = Depends(require_staff), _:
 
 
 @staff_router.post("/mawlai")
-async def staff_mawlai(request: Request, user: dict = Depends(require_staff), _: None = Depends(csrf_protect)):
+async def staff_mawlai(request: Request, user: dict = Depends(require_permission("manage_settings")), _: None = Depends(csrf_protect)):
     form = await request.form()
     try:
         n = max(0, min(12, int(form.get("mawlai_group_size") or 0)))
@@ -162,7 +162,7 @@ async def staff_mawlai(request: Request, user: dict = Depends(require_staff), _:
 
 
 @staff_router.post("/save")
-async def staff_save(request: Request, user: dict = Depends(require_staff), _: None = Depends(csrf_protect)):
+async def staff_save(request: Request, user: dict = Depends(require_permission("manage_companions")), _: None = Depends(csrf_protect)):
     form = await request.form()
     try:
         fid = int(form.get("id") or 0) or None
@@ -177,7 +177,7 @@ async def staff_save(request: Request, user: dict = Depends(require_staff), _: N
 
 
 @staff_router.post("/{familiar_id}/delete")
-async def staff_delete(request: Request, familiar_id: int, user: dict = Depends(require_staff), _: None = Depends(csrf_protect)):
+async def staff_delete(request: Request, familiar_id: int, user: dict = Depends(require_permission("manage_companions")), _: None = Depends(csrf_protect)):
     with get_db() as conn:
         ok = cp.delete_animal(conn, familiar_id)
     return _go(request, "/staff/familiars", "Removed." if ok else "Corebook animals can't be removed.", "success" if ok else "error")

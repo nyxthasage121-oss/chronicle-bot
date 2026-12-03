@@ -107,7 +107,7 @@ def test_in_memoriam_toggle_gates_the_choice(client_factory):
             "im_generation": "9th-8th"}, follow_redirects=False)
         assert last_mode("IM On") == "in_memoriam"
         # staff + dev toggle endpoints flip the stored flag
-        s = client_factory("staff")
+        s = client_factory("admin")
         s.post("/staff/settings", data={"_csrf": csrf(s), "creation_mode": "guided", "max_chars_per_player": "2"})
         with g() as conn:
             assert conn.execute("SELECT in_memoriam_enabled AS v FROM chronicle_settings").fetchone()["v"] == 0

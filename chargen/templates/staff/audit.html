@@ -3,6 +3,7 @@
 {% block content %}
 <div class="max-w-6xl">
   <p class="label-gold mb-1">Staff</p><h1 class="font-cinzel text-3xl text-bone-200 mb-4">Audit trail</h1>
+  {% include "staff/_checks_tabs.html" %}
   <form method="get" class="gilded-inset p-3 mb-4 flex flex-wrap items-end gap-3 font-garamond text-xs text-bone-500">
     <label>Who <select name="actor" class="text-sm"><option value="">anyone</option>{% for x in a.actors %}<option value="{{ x.actor_id }}" {{ 'selected' if f.actor == x.actor_id }}>{{ x.username or x.actor_id }}</option>{% endfor %}</select></label>
     <label>Action <select name="action" class="text-sm"><option value="">any</option>{% for x in a.actions %}<option {{ 'selected' if f.action == x }}>{{ x }}</option>{% endfor %}</select></label>

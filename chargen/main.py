@@ -96,11 +96,14 @@ def _ctx(request: Request, **extra) -> dict:
     except Exception:
         cs = {}
     s = request.session
+    from .deps import staff_role, permissions_of
+    role = staff_role(request) if s.get("user") else None
+    perms = permissions_of(request) if role else set()
     badges: dict = {}
     if s.get("user"):
         try:
             with get_db() as conn:
-                if s.get("is_staff") or s.get("is_dev"):
+                if role:
                     from .staff_tools import nav_counts
                     badges = nav_counts(conn)
                 uid = str((s.get("user") or {}).get("id") or "")
@@ -115,7 +118,9 @@ def _ctx(request: Request, **extra) -> dict:
         "badges": badges,
         "request": request,
         "current_user": s.get("user"),
-        "is_staff": bool(s.get("is_staff") or s.get("is_dev")),
+        "is_staff": role is not None,
+        "staff_role": role,
+        "perms": perms,
         "is_dev": bool(s.get("is_dev")),
         "is_owner": bool(s.get("is_owner")),
         "csrf_token": s.get("_csrf", ""),
@@ -166,7 +171,7 @@ async def landing(request: Request):
     return templates.TemplateResponse(request, "landing.html", _ctx(request))
 
 
-from .routes import auth, bot_api, boon_routes, companion_routes, coterie_routes, staff_tools_routes, dev, player, staff, transition_routes, xp_routes  # noqa: E402
+from .routes import access_routes, auth, bot_api, boon_routes, companion_routes, coterie_routes, staff_tools_routes, dev, player, staff, transition_routes, xp_routes  # noqa: E402
 
 app.include_router(auth.router)
 app.include_router(bot_api.router)
@@ -184,6 +189,7 @@ app.include_router(companion_routes.player_router)
 app.include_router(transition_routes.staff_router)
 app.include_router(transition_routes.player_router)
 app.include_router(xp_routes.player_router)
+app.include_router(access_routes.router)
 app.include_router(dev.router)
 
 if settings.DEV_LOGIN:

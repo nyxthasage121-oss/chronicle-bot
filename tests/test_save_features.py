@@ -314,7 +314,7 @@ def test_books_and_bans(client_factory):
     from chargen.db import get_db, upsert_settings
     from tests.conftest import csrf
     from tests.test_flow import raw_traits
-    st = client_factory("staff")
+    st = client_factory("admin")
     page = st.get("/staff/settings").text
     assert "Books in use" in page and "Banned items" in page and "Courts of the Damned" in page
     # staff turn off Courts of the Damned and ban Iron Will, via the real form

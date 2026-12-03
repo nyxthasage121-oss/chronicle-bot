@@ -3,6 +3,7 @@
 {% block content %}
 <div class="max-w-5xl">
   <p class="label-gold mb-1">Staff</p><h1 class="font-cinzel text-3xl text-bone-200 mb-4">What needs checking</h1>
+  {% include "staff/_checks_tabs.html" %}
   <div class="gilded p-5 mb-5"><p class="label-gold mb-2">Waiting on staff ({{ queue|length }})</p>
     {% for q in queue %}<p class="font-garamond text-sm text-bone-300 py-1 border-b border-ink-800"><span class="text-bone-500 text-xs">{{ q.kind }}</span> · <a class="underline" href="{{ q.link }}">{{ q.text }}</a>
       <span class="{{ 'text-blood-400' if q.age >= stale else 'text-bone-600' }} text-xs">· {{ q.age }} day{{ '' if q.age == 1 else 's' }} waiting</span></p>

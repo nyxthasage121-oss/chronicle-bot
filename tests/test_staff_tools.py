@@ -82,7 +82,7 @@ def test_player_dashboard_needs_you(client_factory):
 
 def test_staff_dev_split(client_factory):
     from tests.conftest import csrf
-    st, dv = client_factory("staff"), client_factory("dev")
+    st, dv = client_factory("admin"), client_factory("dev")
     assert "Chronicle Settings" in st.get("/staff/settings").text
     assert "Books in use" not in st.get("/staff").text and "Books in use" not in dv.get("/dev").text
     # dev save must not wipe what staff set

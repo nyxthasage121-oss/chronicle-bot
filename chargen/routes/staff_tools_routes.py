@@ -4,7 +4,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 
 from .. import staff_tools as st
 from ..db import get_db
-from ..deps import csrf_protect, require_auth, require_staff
+from ..deps import csrf_protect, require_auth, require_permission, require_staff
 from ..main import _ctx, templates
 
 staff_router = APIRouter(prefix="/staff", tags=["staff-tools"])
@@ -18,21 +18,21 @@ def _go(request, url, msg, kind="success"):
 
 @staff_router.get("/audit", response_class=HTMLResponse)
 async def audit_page(request: Request, actor: str = "", action: str = "", target: str = "", q: str = "", page: int = 1,
-                     user: dict = Depends(require_staff)):
+                     user: dict = Depends(require_permission("view_audit"))):
     with get_db() as conn:
         data = st.audit(conn, actor=actor, action=action, target=target, q=q.strip()[:80], page=page)
     return templates.TemplateResponse(request, "staff/audit.html", _ctx(request, a=data, f=dict(actor=actor, action=action, target=target, q=q)))
 
 
 @staff_router.get("/checklist", response_class=HTMLResponse)
-async def checklist_page(request: Request, user: dict = Depends(require_staff)):
+async def checklist_page(request: Request, user: dict = Depends(require_permission("rules_reports"))):
     with get_db() as conn:
         queue, ready = st.queue(conn), st.readiness(conn)
     return templates.TemplateResponse(request, "staff/checklist.html", _ctx(request, queue=queue, ready=ready, stale=st.STALE_DAYS))
 
 
 @staff_router.get("/rules-check", response_class=HTMLResponse)
-async def rules_check_page(request: Request, user: dict = Depends(require_staff)):
+async def rules_check_page(request: Request, user: dict = Depends(require_permission("rules_reports"))):
     with get_db() as conn:
         found, reports = st.rules_check(conn), st.reports(conn, "open")
         done = st.reports(conn, None)[:15]
@@ -40,7 +40,7 @@ async def rules_check_page(request: Request, user: dict = Depends(require_staff)
 
 
 @staff_router.post("/rules-check/report/{report_id}")
-async def resolve(request: Request, report_id: int, user: dict = Depends(require_staff), _: None = Depends(csrf_protect)):
+async def resolve(request: Request, report_id: int, user: dict = Depends(require_permission("rules_reports")), _: None = Depends(csrf_protect)):
     form = await request.form()
     with get_db() as conn:
         try:

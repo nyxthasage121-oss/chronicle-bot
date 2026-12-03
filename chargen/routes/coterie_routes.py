@@ -5,7 +5,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from .. import blanking
 from .. import coterie as co
 from ..db import get_character, get_db, list_characters, list_player_characters, upsert_settings
-from ..deps import csrf_protect, require_auth, require_staff
+from ..deps import csrf_protect, require_auth, require_permission, require_staff
 from ..main import _ctx, templates
 
 player_router = APIRouter(tags=["coterie"])
@@ -156,7 +156,7 @@ async def invite_answer(request: Request, invite_id: int, answer: str, user: dic
 # ── Staff ────────────────────────────────────────────────────────────────────
 
 @staff_router.get("", response_class=HTMLResponse)
-async def staff_coteries(request: Request, user: dict = Depends(require_staff)):
+async def staff_coteries(request: Request, user: dict = Depends(require_permission("manage_coteries"))):
     with get_db() as conn:
         allc = co.list_all(conn)
         for c in allc:
@@ -168,7 +168,7 @@ async def staff_coteries(request: Request, user: dict = Depends(require_staff)):
 
 
 def _staff_action(fn):
-    async def handler(request: Request, user: dict = Depends(require_staff), _: None = Depends(csrf_protect)):
+    async def handler(request: Request, user: dict = Depends(require_permission("manage_coteries")), _: None = Depends(csrf_protect)):
         form = await request.form()
         with get_db() as conn:
             try:
@@ -202,7 +202,7 @@ for _path, _fn in _S.items():
 
 
 @staff_router.post("/restore-blanks")
-async def restore_blanks(request: Request, user: dict = Depends(require_staff), _: None = Depends(csrf_protect)):
+async def restore_blanks(request: Request, user: dict = Depends(require_permission("manage_coteries")), _: None = Depends(csrf_protect)):
     form = await request.form()
     with get_db() as conn:
         n = blanking.restore(conn, str(user["id"]), coterie_id=_int(form.get("coterie_id")) or None)

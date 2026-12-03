@@ -5,7 +5,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from .. import boons as bn
 from .. import coterie as co
 from ..db import get_db, list_characters, list_player_characters
-from ..deps import csrf_protect, require_auth, require_staff
+from ..deps import csrf_protect, require_auth, require_permission, require_staff
 from ..main import _ctx, templates
 
 player_router = APIRouter(tags=["boons"])
@@ -79,7 +79,7 @@ player_router.post("/boons/{boon_id}/forgive")(_act(lambda c, i, u, f: (bn.close
 
 
 @staff_router.get("", response_class=HTMLResponse)
-async def staff_page(request: Request, user: dict = Depends(require_staff)):
+async def staff_page(request: Request, user: dict = Depends(require_permission("manage_boons"))):
     with get_db() as conn:
         ctx = dict(live=[b for b in bn.list_all(conn) if b["status"] in bn.LIVE], recent=[b for b in bn.list_all(conn) if b["status"] not in bn.LIVE][:20],
                    characters=list_characters(conn, queue="approved"), coteries=co.list_all(conn, "active"), tiers=bn.TIERS, sizes=bn.SIZES)
@@ -87,7 +87,7 @@ async def staff_page(request: Request, user: dict = Depends(require_staff)):
 
 
 @staff_router.post("/add")
-async def staff_add(request: Request, user: dict = Depends(require_staff), _: None = Depends(csrf_protect)):
+async def staff_add(request: Request, user: dict = Depends(require_permission("manage_boons")), _: None = Depends(csrf_protect)):
     f = await request.form()
     with get_db() as conn:
         try:
@@ -101,7 +101,7 @@ async def staff_add(request: Request, user: dict = Depends(require_staff), _: No
 
 
 @staff_router.post("/{boon_id}/close")
-async def staff_close(request: Request, boon_id: int, user: dict = Depends(require_staff), _: None = Depends(csrf_protect)):
+async def staff_close(request: Request, boon_id: int, user: dict = Depends(require_permission("manage_boons")), _: None = Depends(csrf_protect)):
     f = await request.form()
     with get_db() as conn:
         try:

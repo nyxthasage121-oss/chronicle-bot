@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Staff Access — Chargen{% endblock %}
+{% block content %}
+<div class="max-w-5xl">
+  <p class="label-gold mb-1">Admin</p><h1 class="font-cinzel text-3xl text-bone-200 mb-2">Staff Access</h1>
+  <p class="font-garamond text-sm text-bone-500 mb-6">Who is staff and what each role can do. The owner, dev members and anyone listed as Admin in the environment always have full access. People who are staff through a Discord role or the environment list start as <b>Staff</b> unless you set them here.</p>
+
+  <div class="gilded p-5 mb-6">
+    <p class="label-gold mb-3">People</p>
+    {% for p in people %}
+    <div class="flex flex-wrap items-center gap-3 py-2 border-b border-ink-800 font-garamond text-sm text-bone-300">
+      <span class="min-w-[10rem]">{{ p.label or p.username or p.discord_id }} <span class="text-bone-700 text-xs">{{ p.discord_id }}</span></span>
+      <form method="post" action="/staff/access/set" class="flex gap-2 items-center"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="discord_id" value="{{ p.discord_id }}">
+        <select name="role" class="bg-ink-900 border border-ink-700 text-bone-300 p-1 text-xs">{% for r in roles %}<option value="{{ r }}" {{ 'selected' if p.role == r }}>{{ role_labels[r] }}</option>{% endfor %}</select>
+        <button class="btn-ghost text-xs">Change</button></form>
+      <form method="post" action="/staff/access/remove" class="ml-auto"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="discord_id" value="{{ p.discord_id }}"><button class="text-xs text-blood-400 hover:text-blood-300">Remove</button></form>
+    </div>
+    {% else %}<p class="text-bone-600 italic text-sm">No one has been given a role here yet.</p>{% endfor %}
+    <form method="post" action="/staff/access/set" class="flex flex-wrap gap-2 mt-4"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+      <input name="discord_id" required placeholder="Discord user ID" class="bg-ink-900 border border-ink-700 text-bone-300 p-1 text-sm">
+      <input name="label" placeholder="Name / note" class="bg-ink-900 border border-ink-700 text-bone-300 p-1 text-sm">
+      <select name="role" class="bg-ink-900 border border-ink-700 text-bone-300 p-1 text-sm">{% for r in roles %}<option value="{{ r }}" {{ 'selected' if r == 'staff' }}>{{ role_labels[r] }}</option>{% endfor %}</select>
+      <button class="btn-send text-xs">Add</button></form>
+  </div>
+
+  <form method="post" action="/staff/access/matrix" class="gilded p-5">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <p class="label-gold mb-1">What each role can do</p>
+    <p class="font-garamond text-xs text-bone-500 mb-3">Tick to give a responsibility to Helpers or Staff. Admin always has everything, and the two Admin-only items can't be handed down.</p>
+    <table class="w-full text-sm font-garamond text-bone-300">
+      <tr class="text-xs text-bone-600"><th class="text-left py-1">Responsibility</th><th class="w-20">Helper</th><th class="w-20">Staff</th><th class="w-20">Admin</th></tr>
+      {% for key, label in all_perms.items() %}
+      <tr class="border-t border-ink-800 text-center"><td class="text-left py-2">{{ label }}</td>
+        {% for r in ['helper','staff'] %}<td>{% if key in admin_only %}<span class="text-bone-700">—</span>{% else %}<input type="checkbox" name="perm_{{ r }}" value="{{ key }}" {{ 'checked' if key in grid[r] }} class="accent-[#8B1A1A]">{% endif %}</td>{% endfor %}
+        <td><span class="text-gold-400">●</span></td></tr>
+      {% endfor %}
+    </table>
+    <button class="btn-send text-xs mt-4">Save</button>
+  </form>
+</div>
+{% endblock %}

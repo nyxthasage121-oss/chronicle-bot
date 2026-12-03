@@ -33,6 +33,7 @@ class Settings:
     #   staff  — Discord roles in STAFF_ROLE_IDS, or IDs in STAFF_IDS.
     OWNER_IDS: set[str] = _ids("CHARGEN_OWNER_IDS")
     STAFF_IDS: set[str] = _ids("CHARGEN_STAFF_IDS")
+    ADMIN_IDS: set[str] = _ids("CHARGEN_ADMIN_IDS")  # staff who start as Admin
     STAFF_ROLE_IDS: set[int] = {int(x) for x in _ids("STAFF_ROLE_IDS") if x.isdigit()}
 
     HTTPS_ONLY: bool = os.getenv("RAILWAY_ENVIRONMENT") is not None or \

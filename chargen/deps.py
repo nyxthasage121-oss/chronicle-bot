@@ -30,12 +30,61 @@ def _refresh_dev(request: Request) -> None:
             s["is_staff"] = bool(s.get("staff_base"))
 
 
-def require_staff(request: Request, user: dict = Depends(require_auth)) -> dict:
-    """Staff site. Dev-site members are staff too (they work from the same data)."""
+def staff_role(request: Request) -> str | None:
+    """helper | staff | admin | None. Owner and dev count as admin. A role set on the Staff Access page
+    wins; otherwise Discord-role/ID staff are 'staff' (or 'admin' if listed in CHARGEN_ADMIN_IDS).
+    Looked up on every request so a change takes effect immediately."""
+    cached = getattr(request.state, "_role", "unset")
+    if cached != "unset":
+        return cached
     _refresh_dev(request)
-    if not (request.session.get("is_staff") or request.session.get("is_dev")):
+    s = request.session
+    uid = str((s.get("user") or {}).get("id", ""))
+    role = None
+    if s.get("is_owner") or s.get("is_dev"):
+        role = "admin"
+    elif uid:
+        from .config import settings
+        from .db import get_db
+        from .permissions import db_role
+        with get_db() as conn:
+            role = db_role(conn, uid)
+        if role is None and s.get("staff_base"):
+            role = "admin" if uid in settings.ADMIN_IDS else "staff"
+    request.state._role = role
+    return role
+
+
+def permissions_of(request: Request) -> set[str]:
+    cached = getattr(request.state, "_perms", None)
+    if cached is not None:
+        return cached
+    role = staff_role(request)
+    if role is None:
+        perms: set[str] = set()
+    else:
+        from .db import get_db
+        from .permissions import role_perms
+        with get_db() as conn:
+            perms = role_perms(conn, role)
+    request.state._perms = perms
+    return perms
+
+
+def require_staff(request: Request, user: dict = Depends(require_auth)) -> dict:
+    """Any staff member (helper, staff, admin). Dev-site members count as admin."""
+    if staff_role(request) is None:
         raise HTTPException(status_code=403, detail="Staff access required")
     return user
+
+
+def require_permission(permission: str):
+    """403 unless the viewer's role holds this permission. Implies require_staff."""
+    def _check(request: Request, user: dict = Depends(require_staff)) -> dict:
+        if permission not in permissions_of(request):
+            raise HTTPException(status_code=403, detail="Your staff role doesn't include this. Ask an Admin.")
+        return user
+    return _check
 
 
 def require_dev(request: Request, user: dict = Depends(require_auth)) -> dict:

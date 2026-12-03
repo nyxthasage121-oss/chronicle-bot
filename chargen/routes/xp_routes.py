@@ -4,7 +4,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 from .. import xp
 from ..db import get_settings, get_character, get_character_for_player, get_db, list_characters, upsert_settings
-from ..deps import csrf_protect, require_auth, require_staff
+from ..deps import csrf_protect, require_auth, require_permission, require_staff
 from ..main import _ctx, templates
 from ..xp_rules import HUMANITY_CONDITIONS
 
@@ -144,7 +144,7 @@ async def wish_send(request: Request, character_id: int, item_id: int, user: dic
 # ── Staff ────────────────────────────────────────────────────────────────────
 
 @staff_router.get("", response_class=HTMLResponse)
-async def staff_xp(request: Request, user: dict = Depends(require_staff)):
+async def staff_xp(request: Request, user: dict = Depends(require_permission("approve_xp"))):
     with get_db() as conn:
         ctx = dict(claims=xp.list_claims(conn, status="pending"), spends=xp.list_spends(conn, status="pending"),
                    periods=xp.list_periods(conn, 12), criteria=xp.list_criteria(conn), period=xp.active_period(conn),
@@ -174,7 +174,7 @@ def _back(request: Request, msg: str, kind: str = "success"):
 
 
 @staff_router.post("/claims/{claim_id}/approve")
-async def claim_approve(request: Request, claim_id: int, user: dict = Depends(require_staff), _: None = Depends(csrf_protect)):
+async def claim_approve(request: Request, claim_id: int, user: dict = Depends(require_permission("approve_xp")), _: None = Depends(csrf_protect)):
     form = await request.form()
     award = form.get("award")
     with get_db() as conn:
@@ -186,7 +186,7 @@ async def claim_approve(request: Request, claim_id: int, user: dict = Depends(re
 
 
 @staff_router.post("/claims/{claim_id}/reject")
-async def claim_reject(request: Request, claim_id: int, user: dict = Depends(require_staff), _: None = Depends(csrf_protect)):
+async def claim_reject(request: Request, claim_id: int, user: dict = Depends(require_permission("approve_xp")), _: None = Depends(csrf_protect)):
     form = await request.form()
     with get_db() as conn:
         try:
@@ -197,7 +197,7 @@ async def claim_reject(request: Request, claim_id: int, user: dict = Depends(req
 
 
 @staff_router.post("/spends/{spend_id}/approve")
-async def spend_approve(request: Request, spend_id: int, user: dict = Depends(require_staff), _: None = Depends(csrf_protect)):
+async def spend_approve(request: Request, spend_id: int, user: dict = Depends(require_permission("approve_xp")), _: None = Depends(csrf_protect)):
     with get_db() as conn:
         try:
             s = xp.approve_spend(conn, spend_id, str(user["id"]))
@@ -207,7 +207,7 @@ async def spend_approve(request: Request, spend_id: int, user: dict = Depends(re
 
 
 @staff_router.post("/spends/{spend_id}/reject")
-async def spend_reject(request: Request, spend_id: int, user: dict = Depends(require_staff), _: None = Depends(csrf_protect)):
+async def spend_reject(request: Request, spend_id: int, user: dict = Depends(require_permission("approve_xp")), _: None = Depends(csrf_protect)):
     form = await request.form()
     with get_db() as conn:
         try:
@@ -218,7 +218,7 @@ async def spend_reject(request: Request, spend_id: int, user: dict = Depends(req
 
 
 @staff_router.post("/periods")
-async def period_create(request: Request, user: dict = Depends(require_staff), _: None = Depends(csrf_protect)):
+async def period_create(request: Request, user: dict = Depends(require_permission("xp_setup")), _: None = Depends(csrf_protect)):
     form = await request.form()
     with get_db() as conn:
         try:
@@ -229,14 +229,14 @@ async def period_create(request: Request, user: dict = Depends(require_staff), _
 
 
 @staff_router.post("/periods/{period_id}/activate")
-async def period_activate(request: Request, period_id: int, user: dict = Depends(require_staff), _: None = Depends(csrf_protect)):
+async def period_activate(request: Request, period_id: int, user: dict = Depends(require_permission("xp_setup")), _: None = Depends(csrf_protect)):
     with get_db() as conn:
         xp.set_active_period(conn, period_id, str(user["id"]))
     return _back(request, "Period is now the open one.")
 
 
 @staff_router.post("/criteria")
-async def criterion_save(request: Request, user: dict = Depends(require_staff), _: None = Depends(csrf_protect)):
+async def criterion_save(request: Request, user: dict = Depends(require_permission("xp_setup")), _: None = Depends(csrf_protect)):
     form = await request.form()
     cid = form.get("id")
     with get_db() as conn:
@@ -252,7 +252,7 @@ async def criterion_save(request: Request, user: dict = Depends(require_staff), 
 
 
 @staff_router.post("/adjust")
-async def adjust(request: Request, user: dict = Depends(require_staff), _: None = Depends(csrf_protect)):
+async def adjust(request: Request, user: dict = Depends(require_permission("adjust_xp")), _: None = Depends(csrf_protect)):
     form = await request.form()
     with get_db() as conn:
         try:
@@ -264,7 +264,7 @@ async def adjust(request: Request, user: dict = Depends(require_staff), _: None 
 
 
 @staff_router.post("/cap")
-async def cap(request: Request, user: dict = Depends(require_staff), _: None = Depends(csrf_protect)):
+async def cap(request: Request, user: dict = Depends(require_permission("manage_settings")), _: None = Depends(csrf_protect)):
     form = await request.form()
     try:
         amount = max(1, min(5000, int(form.get("xp_cap_amount") or 350)))
@@ -277,7 +277,7 @@ async def cap(request: Request, user: dict = Depends(require_staff), _: None = D
 
 
 @staff_router.post("/loresheet-limit")
-async def loresheet_limit(request: Request, user: dict = Depends(require_staff), _: None = Depends(csrf_protect)):
+async def loresheet_limit(request: Request, user: dict = Depends(require_permission("manage_settings")), _: None = Depends(csrf_protect)):
     form = await request.form()
     try:
         amount = max(1, min(50, int(form.get("loresheet_limit") or 3)))

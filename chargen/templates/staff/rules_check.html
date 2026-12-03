@@ -3,6 +3,7 @@
 {% block content %}
 <div class="max-w-5xl">
   <p class="label-gold mb-1">Staff</p><h1 class="font-cinzel text-3xl text-bone-200 mb-1">Rules check</h1>
+  {% include "staff/_checks_tabs.html" %}
   <p class="font-garamond text-bone-500 mb-4">Every active character is re-checked against the rules as they stand now: powers vs. dots, restricted or banned items, Attribute range, XP adding up. Creation-only spreads aren't checked, because XP changes them on purpose.</p>
   <div class="gilded p-5 mb-5"><p class="label-gold mb-2">Characters with problems ({{ found|length }})</p>
     {% for r in found %}<div class="py-2 border-b border-ink-800 font-garamond text-sm"><a class="text-bone-100 underline" href="/staff/characters/{{ r.char.id }}">{{ r.char.name }}</a>

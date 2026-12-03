@@ -24,7 +24,7 @@
       <a href="/staff/checklist" class="flex justify-between py-2 border-b border-ink-800 hover:text-gold-400 text-bone-300 font-garamond"><span>Waiting on staff</span><span>{{ n_todo }}</span></a>
       <a href="/staff/checklist" class="flex justify-between py-2 border-b border-ink-800 hover:text-gold-400 text-bone-300 font-garamond"><span>Characters with something outstanding</span><span>{{ n_out }}</span></a>
       <a href="/staff/rules-check" class="flex justify-between py-2 border-b border-ink-800 hover:text-gold-400 text-bone-300 font-garamond"><span>Open rules reports</span><span>{{ n_reports }}</span></a>
-      <a href="/staff/settings" class="block mt-4 text-xs text-bone-500 hover:text-gold-400 underline">Chronicle settings →</a>
+      {% if "manage_settings" in perms %}<a href="/staff/settings" class="block mt-4 text-xs text-bone-500 hover:text-gold-400 underline">Chronicle settings →</a>{% endif %}
     </div>
   </div>
 </div>

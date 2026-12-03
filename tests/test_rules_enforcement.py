@@ -97,7 +97,7 @@ def test_wizard_rejects_unmet_amalgam_power(client_factory):
 
 
 def test_predator_lock_and_unlock(client_factory):
-    player, staff = client_factory("player"), client_factory("staff")
+    player, staff = client_factory("player"), client_factory("admin")
     page = player.get("/characters/new").text
     assert '<option value="Tithe Collector">' not in page
     r = staff.post("/staff/settings", data={"_csrf": csrf(staff), "creation_mode": "guided",
