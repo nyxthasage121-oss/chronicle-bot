@@ -181,6 +181,7 @@
           {% if 'manage_settings' in perms or 'manage_staff' in perms %}
           <p class="label-gold px-2 pt-3 pb-1 opacity-80">Admin</p>
           {% if 'manage_settings' in perms %}<a href="/staff/settings" class="nav-link {{ 'active' if _p.startswith('/staff/settings') }}">Settings</a>{% endif %}
+          {% if 'manage_settings' in perms %}<a href="/staff/nights" class="nav-link {{ 'active' if _p.startswith('/staff/nights') }}">Night Cycles</a>{% endif %}
           {% if 'manage_staff' in perms %}<a href="/staff/access" class="nav-link {{ 'active' if _p.startswith('/staff/access') }}">Staff Access</a>{% endif %}
           {% endif %}
           {% endif %}

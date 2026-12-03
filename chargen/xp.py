@@ -37,6 +37,8 @@ def list_periods(conn, limit: int = 30) -> list[dict]:
 
 
 def active_period(conn) -> dict | None:
+    from .nights import sync_throttled
+    sync_throttled(conn)
     return conn.execute("SELECT * FROM play_periods WHERE is_active=1 ORDER BY id DESC LIMIT 1").fetchone()
 
 
@@ -104,7 +106,7 @@ def summary(conn, char: dict) -> dict:
     earned = int(char["xp_total"]) - int(char.get("creation_xp") or 0)
     return {"total": int(char["xp_total"]), "spent": int(char["xp_spent"]), "available": int(char["xp_total"]) - int(char["xp_spent"]),
             "pending": pending, "spendable": max(0, int(char["xp_total"]) - int(char["xp_spent"]) - pending),
-            "earned": earned, "cap_on": cap_on, "cap": cap, "cap_left": max(0, cap - earned) if cap_on else None,
+            "earned": earned, "nights": __import__("chargen.nights", fromlist=["x"]).nights_played(conn, char["id"]), "cap_on": cap_on, "cap": cap, "cap_left": max(0, cap - earned) if cap_on else None,
             "retirement_eligible_at": char.get("retirement_eligible_at")}
 
 

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Night Cycles — Chargen{% endblock %}
+{% block content %}
+<div class="max-w-4xl">
+  <p class="label-gold mb-1">Admin</p><h1 class="font-cinzel text-3xl text-bone-200 mb-2">Night Cycles</h1>
+  <p class="font-garamond text-sm text-bone-500 mb-6">A schedule opens each play period for you, so XP claims always have the right night to attach to. Nights played is the number of periods in which a character has an approved claim. You can still open a period by hand on the XP Queue.</p>
+
+  {% for s in schedules %}
+  <form method="post" action="/staff/nights/save" class="gilded p-5 mb-4 grid md:grid-cols-2 gap-3 font-garamond text-sm text-bone-300">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="id" value="{{ s.id }}">
+    <label>Name <input name="name" value="{{ s.name }}" class="w-full text-sm" required></label>
+    <label>Period label <input name="label_pattern" value="{{ s.label_pattern }}" class="w-full text-sm"><span class="text-xs text-bone-600">{n} = counter, {date} = opening date</span></label>
+    <label>A new night every <input type="number" name="cadence_days" min="1" max="120" value="{{ s.cadence_days }}" class="w-20 text-sm"> days</label>
+    <label>First night <input type="date" name="anchor_date" value="{{ s.anchor_date }}" class="text-sm" required></label>
+    <label>Stays open for <input type="number" name="open_days" min="1" max="120" value="{{ s.open_days }}" class="w-20 text-sm"> days</label>
+    <label class="flex items-center gap-2"><input type="checkbox" name="enabled" {{ 'checked' if s.enabled }} class="accent-[#8B1A1A]"> Running</label>
+    <div class="flex gap-3 md:col-span-2"><button class="btn-send text-xs">Save</button>
+      <button formaction="/staff/nights/{{ s.id }}/delete" class="text-xs text-blood-400 hover:text-blood-300" onclick="return confirm('Remove this schedule? Periods it made are kept.')">Remove</button></div>
+  </form>
+  {% else %}<p class="text-bone-600 italic font-garamond mb-4">No schedule yet. Add one below and the first period opens right away.</p>{% endfor %}
+
+  <form method="post" action="/staff/nights/save" class="gilded-inset p-5 mb-6 grid md:grid-cols-2 gap-3 font-garamond text-sm text-bone-300">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}"><p class="label-gold md:col-span-2">Add a schedule</p>
+    <label>Name <input name="name" value="Game nights" class="w-full text-sm" required></label>
+    <label>Period label <input name="label_pattern" value="Night {n}" class="w-full text-sm"></label>
+    <label>A new night every <input type="number" name="cadence_days" value="14" min="1" max="120" class="w-20 text-sm"> days</label>
+    <label>First night <input type="date" name="anchor_date" value="{{ today }}" class="text-sm" required></label>
+    <label>Stays open for <input type="number" name="open_days" value="14" min="1" max="120" class="w-20 text-sm"> days</label>
+    <input type="hidden" name="enabled" value="on">
+    <div class="md:col-span-2"><button class="btn-send text-xs">Add schedule</button></div>
+  </form>
+
+  <div class="gilded p-5"><p class="label-gold mb-2">Recent periods</p>
+    {% for p in periods %}<p class="font-garamond text-sm text-bone-400 py-0.5">{{ p.label }} <span class="text-bone-600">{{ p.opens_at }} → {{ p.closes_at }}</span>{% if p.is_active %} <span class="text-gold-400">open now</span>{% endif %}{% if p.schedule_id %} <span class="text-bone-700 text-xs">auto</span>{% endif %}</p>{% else %}<p class="italic text-bone-600">None yet.</p>{% endfor %}</div>
+</div>
+{% endblock %}

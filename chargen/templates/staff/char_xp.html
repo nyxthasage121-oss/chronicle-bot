@@ -6,7 +6,7 @@
   <h1 class="font-cinzel text-3xl text-bone-200 mb-4">XP history</h1>
   <div class="gilded-inset p-4 mb-5 flex flex-wrap gap-x-8 gap-y-1 font-garamond text-sm text-bone-300">
     <span><span class="label-gold">Total</span> {{ s.total }}</span><span><span class="label-gold">Spent</span> {{ s.spent }}</span>
-    <span><span class="label-gold">Available</span> {{ s.available }}</span><span><span class="label-gold">Waiting on approval</span> {{ s.pending }}</span>
+    <span><span class="label-gold">Available</span> {{ s.available }}</span><span><span class="label-gold">Nights played</span> {{ s.nights }}</span><span><span class="label-gold">Waiting on approval</span> {{ s.pending }}</span>
     {% if s.cap_on %}<span><span class="label-gold">Cap</span> {{ s.earned }} of {{ s.cap }} earned</span>{% endif %}</div>
   {% if 'adjust_xp' in perms %}<form method="post" action="/staff/xp/adjust" class="gilded-inset p-3 mb-5 flex flex-wrap gap-2 items-center">
     <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="character_id" value="{{ c.id }}">

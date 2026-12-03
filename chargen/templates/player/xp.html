@@ -7,7 +7,7 @@
   {% if not c.is_approved %}<p class="font-garamond text-blood-400 mb-4">This character has to be approved before it can earn or spend XP.</p>{% endif %}
 
   <div class="gilded p-4 mb-5 grid grid-cols-2 sm:grid-cols-5 gap-3 text-center">
-    {% for label, val in [('Total XP', summary.total), ('Spent', summary.spent), ('Available', summary.available), ('Waiting on staff', summary.pending), ('You can spend', summary.spendable)] %}
+    {% for label, val in [('Total XP', summary.total), ('Spent', summary.spent), ('Available', summary.available), ('Waiting on staff', summary.pending), ('You can spend', summary.spendable), ('Nights played', summary.nights)] %}
     <div><p class="font-cinzel text-2xl {{ 'text-gold-400' if label == 'You can spend' else 'text-bone-200' }}">{{ val }}</p>
       <p class="font-cinzel text-[0.55rem] tracking-[0.25em] uppercase text-bone-600">{{ label }}</p></div>{% endfor %}
   </div>
