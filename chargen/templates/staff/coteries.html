@@ -5,6 +5,9 @@
 <div class="max-w-6xl">
   <h1 class="font-cinzel text-3xl text-bone-200 mb-4">Coteries</h1>
 
+  <form method="post" action="/staff/coteries/restore-blanks" class="gilded p-4 mb-5 flex items-center gap-3">{{ hid('_csrf', csrf_token) }}
+    <span class="font-garamond text-sm text-bone-300">Blanked Backgrounds come back by themselves the next day. Restore every blanked Background (characters and coteries) now:</span>
+    <button class="btn-ghost text-xs">Restore all</button></form>
   <div class="gilded p-5 mb-5"><p class="label-gold mb-2">Waiting for sign-off ({{ signoff|length }})</p>
     {% for c in signoff %}<div class="border-b border-ink-800 py-3">
       <p class="font-garamond text-bone-200">{{ c.name }} <span class="text-bone-500 text-sm">· {{ c.members | map(attribute='character_name') | join(', ') }}</span></p>

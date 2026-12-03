@@ -35,6 +35,12 @@
   </div>
 
   {% if forming and me %}
+  {% if shared_bgs and me %}<div class="gilded p-5 mb-5"><p class="label-gold mb-1">Shared Backgrounds · tonight</p>
+    <p class="font-garamond text-xs text-bone-500 mb-2">Blanking takes dots away from the whole coterie until tomorrow.</p>
+    {% for b in shared_bgs %}<div class="flex items-center justify-between py-1 font-garamond text-sm text-bone-300">
+      <span>{{ b.name }} <span class="{{ 'text-blood-400' if b.blanked else 'text-gold-400' }}">{{ b.available }} / {{ b.dots }}</span>{% if b.blanked %}<span class="text-bone-600 text-xs"> ({{ b.blanked }} blanked)</span>{% endif %}</span>
+      {% if b.available %}<form method="post" action="/coteries/{{ co.id }}/blank" class="inline-flex items-center gap-1"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="name" value="{{ b.name }}">
+        <input type="number" name="dots" min="1" max="{{ b.available }}" value="1" class="text-xs w-14 text-center"><button class="btn-ghost text-xs">Blank</button></form>{% endif %}</div>{% endfor %}</div>{% endif %}
   <div class="gilded p-5 mb-5" x-data='{kind: "chasse"}'><p class="label-gold mb-1">Coterie pool</p>
     <p class="font-garamond text-sm text-bone-500 mb-3">{{ budget.left }} dot(s) left of {{ budget.total }}
       ({{ budget.rules.per_member }} per player{% if budget.rules.bonus_pool %} + {{ budget.rules.bonus_pool }} bonus{% endif %}{% if budget.bonus %} + {{ budget.bonus }} from Flaws{% endif %}{% if budget.personal %} + {{ budget.personal }} donated{% endif %}).

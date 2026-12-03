@@ -2,6 +2,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
+from .. import blanking
 from .. import coterie as co
 from ..db import get_character, get_db, list_characters, list_player_characters, upsert_settings
 from ..deps import csrf_protect, require_auth, require_staff
@@ -73,7 +74,7 @@ async def coterie_page(request: Request, coterie_id: int, user: dict = Depends(r
         ctx = dict(co=c, me=me, leader=bool(me and co.is_leader(conn, coterie_id, me["id"])), members=co.members(conn, coterie_id),
                    traits=co.traits(conn, coterie_id), sheet=co.sheet(conn, coterie_id), budget=co.budget(conn, coterie_id), avail=co.available(conn, coterie_id),
                    invites=co.invites_for_coterie(conn, coterie_id), candidates=candidates, cap=co.max_members(conn),
-                   advances=co.advances(conn, coterie_id), avail_all=co.available(conn, coterie_id), my_backgrounds=[b for b in ((me or {}).get("sheet_json") or {}).get("backgrounds", []) if isinstance(b, dict)])
+                   shared_bgs=blanking.coterie_backgrounds(conn, coterie_id), advances=co.advances(conn, coterie_id), avail_all=co.available(conn, coterie_id), my_backgrounds=[b for b in ((me or {}).get("sheet_json") or {}).get("backgrounds", []) if isinstance(b, dict)])
     return templates.TemplateResponse(request, "player/coterie.html", _ctx(request, **ctx))
 
 
@@ -122,6 +123,10 @@ def _a_donate(conn, cid, me, f, u):
     co.request_donation(conn, cid, me["id"], f.get("background") or "", _int(f.get("dots"), 1)); return "Sent to staff to approve."
 
 
+def _a_blank(conn, cid, me, f, u):
+    return blanking.blank_coterie(conn, cid, f.get("name") or "", _int(f.get("dots"), 1), u["id"])
+
+
 def _a_advance(conn, cid, me, f, u):
     co.request_advance(conn, cid, me["id"], f.get("kind") or "", f.get("name"), f.get("project") or "")
     return "Sent to staff. Staff confirm the project was completed before the dot is added."
@@ -129,7 +134,7 @@ def _a_cancel_adv(conn, cid, me, f, u):
     co.cancel_advance(conn, _int(f.get("advance_id")), me["id"]); return "Request cancelled."
 
 
-for _path, _fn in {"advance": _a_advance, "cancel-advance": _a_cancel_adv, "dots": _a_dots, "flaw": _a_flaw, "personal": _a_personal, "agree": _a_agree, "remove": _a_remove, "submit": _a_submit, "invite": _a_invite,
+for _path, _fn in {"blank": _a_blank, "advance": _a_advance, "cancel-advance": _a_cancel_adv, "dots": _a_dots, "flaw": _a_flaw, "personal": _a_personal, "agree": _a_agree, "remove": _a_remove, "submit": _a_submit, "invite": _a_invite,
                    "cancel-invite": _a_cancel, "details": _a_details, "leave": _a_leave, "donate": _a_donate}.items():
     player_router.post(f"/coteries/{{coterie_id}}/{_path}")(_member_action(_fn))
 
@@ -194,3 +199,11 @@ _S = {
 }
 for _path, _fn in _S.items():
     staff_router.post(f"/{_path}")(_staff_action(_fn))
+
+
+@staff_router.post("/restore-blanks")
+async def restore_blanks(request: Request, user: dict = Depends(require_staff), _: None = Depends(csrf_protect)):
+    form = await request.form()
+    with get_db() as conn:
+        n = blanking.restore(conn, str(user["id"]), coterie_id=_int(form.get("coterie_id")) or None)
+    return _go(request, "/staff/coteries", f"Restored {n} blanked Background entr{'y' if n == 1 else 'ies'}.")

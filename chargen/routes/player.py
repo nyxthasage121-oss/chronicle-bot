@@ -1489,6 +1489,12 @@ async def character_new(request: Request, user: dict = Depends(require_auth)):
         errors=[], form={}, preview=preview, **_wizard_extras()))
 
 
+def _bg_blanks(char):
+    from .. import blanking
+    with get_db() as conn:
+        return blanking.character_backgrounds(conn, char) if char.get("is_approved") else []
+
+
 @router.get("/characters/{character_id}", response_class=HTMLResponse)
 async def character_detail(request: Request, character_id: int,
                            user: dict = Depends(require_auth)):
@@ -1497,11 +1503,28 @@ async def character_detail(request: Request, character_id: int,
     if not char:
         raise HTTPException(status_code=404)
     return templates.TemplateResponse(request, "player/character_detail.html", _ctx(
-        request, c=char, state=char_state(char), sheet=char.get("sheet_json") or {},
+        request, c=char, state=char_state(char), sheet=char.get("sheet_json") or {}, bg_blanks=_bg_blanks(char),
         today=__import__('chargen.predator', fromlist=['today']).today(),
         curse_bane=next(((e.get('detail') + (' (half severity)' if 'Caitiff' in e.get('name', '') else ''), (_v5.V5_CLAN_INFO.get(_v5.clan_slug(e.get('detail') or '')) or {}).get('bane'))
                          for e in (char.get('sheet_json') or {}).get('flaws', []) if isinstance(e, dict) and str(e.get('name', '')).startswith('Clan Curse') and e.get('detail')), None),
         clan_bane=(_v5.V5_CLAN_INFO.get(_v5.clan_slug(char.get("clan") or "")) or {}).get("bane")))
+
+
+@router.post("/characters/{character_id}/backgrounds/blank")
+async def blank_background(request: Request, character_id: int, user: dict = Depends(require_auth),
+                           _: None = Depends(csrf_protect)):
+    from .. import blanking
+    form = await request.form()
+    with get_db() as conn:
+        char = get_character_for_player(conn, character_id, user["id"])
+        if not char:
+            raise HTTPException(status_code=404)
+        try:
+            msg, kind = blanking.blank_character(conn, char, form.get("name") or "", int(form.get("dots") or 1), str(user["id"])), "success"
+        except (ValueError, TypeError) as e:
+            msg, kind = str(e) or "Check the number of dots.", "error"
+    request.session["flash"] = [{"kind": kind, "message": msg}]
+    return RedirectResponse(url=f"/characters/{character_id}", status_code=303)
 
 
 # ── After creation: narrative edits only (stats move via approved XP spends) ──

@@ -12,6 +12,16 @@
   <div class="gilded-inset border-l-2 border-gold p-3 mb-4"><p class="label-gold">Newly Embraced</p>
     <p class="font-garamond text-bone-300">You can pick your Predator Type from <strong>{{ c.predator_available_at }}</strong> (after one Downtime period). {% if c.predator_available_at <= today %}<a class="underline text-gold-400" href="/characters/{{ c.id }}/predator">Pick it now</a>.{% else %}<a class="underline" href="/characters/{{ c.id }}/predator">Details</a>.{% endif %}{% if clan_bane %} Your clan Bane applies from the Embrace: {{ clan_bane }}{% endif %}</p></div>
   {% endif %}
+  {% if bg_blanks %}
+  <div class="gilded p-5 mb-5"><p class="label-gold mb-1">Blanking Backgrounds</p>
+    <p class="font-garamond text-xs text-bone-500 mb-2">Knock some dots of a Background out for the night (a failed hunt, a Lasombra's shadow…). Blanked dots come back tomorrow.</p>
+    <table class="w-full font-garamond text-sm"><tr class="label-gold text-[0.6rem] text-left"><th>Background</th><th>Total</th><th>Blanked</th><th>Available</th><th></th></tr>
+    {% for b in bg_blanks %}<tr class="border-t border-ink-800"><td class="py-1 text-bone-300">{{ b.name }}</td><td>{{ b.dots }}</td>
+      <td class="{{ 'text-blood-400' if b.blanked else 'text-bone-600' }}">{{ b.blanked }}</td><td class="{{ 'text-gold-400' if b.available else 'text-bone-700' }}">{{ b.available }}</td>
+      <td class="text-right">{% if b.available %}<form method="post" action="/characters/{{ c.id }}/backgrounds/blank" class="inline-flex items-center gap-1">
+        <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="name" value="{{ b.name }}">
+        <input type="number" name="dots" min="1" max="{{ b.available }}" value="1" class="text-xs w-14 text-center"><button class="btn-ghost text-xs">Blank</button></form>{% endif %}</td></tr>{% endfor %}</table></div>
+  {% endif %}
   {% if curse_bane and curse_bane[1] %}<div class="gilded-inset border-l-2 border-gold p-3 mb-4"><p class="label-gold">Clan Curse — {{ curse_bane[0] }} Bane{{ '' if 'half' in curse_bane[0] else ' (severity 1)' }}</p><p class="font-garamond text-bone-300">{{ curse_bane[1] }}</p></div>{% endif %}
   {% if state == 'returned' %}<div class="gilded-inset border-l-2 border-blood-bright p-3 mb-4"><p class="label-gold">Returned by staff</p><p class="font-garamond text-bone-300">{{ c.rejection_reason }}</p></div>{% endif %}
   <div class="flex gap-2 mb-5">
