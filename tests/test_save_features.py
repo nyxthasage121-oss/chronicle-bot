@@ -148,3 +148,26 @@ def test_pdf_and_print(client_factory):
     assert other.get(f"/characters/{cid}/sheet.pdf").status_code == 404
     assert other.get(f"/characters/{cid}/print").status_code == 404
     assert p.get(f"/staff/characters/{cid}/sheet.pdf").status_code == 403
+
+
+def test_damaged_draft_is_kept_not_overwritten(client_factory):
+    p = client_factory("player")
+    did = autosave(p, name="Broken", clan="brujah", attr_strength="4").json()["draft_id"]
+    with get_db() as conn:
+        conn.execute("UPDATE characters SET sheet_json=? WHERE id=?", ('{"attr_strength": 4, "oops', did))
+        assert get_character(conn, did)["sheet_corrupt"] is True
+    # The wizard still opens, with a warning banner
+    page = p.get(f"/characters/{did}/resume-draft")
+    assert page.status_code == 200 and "couldn&#39;t be loaded" in page.text or "couldn't be loaded" in page.text
+    # A later autosave replaces the sheet but keeps the damaged text
+    assert autosave(p, name="Broken", clan="brujah", draft_id=str(did), attr_strength="3").json()["ok"]
+    with get_db() as conn:
+        ch = get_character(conn, did)
+        assert ch["sheet_json"]["attr_strength"] == 3
+        assert ch["sheet_backup"] == '{"attr_strength": 4, "oops'
+    # Staff are warned and can read the raw text
+    staff = client_factory("staff")
+    with get_db() as conn:
+        conn.execute("UPDATE characters SET is_draft=0, status='submitted' WHERE id=?", (did,))
+    r = staff.get(f"/staff/characters/{did}")
+    assert r.status_code == 200 and "Damaged sheet data" in r.text and "oops" in r.text

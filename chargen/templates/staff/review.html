@@ -16,6 +16,9 @@
     <a class="btn-ghost text-xs" href="/staff/characters/{{ c.id }}/sheet.pdf" target="_blank">Official V5 sheet (PDF)</a>
     <a class="btn-ghost text-xs" href="/staff/characters/{{ c.id }}/print" target="_blank">Print view</a>
   </div>
+  {% set _raw = c.sheet_backup or c.sheet_raw %}
+  {% if _raw %}<details class="gilded-inset p-3 mb-4"><summary class="label-gold cursor-pointer">Damaged sheet data (raw text)</summary>
+    <pre class="font-mono text-[0.65rem] text-bone-500 whitespace-pre-wrap break-all mt-2">{{ _raw }}</pre></details>{% endif %}
   {% if warnings %}
   <div class="gilded-inset border-l-2 border-gold-500 p-3 mb-4">
     <p class="label-gold mb-1">For the Storyteller to check ({{ warnings | length }})</p>

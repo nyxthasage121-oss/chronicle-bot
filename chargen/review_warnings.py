@@ -13,6 +13,10 @@ def review_warnings(char: dict, sheet: dict, settings: dict | None) -> list[dict
     def add(level, text):
         out.append({"level": level, "text": text})
 
+    if char.get("sheet_corrupt") or char.get("sheet_backup"):
+        add("problem", "This character's saved sheet data was damaged and has been reset. The raw "
+                       "text is kept below — ask the player to re-check every section.")
+
     # Loresheets: every one needs Storyteller sign-off; clan limits are rule breaks.
     for ls in sheet.get("loresheets") or []:
         cat = v.get_loresheet(str((ls or {}).get("id", "")))

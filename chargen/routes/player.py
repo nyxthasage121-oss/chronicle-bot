@@ -785,6 +785,7 @@ async def character_resume_draft(
         # player has to re-choose everything on the Hunt step.
         "predator_choices":  sheet.get("predator_choices") or {},
         "mystic_powers":     sheet.get("mystic_powers") or [],
+        "sheet_damaged":     bool(char.get("sheet_corrupt") or char.get("sheet_backup")),
         "discipline_access_picks": sheet.get("discipline_access_picks") or {},
         "skill_spread":      sheet.get("skill_spread") or "",
         "discipline_spread": sheet.get("discipline_spread") or "",

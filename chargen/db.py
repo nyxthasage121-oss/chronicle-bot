@@ -189,6 +189,11 @@ def remove_dev_member(conn, discord_id: str, actor_id: str) -> None:
 
 def _enrich_char(row: dict | None) -> dict | None:
     row = _parse(row, "sheet_json", "in_memoriam")
+    if row and isinstance(row.get("sheet_json"), str) and row["sheet_json"].strip():
+        # Stored sheet isn't valid JSON: show an empty sheet, but keep the text so a
+        # save can't silently destroy it (see update_character).
+        row["sheet_corrupt"] = True
+        row["sheet_raw"] = row["sheet_json"]
     if row:
         # Lazy schema migration — bumps legacy sheets up to the current
         # version on every read. Lives in sheet_migrations.py to keep
@@ -288,7 +293,7 @@ def update_character(conn, character_id: int, **fields) -> dict:
         # old `_post_wizard` sentinel that lived inside sheet_json)
         "post_wizard",
         # Migration 059 — hide a character from the public directory
-        "directory_hidden",
+        "directory_hidden", "sheet_backup",
     }
     # JSON-serialize the in-memoriam blob before persistence
     if "in_memoriam" in fields and isinstance(fields["in_memoriam"], (dict, list)):
@@ -299,6 +304,16 @@ def update_character(conn, character_id: int, **fields) -> dict:
         return get_character(conn, character_id)
     if "sheet_json" in safe and isinstance(safe["sheet_json"], dict):
         safe["sheet_json"] = _j(safe["sheet_json"])
+    if "sheet_json" in safe:
+        old = conn.execute("SELECT sheet_json, sheet_backup FROM characters WHERE id=?",
+                           (character_id,)).fetchone()
+        if old and old["sheet_json"] and not old["sheet_backup"]:
+            try:
+                ok = isinstance(json.loads(old["sheet_json"]), dict)
+            except (ValueError, TypeError):
+                ok = False
+            if not ok:      # about to overwrite damaged data — keep a copy
+                safe["sheet_backup"] = old["sheet_json"]
     safe["updated_at"] = _now()
     sets   = ", ".join(f"{k}=?" for k in safe)
     params = list(safe.values()) + [character_id]

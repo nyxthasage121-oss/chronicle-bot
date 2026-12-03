@@ -335,6 +335,11 @@
     {# ─── CENTER: Active step content (existing form below) ─── #}
     <div class="min-w-0">
 
+  {% if form and form.sheet_damaged %}
+  <div class="gilded border-l-2 border-blood-500 p-4 mb-5">
+    <p class="font-cinzel text-sm text-blood-400 mb-1">Part of this draft couldn't be loaded</p>
+    <p class="font-garamond text-bone-300 text-sm">Some saved details were damaged, so the sections below may be blank. Please re-check each step before submitting. Staff can still see the original data.</p>
+  </div>{% endif %}
   {% if form and form.return_reason %}
   <div class="gilded-inset border-l-2 border-blood-bright p-3 mb-4">
     <p class="label-gold">Returned by staff — make your changes, then submit again</p>
