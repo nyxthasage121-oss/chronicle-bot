@@ -1,8 +1,8 @@
 # chronicle-bot — character generation and XP
 
-A standalone copy of the **character-generation process** from Enoch (an XP
-tracker), with an **In Memoriam on/off switch**, three sites, and a Discord bot that
-links players to it. Nothing here touches Enoch's code or database.
+A standalone V5 **character generator, XP tracker, coterie, boon and companion manager** for
+a play-by-post chronicle, with an **In Memoriam on/off switch** and a Discord bot that links
+players to it and posts decisions back in the channel where they started.
 
 | Site | URL | Who | What |
 |---|---|---|---|
@@ -13,12 +13,26 @@ links players to it. Nothing here touches Enoch's code or database.
 
 ## Bot
 
-`/character new` replies (only to the player) with a link button to the landing page.
-The bot never touches the database.
+`/character new` replies (only to the player) with a link button to the landing page and remembers
+that channel. When staff approve or return a character, decide an XP claim or spend, or a boon is
+proposed or answered, the bot posts a short embed pinging the player **in that channel**. DMs are
+off unless staff turn them on. The bot never touches the database: it polls `/api/bot/outbox` with
+`BOT_API_TOKEN`.
 
 ```bash
-python -m bot.main        # needs DISCORD_BOT_TOKEN, WEB_BASE_URL (and DISCORD_GUILD_ID for instant sync)
+python -m bot.main        # needs DISCORD_BOT_TOKEN, WEB_BASE_URL, BOT_API_TOKEN (and DISCORD_GUILD_ID for instant sync)
 ```
+
+## What else is in here
+
+* **XP** – earn claims and spend requests, staff-approved (never automatic); optional cap.
+* **Coteries** – founding, invitations, sign-off, Backgrounds, donations ([WISHLIST](docs/WISHLIST.md)).
+* **Boons & Debts** – Players Guide p.115 table; players or staff record them, parties confirm.
+* **Companions** – Retainers, Mawla / Mawlai (full-wizard sheets, staff-reviewed), one famulus per vampire; Elder Mawla is "coming soon". Blanking a Retainer/Mawla blanks the whole person.
+* **Embrace & Ghouling** – transition requests.
+* **Staff tools** – "To Check" list, Rules Check, Audit Trail, rules-problem reports from players.
+* **Backups** – gzip JSON, verified by read-back, 14 kept, restore from the CLI: see [docs/BACKUPS.md](docs/BACKUPS.md).
+* **Privacy** – players only see their own sheets and pictures (private storage); security headers; cross-player access tests.
 
 ## How In Memoriam works
 
@@ -59,9 +73,6 @@ resume-draft / sheet-parsing routes, `v5_traits.py`, `xp_rules.py`, `sheet_migra
 `chronicle_settings`, `player_profiles`, `chronicle_restrictions`, `audit_log` (+ new `dev_members`),
 the Zillah Codex styling, and Enoch's chargen tests.
 
-Not carried (deliberately): XP claims/spends, coteries, downtime, dice, map, the PDF sheet, the
-bot's other commands, and Enoch's bot-outbox notifications. On approval, leftover starting XP is
-recorded on `characters.creation_xp` so an XP tracker can import it. Players are **not** DM'd on
-approve/return yet; they see it on their dashboard.
+Not carried: Enoch's downtime, dice and map, and its other bot commands. On approval, leftover starting XP is recorded on `characters.creation_xp`.
 
 Known leftovers: `migrations/001_schema.sql` still carries some unused Enoch settings columns.

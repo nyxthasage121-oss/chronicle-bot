@@ -8,23 +8,17 @@ Things we want but haven't built. Roughly in the order we plan to tackle them.
 - **Coterie v1** (rules from the Corebook p.195-196 and Players Guide ch.5): founding, invitations (the invited player accepts), pool of 1 free dot per player + Flaw dots, books' lists of Backgrounds/Merits/Domain Merits/clan Merits/Flaws, every member must agree before sign-off, staff sign-off, member requests for active coteries, Background donations (1 dot each by default). Staff toggles: 2 dots for small groups, strong-coterie bonus, Flaw cap, Domain cap, personal Advantage dots, donation cap, member limit.
 
 ## Next up
-1. **Coterie follow-ups:** coterie XP advances after sign-off (members spend XP to add dots to a signed-off coterie — Advantages cost 3 XP a dot), coterie Boons and Debts, the optional coterie-type bonus dot (Players Guide p.170), a Discord `/coterie status` embed, "blanking" a shared Background for the night.
-2. **Transitions, follow-ups:** a bot notification when a request is decided; deciding what a newly Embraced character must still choose (predator type, clan bane/compulsion); checking a kept ghoul Discipline against the new clan.
-
-## Other character types to create
-A lot of work; each needs its own creation flow and stat block, to be detailed later.
-- **Retainers** (creation)
-- **Famulus** — stat blocks exist (user has them) for players who have one
-- **Mawla** — creation sheets exist; needs more detail
-- **Enemy** and **Adversary**
+1. **Coterie follow-ups:** coterie XP advances after sign-off (Advantages cost 3 XP a dot), "blanking" a shared Background for the night.
+2. **Transitions:** check a kept ghoul Discipline against the new clan.
+3. **Elder Mawla** — waiting on the Gehenna War book; chart options before committing.
+4. **Enemy / Adversary** as named NPCs (Enemy can reuse the Gifted/Deadly mortal templates; Adversary is a Kindred build). On hold.
 
 ## Smaller leftovers
+- Off-site backup destination (`BACKUP_WEBHOOK_URL`) — decide where copies should go
+- Whether players should see other players' character names in boon/coterie pickers
 - Loresheet purchases with XP after creation
-- Ban lists for cults and formulae
 - Confirm assumption: Duskborn = thin-blood
 - In Memoriam: remaining items
-- Discord login hardening
-- Harbingers of Ruin / Vienna Zero teacher effects (left open on purpose)
 - Blood Potency / Humanity purchases at character creation (deliberately excluded)
 
 ## Ghouls / Embrace (done) and follow-ups
@@ -39,3 +33,6 @@ A lot of work; each needs its own creation flow and stat block, to be detailed l
 - Boons & Debts page (done).
 - Mawla / Mawlai sheets are built through the full wizard (Neonate/Ancilla, standard creation), hidden from the player's roster, reviewed by staff. Mawla of 3+ dots warns in the wizard and for staff.
 - Still to do: Elder Mawla (Gehenna War book), Enemy/Adversary as named NPCs (Enemy can reuse the Gifted/Deadly mortal templates; Adversary is a Kindred build).
+
+## Staff and safety (done)
+- Bot notifications in the originating channel; verified backups with restore; staff To Check list, Rules Check and Audit Trail; player rules-problem reports; privacy hardening; design cleanup (missing utility classes, grouped staff nav).
