@@ -29,10 +29,12 @@
     <div class="flex flex-wrap gap-x-6 gap-y-2 mb-3">
       <label>Percent <input type="number" name="legacy_percent" min="0" max="100" value="{{ cs.get('legacy_percent') or 0 }}" class="w-20 text-sm"> %</label>
       <label>Flat amount <input type="number" name="legacy_amount" min="0" max="500" value="{{ cs.get('legacy_amount') or 0 }}" class="w-20 text-sm"> XP</label>
+      <label>XP per night <input type="number" name="legacy_per_night" min="0" max="50" value="{{ cs.get('legacy_per_night') if cs.get('legacy_per_night') is not none else 1 }}" class="w-20 text-sm"></label>
+      <label>Per-night part stops at <input type="number" name="legacy_night_cap" min="0" max="500" value="{{ cs.get('legacy_night_cap') or 0 }}" class="w-20 text-sm"> XP <span class="text-xs text-bone-600">(0 = no limit)</span></label>
       <label>Nights needed <input type="number" name="legacy_nights" min="0" max="500" value="{{ cs.get('legacy_nights') or 0 }}" class="w-20 text-sm"></label>
       <label>Never more than <input type="number" name="legacy_max" min="0" max="500" value="{{ cs.get('legacy_max') or 0 }}" class="w-20 text-sm"> XP <span class="text-xs text-bone-600">(0 = no limit)</span></label>
     </div>
-    <p class="text-xs text-bone-600 mb-3">Percent uses XP earned after creation. "Nights" counts play periods with an approved XP claim.</p>
+    <p class="text-xs text-bone-600 mb-3">Percent uses XP earned after creation. "Nights" counts play periods with an approved XP claim. For the per-night rule, "Flat amount" is the bonus added once they reach "Nights needed".</p>
     <button class="btn-send text-xs">Save</button>
   </form>
 

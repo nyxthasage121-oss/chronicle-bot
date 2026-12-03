@@ -129,3 +129,15 @@ def test_pages_render_and_admin_saves(client_factory, rules):
     from chargen.db import get_db, get_character
     with get_db() as conn:
         assert get_character(conn, c["id"])["status"] == "active"
+
+
+def test_per_night_rule(client_factory, rules, monkeypatch):
+    from chargen import legacy, nights
+    from chargen.db import get_db, get_character
+    c = _char()
+    cases = [(3, 3), (30, 20), (40, 30)]   # 1/night, per-night part stops at 20, +10 milestone at 40 nights
+    for n, want in cases:
+        monkeypatch.setattr(nights, "nights_played", lambda conn, cid, n=n: n)
+        rules(legacy_mode="per_night", legacy_per_night=1, legacy_night_cap=20, legacy_nights=40, legacy_amount=10, legacy_max=0)
+        with get_db() as conn:
+            assert legacy.compute(conn, get_character(conn, c["id"])) == want, n

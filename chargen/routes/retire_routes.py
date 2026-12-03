@@ -55,6 +55,6 @@ async def save_retirement(request: Request, user: dict = Depends(require_permiss
     with get_db() as conn:
         upsert_settings(conn, actor_id=str(user["id"]), retirement_forced_days=n("retirement_forced_days", 3650) or None, legacy_mode=mode,
                         legacy_amount=n("legacy_amount", 500), legacy_percent=n("legacy_percent", 100), legacy_nights=n("legacy_nights", 500),
-                        legacy_max=n("legacy_max", 500))
+                        legacy_max=n("legacy_max", 500), legacy_per_night=n("legacy_per_night", 50), legacy_night_cap=n("legacy_night_cap", 500))
     _flash(request, "Retirement settings saved.")
     return RedirectResponse(url="/staff/settings#retirement", status_code=303)

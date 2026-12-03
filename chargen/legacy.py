@@ -23,6 +23,7 @@ MODES = {
     "flat": "A flat amount",
     "flat_at_cap": "A flat amount once they reached the XP cap",
     "flat_after_nights": "A flat amount if they played enough nights",
+    "per_night": "XP for every night played (up to a limit), plus a bonus for reaching a number of nights",
 }
 
 
@@ -41,6 +42,14 @@ def compute(conn, char: dict) -> int:
         amount = flat if earned >= cap_settings(conn)[1] else 0
     elif mode == "flat_after_nights":
         amount = flat if nights_played(conn, char["id"]) >= int(s.get("legacy_nights") or 0) else 0
+    elif mode == "per_night":
+        nights = nights_played(conn, char["id"])
+        part = nights * max(0, int(s.get("legacy_per_night") or 0))
+        ceiling = int(s.get("legacy_night_cap") or 0)
+        amount = min(part, ceiling) if ceiling else part
+        milestone = int(s.get("legacy_nights") or 0)
+        if milestone and nights >= milestone:
+            amount += flat
     else:
         amount = 0
     cap = int(s.get("legacy_max") or 0)
