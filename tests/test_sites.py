@@ -249,3 +249,67 @@ def test_amend_alerts_reminders_calendar(client_factory, rules):
     st.post("/staff/alerts/dismiss", data={"_csrf": csrf(st)})
     assert "Nothing new" in st.get("/staff/alerts").text
     assert "Calendar of XP nights" in p.get(f"/characters/{c['id']}/xp").text
+
+
+def test_health_errors_and_status(client_factory, rules, monkeypatch):
+    from chargen import system
+    from chargen.db import get_db
+    c = client_factory()
+    assert c.get("/health").text == "ok"
+    admin, st = client_factory("admin"), client_factory("staff")
+    page = admin.get("/staff/system").text
+    assert "System Status" in page and "Database" in page and "Discord bot" in page and "Background jobs" in page
+    assert st.get("/staff/system").status_code == 403
+    # database trouble is recognised and a bug is not
+    import sqlite3
+    assert system.is_db_unavailable(sqlite3.OperationalError("database is locked"))
+    assert not system.is_db_unavailable(sqlite3.OperationalError("no such column: nope"))
+    assert not system.is_db_unavailable(KeyError("x"))
+    # an error is recorded once per kind and counted; fixing it clears it
+    with get_db() as conn:
+        conn.execute("DELETE FROM app_errors")
+    try:
+        raise ValueError("boom for test")
+    except ValueError as e:
+        for _ in range(3):
+            system.record_error(e, "/somewhere", "GET")
+    page = st.get("/staff/errors").text
+    assert "ValueError" in page and "3×" in page and "boom for test" in page
+    st.post("/staff/errors/resolve", data={"_csrf": csrf(st)})
+    assert "No open errors" in st.get("/staff/errors").text
+    # the bot's polling is its heartbeat
+    monkeypatch.setenv("BOT_API_TOKEN", "tok")
+    assert c.get("/api/bot/outbox", headers={"Authorization": "Bearer tok"}).status_code == 200
+    with get_db() as conn:
+        assert system.marker(conn, "bot_seen")
+    assert "Last checked in" in admin.get("/staff/system").text
+
+
+def test_unhandled_errors_and_outage_pages():
+    import sqlite3
+    from fastapi.testclient import TestClient
+    from chargen.main import app
+    from chargen.db import get_db
+
+    @app.get("/_t_boom")
+    async def _boom():
+        raise RuntimeError("kaboom test")
+
+    @app.get("/_t_down")
+    async def _down():
+        raise sqlite3.OperationalError("database is locked")
+
+    @app.get("/api/_t_down")
+    async def _api_down():
+        raise sqlite3.OperationalError("database is locked")
+    c = TestClient(app, raise_server_exceptions=False)
+    r = c.get("/_t_boom")
+    assert r.status_code == 500 and "Blood Runs Cold" in r.text
+    with get_db() as conn:
+        assert conn.execute("SELECT count FROM app_errors WHERE kind='RuntimeError' AND resolved_at IS NULL").fetchone()
+        conn.execute("DELETE FROM app_errors WHERE kind='RuntimeError'")
+    r = c.get("/_t_down")
+    assert r.status_code == 503 and r.headers["retry-after"] == "30" and "BACK IN A MOMENT" in r.text
+    r = c.get("/api/_t_down")
+    assert r.status_code == 503 and r.headers["retry-after"] == "30"
+    app.router.routes[:] = [x for x in app.router.routes if not getattr(x, "path", "").startswith(("/_t_", "/api/_t_"))]

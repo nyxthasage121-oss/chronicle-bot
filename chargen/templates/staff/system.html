@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}System Status{% endblock %}
+{% block content %}
+<div class="max-w-3xl">
+  <h1 class="font-cinzel text-3xl text-bone-200 mb-1">System Status</h1>
+  <p class="font-garamond text-bone-500 mb-4">{{ 'Everything looks fine.' if rep.all_ok else 'Something needs a look.' }} Refresh the page to check again.</p>
+  <div class="gilded p-5">
+    {% for i in rep['items'] %}<div class="py-2 border-b border-ink-800 font-garamond">
+      <p class="text-bone-200"><span class="inline-block w-2 h-2 rounded-full mr-2 {{ 'bg-green-600' if i.ok else 'bg-red-600' }}"></span>{{ i.name }}</p>
+      <p class="text-sm text-bone-400 ml-4">{{ i.detail }}</p>{% if i.hint %}<p class="text-xs text-gold-400 ml-4">{{ i.hint }}</p>{% endif %}</div>{% endfor %}</div>
+  <p class="font-garamond text-xs text-bone-600 mt-3">The address <code>/health</code> answers "ok" only when the database is reachable and every update has run. Point an uptime monitor at it.</p>
+</div>
+{% endblock %}

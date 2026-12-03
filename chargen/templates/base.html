@@ -178,11 +178,12 @@
           {% if 'manage_companions' in perms %}<a href="/staff/familiars" class="nav-link {{ 'active' if _p.startswith('/staff/familiars') }}">Animals</a>{% endif %}
           {% if 'rules_reports' in perms or 'view_audit' in perms %}
           <p class="label-gold px-2 pt-3 pb-1 opacity-80">Checks</p>
-          <a href="{{ '/staff/checklist' if 'rules_reports' in perms else '/staff/audit' }}" class="nav-link {{ 'active' if _p.startswith('/staff/checklist') or _p.startswith('/staff/rules-check') or _p.startswith('/staff/audit') or _p.startswith('/staff/activity') }}">Checks {% if badges.get('reports') %}<span class="chip text-gold-300 border-gold-700 text-[0.55rem] ml-1.5">{{ badges.reports }}</span>{% endif %}</a>
+          <a href="{{ '/staff/checklist' if 'rules_reports' in perms else '/staff/audit' }}" class="nav-link {{ 'active' if _p.startswith('/staff/checklist') or _p.startswith('/staff/rules-check') or _p.startswith('/staff/audit') or _p.startswith('/staff/activity') or _p.startswith('/staff/errors') }}">Checks {% if badges.get('reports') %}<span class="chip text-gold-300 border-gold-700 text-[0.55rem] ml-1.5">{{ badges.reports }}</span>{% endif %}</a>
           {% endif %}
           {% if 'manage_settings' in perms or 'manage_staff' in perms or 'manage_sites' in perms or 'import_data' in perms %}
           <p class="label-gold px-2 pt-3 pb-1 opacity-80">Admin</p>
           {% if 'manage_settings' in perms %}<a href="/staff/settings" class="nav-link {{ 'active' if _p.startswith('/staff/settings') }}">Settings</a>{% endif %}
+          {% if 'manage_settings' in perms %}<a href="/staff/system" class="nav-link {{ 'active' if _p.startswith('/staff/system') }}">System Status</a>{% endif %}
           {% if 'import_data' in perms %}<a href="/staff/import" class="nav-link {{ 'active' if _p.startswith('/staff/import') }}">Import</a>{% endif %}
           {% if 'manage_sites' in perms %}<a href="/staff/sites" class="nav-link {{ 'active' if _p.startswith('/staff/sites') }}">Hunting Sites</a>{% endif %}
           {% if 'manage_settings' in perms %}<a href="/staff/nights" class="nav-link {{ 'active' if _p.startswith('/staff/nights') }}">Night Cycles</a>{% endif %}

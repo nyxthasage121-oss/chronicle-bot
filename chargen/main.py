@@ -1,6 +1,7 @@
 """main.py — FastAPI entry point: landing, player dashboard, staff site, dev site."""
 import hashlib
 import asyncio
+import sys
 import logging
 import os
 from contextlib import asynccontextmanager
@@ -36,7 +37,7 @@ async def lifespan(app: FastAPI):
 
 async def _maintenance_loop():
     """Open the right play period and retire characters whose forced-retirement window has run out."""
-    from . import alerts, legacy, nights, reminders
+    from . import alerts, legacy, nights, reminders, system
     from .db import get_db
     await asyncio.sleep(90)
     while True:
@@ -47,9 +48,17 @@ async def _maintenance_loop():
                     legacy.sweep_forced(conn)
                     reminders.send_due(conn)
                     alerts.prune(conn)
+                    system.prune(conn)
+                    system.mark(conn, "maintenance", "ok")
             await asyncio.to_thread(_go)
         except Exception:                                        # noqa: BLE001
             log.exception("Maintenance sweep failed")
+            try:
+                with get_db() as conn:
+                    system.mark(conn, "maintenance", "failed")
+                system.record_error(sys.exc_info()[1], "background", "JOB")
+            except Exception:                            # noqa: BLE001
+                pass
         await asyncio.sleep(1800)
 
 
@@ -173,13 +182,37 @@ async def not_found(request: Request, exc):
 
 
 @app.exception_handler(500)
+@app.exception_handler(Exception)
 async def server_error(request: Request, exc):
+    from fastapi.responses import Response
+    from . import system
+    if system.is_db_unavailable(exc):
+        # The database can't be reached right now: a polite 503 that clients (and the bot) can retry, not a bug report.
+        log.warning("Database unavailable: %s", exc)
+        if request.url.path.startswith("/api/"):
+            return Response("database unavailable", status_code=503, headers={"Retry-After": "30"})
+        return templates.TemplateResponse(request, "errors/503.html", {"request": request}, status_code=503, headers={"Retry-After": "30"})
     log.exception("Unhandled server error")
-    return templates.TemplateResponse(request, "errors/500.html", _ctx(request), status_code=500)
+    system.record_error(exc, request.url.path, request.method)
+    try:
+        return templates.TemplateResponse(request, "errors/500.html", _ctx(request), status_code=500)
+    except Exception:                                   # noqa: BLE001
+        return Response("Something went wrong.", status_code=500)
 
 
 @app.get("/health", response_class=PlainTextResponse)
 async def health():
+    """200 "ok" only if the database answers and every update has run; 503 otherwise (for uptime monitors)."""
+    from fastapi.responses import Response
+    from .db import MIGRATIONS_DIR, get_db
+    try:
+        with get_db() as conn:
+            done = {r["filename"] for r in conn.execute("SELECT filename FROM _migrations")}
+        missing = [p.name for p in MIGRATIONS_DIR.glob("*.sql") if p.name not in done]
+    except Exception:                                   # noqa: BLE001
+        return Response("database unavailable", status_code=503, media_type="text/plain", headers={"Retry-After": "30"})
+    if missing:
+        return Response("updates pending", status_code=503, media_type="text/plain")
     return "ok"
 
 
@@ -192,7 +225,7 @@ async def landing(request: Request):
     return templates.TemplateResponse(request, "landing.html", _ctx(request))
 
 
-from .routes import import_routes, alert_routes, site_routes, retire_routes, nights_routes, access_routes, auth, character_admin, staff_data, bot_api, boon_routes, companion_routes, coterie_routes, staff_tools_routes, dev, player, staff, transition_routes, xp_routes  # noqa: E402
+from .routes import system_routes, import_routes, alert_routes, site_routes, retire_routes, nights_routes, access_routes, auth, character_admin, staff_data, bot_api, boon_routes, companion_routes, coterie_routes, staff_tools_routes, dev, player, staff, transition_routes, xp_routes  # noqa: E402
 
 app.include_router(auth.router)
 app.include_router(bot_api.router)
@@ -212,6 +245,7 @@ app.include_router(transition_routes.player_router)
 app.include_router(xp_routes.player_router)
 app.include_router(access_routes.router)
 app.include_router(nights_routes.router)
+app.include_router(system_routes.router)
 app.include_router(import_routes.router)
 app.include_router(alert_routes.staff_router)
 app.include_router(alert_routes.public_router)

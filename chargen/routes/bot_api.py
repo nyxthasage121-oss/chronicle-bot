@@ -31,7 +31,9 @@ async def set_channel(request: Request, _: None = Depends(bot_only)):
 
 @router.get("/outbox")
 async def outbox(_: None = Depends(bot_only)):
+    from .. import system
     with get_db() as conn:
+        system.mark(conn, "bot_seen")      # the bot asks for its messages regularly: that is its heartbeat
         return {"items": notify.pending(conn)}
 
 
