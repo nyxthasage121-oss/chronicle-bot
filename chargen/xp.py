@@ -586,3 +586,59 @@ def reject_spend(conn, spend_id: int, reviewer_id: str, reason: str) -> dict:
                      (reviewer_id, now, f"The purchase it builds on (#{spend_id}) was rejected.", r["id"]))
     write_audit(conn, reviewer_id, "reject_spend", "spend", spend_id, after={"reason": reason})
     return get_spend(conn, spend_id)
+
+
+# ── Wishlist ─────────────────────────────────────────────────────────────────
+# A private, server-saved plan of future purchases. Items are priced live against the current
+# sheet, so the price and "can't buy yet" reasons stay right as the character changes.
+
+def _balance_only(errors: list[str]) -> bool:
+    return bool(errors) and all(e.startswith("This costs ") for e in errors)
+
+
+def wishlist(conn, char: dict) -> dict:
+    items, running = [], 0
+    spendable = max(0, int(char["xp_total"]) - int(char["xp_spent"]) - pending_spend_total(conn, char["id"]))
+    for row in conn.execute("SELECT * FROM xp_wishlist WHERE character_id=? ORDER BY id", (char["id"],)).fetchall():
+        req = json.loads(row["req"])
+        p = preview_spend(conn, char, req)
+        blockers = [] if _balance_only(p["errors"]) else list(p["errors"])
+        cost = int(p["cost"] or 0)
+        running += cost
+        items.append({"id": row["id"], "label": p["label"], "category": p["category"], "current": p["current"], "new": p["new"],
+                      "detail": req.get("detail") or None, "power_name": req.get("power_name") or None,
+                      "cost": cost, "note": row["note"], "blockers": blockers,
+                      "can_send_now": bool(p["category"]) and not blockers and cost <= spendable,
+                      "short": max(0, cost - spendable), "running_total": running})
+    return {"items": items, "total": running, "spendable": spendable, "short": max(0, running - spendable)}
+
+
+def wishlist_add(conn, char: dict, req: dict, note: str | None) -> int:
+    p = preview_spend(conn, char, req)
+    if not p["category"]:
+        raise ValueError(" ".join(p["errors"]) or "Choose what you'd like to buy.")
+    if p["errors"] and not _balance_only(p["errors"]):
+        raise ValueError(" ".join(p["errors"]))
+    if conn.execute("SELECT COUNT(*) n FROM xp_wishlist WHERE character_id=?", (char["id"],)).fetchone()["n"] >= 40:
+        raise ValueError("Your wishlist is full (40 items).")
+    keep = {k: req.get(k) for k in ("kind", "trait", "new_dots", "detail", "power_name", "ingrained")}
+    cur = conn.execute("INSERT INTO xp_wishlist (character_id, req, note, created_at) VALUES (?,?,?,?)",
+                       (char["id"], json.dumps(keep), (note or "").strip()[:200] or None, _now()))
+    return cur.lastrowid
+
+
+def wishlist_remove(conn, char_id: int, item_id: int) -> bool:
+    return conn.execute("DELETE FROM xp_wishlist WHERE id=? AND character_id=?", (item_id, char_id)).rowcount > 0
+
+
+def wishlist_send(conn, char: dict, item_id: int, conditions: list[bool] | None = None) -> dict:
+    """Turn a wishlist item into a real spend request (still needs staff approval)."""
+    row = conn.execute("SELECT * FROM xp_wishlist WHERE id=? AND character_id=?", (item_id, char["id"])).fetchone()
+    if not row:
+        raise ValueError("That item isn't on your wishlist.")
+    req = json.loads(row["req"])
+    if conditions is not None:
+        req["conditions"] = conditions
+    s = submit_spend(conn, char, req, row["note"])
+    conn.execute("DELETE FROM xp_wishlist WHERE id=?", (item_id,))
+    return s

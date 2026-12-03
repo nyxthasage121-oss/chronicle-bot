@@ -62,3 +62,20 @@ def test_player_cannot_reach_staff_queue_or_others(client_factory):
     assert player.get("/staff/xp", follow_redirects=False).status_code in (302, 303, 401, 403)
     other = client_factory("staff")
     assert other.get(f"/characters/{cid}/xp").status_code == 404
+
+
+def test_wishlist_saves_prices_and_sends(client_factory):
+    player, cid = _setup(client_factory)
+    tok = csrf(player)
+    player.post(f"/characters/{cid}/xp/wishlist", data={"_csrf": tok, "kind": "attribute", "trait": "attr_strength", "new_dots": 5})
+    player.post(f"/characters/{cid}/xp/wishlist", data={"_csrf": tok, "kind": "attribute", "trait": "attr_strength", "new_dots": 3})
+    with get_db() as conn:
+        w = xp.wishlist(conn, get_character(conn, cid))
+        big, small = w["items"]
+        assert big["cost"] == 60 and not big["can_send_now"] and big["short"] == 30     # saved even though unaffordable
+        assert small["cost"] == 15 and small["can_send_now"]
+    assert "Wishlist" in player.get(f"/characters/{cid}/xp").text
+    player.post(f"/characters/{cid}/xp/wishlist/{small['id']}/send", data={"_csrf": tok})
+    with get_db() as conn:
+        assert len(xp.wishlist(conn, get_character(conn, cid))["items"]) == 1
+        assert [s["status"] for s in xp.list_spends(conn, character_id=cid)] == ["pending"]

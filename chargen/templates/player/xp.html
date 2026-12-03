@@ -102,6 +102,7 @@
         </template>
       </div>
       <button class="btn-send text-xs" :disabled="!(p && p.ok)" :class="(p && p.ok) ? '' : 'opacity-40 cursor-not-allowed'">Send to staff</button>
+      <button class="btn-ghost text-xs" formaction="/characters/{{ c.id }}/xp/wishlist" :disabled="!(p && p.category && (p.ok || (p.errors||[]).every(e => e.startsWith('This costs '))))">Save to wishlist</button>
       <span class="font-garamond text-xs text-bone-600">Staff approve every purchase.</span>
     </form>
 
@@ -111,6 +112,30 @@
           <span class="text-bone-600">· {{ s.status }}{% if s.depends_on %} · after #{{ s.depends_on }}{% endif %}{% if s.rejection_reason %} — {{ s.rejection_reason }}{% endif %}</span></span>
         {% if s.status == 'pending' %}<form method="post" action="/characters/{{ c.id }}/xp/spend/{{ s.id }}/cancel"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn-ghost text-xs">Cancel</button></form>{% endif %}
       </div>{% endfor %}</div>{% endif %}
+  </div>
+
+  {# ── Wishlist ── #}
+  <div class="gilded p-5 mb-5" id="wishlist">
+    <p class="label-gold mb-1">Wishlist</p>
+    <p class="font-garamond text-xs text-bone-500 mb-3">Your own plan for later. Only you see it. Prices follow your sheet as it changes. Add items with “Save to wishlist” above.</p>
+    {% for w in wish['items'] %}
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-ink-800 py-2">
+      <div class="font-garamond text-sm text-bone-300">{{ w.label }}{% if w.power_name %} ({{ w.power_name }}){% endif %}{% if w.detail %} [{{ w.detail }}]{% endif %}
+        <span class="text-bone-500">· {{ w.category }} · {{ w.current }}→{{ w.new }}</span>
+        <span class="text-gold-400">{{ w.cost }} XP</span>
+        {% if w.blockers %}<span class="block text-xs text-blood-400">{{ w.blockers | join(' ') }}</span>
+        {% elif w.short %}<span class="block text-xs text-bone-500">{{ w.short }} XP short</span>{% endif %}</div>
+      <div class="flex gap-1">
+        {% if w.can_send_now %}<form method="post" action="/characters/{{ c.id }}/xp/wishlist/{{ w.id }}/send">
+          <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+          {% if w.category == 'Humanity' %}<details class="inline"><summary class="btn-ghost text-xs cursor-pointer">Confirm</summary>
+            <div class="gilded-inset p-2 absolute z-10">{% for cnd in conditions %}<label class="block text-xs"><input type="checkbox" name="hc_{{ loop.index0 }}"> {{ cnd }}</label>{% endfor %}</div></details>{% endif %}
+          <button class="btn-send text-xs">Send</button></form>{% endif %}
+        <form method="post" action="/characters/{{ c.id }}/xp/wishlist/{{ w.id }}/remove"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn-ghost text-xs">Remove</button></form>
+      </div>
+    </div>{% else %}<p class="font-garamond text-bone-600 italic">Nothing planned yet.</p>{% endfor %}
+    {% if wish['items'] %}<p class="font-garamond text-sm text-bone-400 mt-3">Everything on the list: <span class="text-gold-400">{{ wish.total }} XP</span>
+      · you have {{ wish.spendable }}{% if wish.short %} · <span class="text-bone-300">{{ wish.short }} XP to go</span>{% endif %}</p>{% endif %}
   </div>
 
   {# ── Ledger ── #}

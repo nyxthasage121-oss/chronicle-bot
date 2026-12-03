@@ -43,7 +43,7 @@ async def xp_page(request: Request, character_id: int, user: dict = Depends(requ
             criteria=xp.list_criteria(conn, active_only=True),
             claims=xp.list_claims(conn, character_id=character_id, limit=20),
             spends=xp.list_spends(conn, character_id=character_id, limit=30),
-            ledger=xp.ledger(conn, character_id, 40), options=xp.spend_options(char),
+            ledger=xp.ledger(conn, character_id, 40), options=xp.spend_options(char), wish=xp.wishlist(conn, char),
             conditions=HUMANITY_CONDITIONS)
     return templates.TemplateResponse(request, "player/xp.html", _ctx(request, **ctx))
 
@@ -101,6 +101,43 @@ async def xp_spend_cancel(request: Request, character_id: int, spend_id: int, us
     with get_db() as conn:
         _own(conn, character_id, user)
         _flash(request, "Request cancelled." if xp.cancel_spend(conn, spend_id, character_id) else "That request can't be cancelled.")
+    return RedirectResponse(url=f"/characters/{character_id}/xp", status_code=303)
+
+
+@player_router.post("/characters/{character_id}/xp/wishlist")
+async def wish_add(request: Request, character_id: int, user: dict = Depends(require_auth), _: None = Depends(csrf_protect)):
+    form = await request.form()
+    with get_db() as conn:
+        char = _own(conn, character_id, user)
+        try:
+            xp.wishlist_add(conn, char, _spend_req(form), form.get("note"))
+            _flash(request, "Added to your wishlist.")
+        except ValueError as e:
+            _flash(request, str(e), "error")
+    return RedirectResponse(url=f"/characters/{character_id}/xp#wishlist", status_code=303)
+
+
+@player_router.post("/characters/{character_id}/xp/wishlist/{item_id}/remove")
+async def wish_remove(request: Request, character_id: int, item_id: int, user: dict = Depends(require_auth),
+                      _: None = Depends(csrf_protect)):
+    with get_db() as conn:
+        _own(conn, character_id, user)
+        xp.wishlist_remove(conn, character_id, item_id)
+    return RedirectResponse(url=f"/characters/{character_id}/xp#wishlist", status_code=303)
+
+
+@player_router.post("/characters/{character_id}/xp/wishlist/{item_id}/send")
+async def wish_send(request: Request, character_id: int, item_id: int, user: dict = Depends(require_auth),
+                    _: None = Depends(csrf_protect)):
+    form = await request.form()
+    conds = [form.get(f"hc_{i}") == "on" for i in range(len(HUMANITY_CONDITIONS))]
+    with get_db() as conn:
+        char = _own(conn, character_id, user)
+        try:
+            s = xp.wishlist_send(conn, char, item_id, conds)
+            _flash(request, f"Sent to staff: {s['trait_name']} {s['current_dots']}→{s['new_dots']} for {s['verified_cost']} XP.")
+        except ValueError as e:
+            _flash(request, str(e), "error")
     return RedirectResponse(url=f"/characters/{character_id}/xp", status_code=303)
 
 
