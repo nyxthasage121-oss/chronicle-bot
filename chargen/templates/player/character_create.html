@@ -36,6 +36,7 @@
        skillLabels:       {{ (skill_labels | default({})) | tojson | forceescape }},
        discLabels:        {{ (disc_labels | default({})) | tojson | forceescape }},
        disciplinePowers:  {{ (discipline_powers | default({})) | tojson | forceescape }},
+       sectGuide:         {{ sect_guide | tojson | forceescape }},
        meritCatalog:      {{ (merit_catalog | default([])) | tojson | forceescape }},
        flawCatalog:       {{ (flaw_catalog | default([])) | tojson | forceescape }},
        ritualCatalog:     {{ (ritual_catalog | default([])) | tojson | forceescape }},
@@ -1225,6 +1226,12 @@
             <option value="">— Select —</option>
             {% for cov in covenants %}<option value="{{ cov }}">{{ cov }}</option>{% endfor %}
           </select>
+          <template x-for="(g, name) in sectGuide" :key="name">
+            <p x-show="charName.covenant === name" x-cloak class="font-garamond text-bone-500 text-xs italic mt-2">
+              <span class="text-bone-300" x-text="name + ' — commonly: ' + g.clans + '. '"></span><span x-text="g.blurb"></span>
+              <span> This is guidance only; you may choose any sect.</span>
+            </p>
+          </template>
         </div>
 
         {# Sire is set post-creation in the About My Character panel, not during
@@ -2836,6 +2843,7 @@
       skillLabels:       opts.skillLabels || {},
       discLabels:        opts.discLabels || {},
       disciplinePowers:  opts.disciplinePowers || {},
+      sectGuide:         opts.sectGuide || {},
       meritCatalog:      opts.meritCatalog || [],
       flawCatalog:       opts.flawCatalog || [],
       ritualCatalog:     opts.ritualCatalog || [],

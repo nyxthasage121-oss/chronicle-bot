@@ -140,13 +140,20 @@ def _available_predator_types() -> list[str]:
                                     _RESTRICTED_PREDATOR_TYPES)
         ]
 
-_COVENANTS = [
-    # Sect lineup per Steward direction (2026-05): "Unbound" replaced by
-    # "Autarkis" to match NYbN chronicle terminology. Existing characters
-    # with covenant="Unbound" should be migrated by staff manually.
-    "Camarilla", "Anarch Movement", "Autarkis",
-    "Hecata Clan", "Sabbat", "None / Unknown",
-]
+_COVENANTS = ["Camarilla", "Anarch Movement", "Hecata Clan", "Autarkis", "None / Unknown"]
+
+# Lore guidance only — the choice stays open to the player whatever their clan.
+_SECT_GUIDE = {
+    "Camarilla": {"clans": "Ventrue, Toreador, Nosferatu, Malkavian, Tremere, Banu Haqim",
+                  "blurb": "The old order of the Masquerade: Princes, Primogen and strict Traditions. Most of the clans above keep a seat in its courts; Tremere and Banu Haqim joined or were folded in during the modern nights."},
+    "Anarch Movement": {"clans": "Brujah, Gangrel, plus most Caitiff and thin-bloods",
+                        "blurb": "Kindred who reject elder rule — free cities, Barons and revolt. Brujah and Gangrel walked away from the Camarilla; the clanless and thin-blooded often find a welcome here."},
+    "Hecata Clan": {"clans": "Hecata",
+                    "blurb": "The Hecata keep to themselves as a family of necromancers and death-brokers, standing apart from both the Camarilla and the Anarchs."},
+    "Autarkis": {"clans": "Ravnos, Salubri, the Ministry, and anyone who answers to no sect",
+                 "blurb": "Independents: Kindred who belong to no sect, or whose clan never took a side. Lasombra and Tzimisce who left the Sabbat's remains often count here too."},
+}
+templates.env.globals["sect_guide"] = _SECT_GUIDE
 
 
 def _chronicle_settings() -> dict:
