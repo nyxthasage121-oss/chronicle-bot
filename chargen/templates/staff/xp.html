@@ -68,6 +68,14 @@
         <label class="font-garamond text-sm text-bone-400">Cap <input type="number" name="xp_cap_amount" value="{{ cap.amount }}" min="1" max="5000" class="text-sm w-24"></label>
         <p class="font-garamond text-xs text-bone-600">Off by default. When on, approving a claim past the cap awards only what fits.</p>
         <button class="btn-send text-xs">Save</button></form>
+      <p class="label-gold mt-5 mb-2">Loresheet limit</p>
+      <form method="post" action="/staff/xp/loresheet-limit" class="space-y-2">
+        <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+        <label class="flex items-center gap-2"><input type="checkbox" name="loresheet_limit_enabled" {{ 'checked' if ls_limit.enabled }} class="accent-[#8B1A1A]">
+          <span class="font-garamond text-sm text-bone-300">Limit how many different loresheets one character can hold</span></label>
+        <label class="font-garamond text-sm text-bone-400">At most <input type="number" name="loresheet_limit" value="{{ ls_limit.amount }}" min="1" max="50" class="text-sm w-20"></label>
+        <p class="font-garamond text-xs text-bone-600">Off by default. Applies at creation and to XP purchases; buying more entries in a loresheet you already hold is always fine.</p>
+        <button class="btn-send text-xs">Save</button></form>
       <p class="label-gold mt-5 mb-2">Adjust a character's XP</p>
       <form method="post" action="/staff/xp/adjust" class="space-y-2">
         <input type="hidden" name="_csrf" value="{{ csrf_token }}">

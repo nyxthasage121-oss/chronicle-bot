@@ -17,11 +17,12 @@ import re
 
 from . import restrictions, v5_traits as v
 from .db import _j, _now, _parse, get_character, get_settings, write_audit
+LORESHEET_DOT_XP = v.LORESHEET_DOT_XP
 from .xp_rules import HUMANITY_CONDITIONS, INGRAINED_XP_CAP, RULES, calculate_cost, validate_humanity_conditions
 
 URL_RE = re.compile(r"^https?://\S+$")
 SPEND_KINDS = ("attribute", "skill", "discipline", "specialty", "advantage", "ritual",
-               "ceremony", "formula", "blood_potency", "humanity")
+               "ceremony", "formula", "loresheet", "blood_potency", "humanity")
 _ATTR_KEYS = [k for _, traits in v.V5_ATTRIBUTES for k, _ in traits]
 _SKILL_KEYS = [k for _, traits in v.V5_SKILLS for k, _ in traits]
 _DISC_LABELS = dict(v.V5_DISCIPLINES)
@@ -315,6 +316,9 @@ def apply_to_sheet(sheet: dict, spend: dict) -> dict:
         s.setdefault("rituals" if kind == "ritual" else "ceremonies", []).append({"name": name, "level": new})
     elif kind == "formula":
         s.setdefault("formulae", []).append({"name": name, "level": new})
+    elif kind == "loresheet":
+        s.setdefault("loresheets", []).append({"id": key, "name": name, "levels": [new], "src": "xp",
+                                               **({"notes": detail} if detail else {})})
     s["xp_spent"] = int(s.get("xp_spent") or 0)   # creation-time figure; untouched
     return s
 
@@ -333,6 +337,48 @@ def _formula_options(char: dict, settings: dict | None) -> list[dict]:
             and not restrictions.blocked("formula", p["name"], restrictions.source_of(p), settings)]
 
 
+def loresheet_options(char: dict, settings: dict | None) -> list[dict]:
+    """Loresheets the character could buy an entry in: the ones they hold first, then new ones (unless the
+    chronicle's loresheet limit is reached). Each entry says why it can't be bought, if it can't."""
+    sheet = _sheet(char)
+    clan = v.clan_slug(char.get("clan") or "")
+    held: dict[str, set[int]] = {}
+    for ls in sheet.get("loresheets") or []:
+        if isinstance(ls, dict) and ls.get("id"):
+            held.setdefault(str(ls["id"]), set()).update(int(x) for x in ls.get("levels") or [])
+    cap = restrictions.loresheet_limit(settings)
+    full = bool(cap) and len(held) >= cap
+    out = []
+    for ls in v.LORESHEET_CATALOG:
+        owned = ls["id"] in held
+        if restrictions.blocked("loresheet", ls["id"], restrictions.source_of(ls), settings):
+            continue
+        slugs = v._slugs(ls.get("clan_restriction"))
+        entries = []
+        for d in ls.get("dots", []):
+            lv, why = int(d["dot"]), ""
+            dslugs, xslugs = v._slugs(d.get("clan_restriction")), v._slugs(d.get("clan_exclude"))
+            if lv in held.get(ls["id"], set()):
+                why = "you have this"
+            elif slugs and clan not in slugs:
+                why = "not for your clan"
+            elif dslugs and clan not in dslugs:
+                why = "not for your clan"
+            elif xslugs and clan in xslugs:
+                why = "not for your clan"
+            elif not owned and full:
+                why = f"you already hold {cap} loresheets"
+            choices = any(g.get("kind") in ("bundle_choice", "flaw_choice", "notes", "choice", "background_boost", "specialty", "free_ritual")
+                          or (g.get("kind") == "discipline_access" and len(g.get("options") or []) != 1)
+                          for g in d.get("grants") or [])
+            entries.append({"dot": lv, "name": d["name"], "cost": lv * LORESHEET_DOT_XP, "blocked": why,
+                            "choices": choices, "st": bool(d.get("st_flag"))})
+        out.append({"id": ls["id"], "name": ls["name"], "owned": owned, "st_permission": bool(ls.get("requires_st_permission")),
+                    "entries": entries})
+    out.sort(key=lambda x: (not x["owned"], x["name"]))
+    return out
+
+
 def spend_options(char: dict, settings: dict | None = None) -> dict:
     """What this character can buy, for the spend form. Reads the live sheet and the chronicle's
     book/ban settings so nothing the character can't have is offered."""
@@ -343,7 +389,7 @@ def spend_options(char: dict, settings: dict | None = None) -> dict:
         "skills": [{"key": k, "label": _LABELS[k], "dots": int(sheet.get(k) or 0)} for k in _SKILL_KEYS],
         "disciplines": [], "advantages": [], "rituals": [], "ceremonies": [],
         "has_ingrained": bool(char.get("has_ingrained_flaw")), "ingrained_discipline": char.get("ingrained_discipline"),
-        "formulas": _formula_options(char, settings), "can_bp": ctype == "kindred", "can_humanity": ctype in ("kindred", "ghoul", "mortal"),
+        "formulas": _formula_options(char, settings), "loresheets": loresheet_options(char, settings), "can_bp": ctype == "kindred", "can_humanity": ctype in ("kindred", "ghoul", "mortal"),
         "blood_potency": int(sheet.get("blood_potency") or 0), "humanity": int(sheet.get("humanity") or 0),
         "conditions": HUMANITY_CONDITIONS,
     }
@@ -473,6 +519,23 @@ def preview_spend(conn, char: dict, req: dict) -> dict:
                 errors.append(f"A level-{new} formula needs Thin-Blood Alchemy {new}.")
             if any(isinstance(f, dict) and str(f.get("name", "")).lower() == entry["name"].lower() for f in sheet.get("formulae") or []):
                 errors.append(f"You already know {entry['name']}.")
+    elif kind == "loresheet":
+        ls = v.get_loresheet(trait)
+        entry = next((d for d in (ls or {}).get("dots", []) if int(d["dot"]) == new), None)
+        label, cat, key, current = ((f"{ls['name']} — {entry['name']}" if ls and entry else trait), "Advantage", trait, 0)
+        if not ls:
+            errors.append("Pick a loresheet from the list.")
+        elif not entry:
+            errors.append("Pick which entry of the loresheet you're buying.")
+        else:
+            opt = next((o for o in loresheet_options(char, settings) if o["id"] == ls["id"]), None)
+            row = next((e for e in (opt or {}).get("entries", []) if e["dot"] == new), None)
+            if not opt:
+                errors.append(f"{ls['name']} isn't available in this chronicle.")
+            elif row and row["blocked"]:
+                errors.append(f"{ls['name']} entry {new}: {row['blocked']}.")
+            elif row and row["choices"] and not detail:
+                errors.append(f"{ls['name']} entry {new} has choices to make — write them in the notes box for staff.")
     elif kind == "blood_potency":
         key, label, cat = "blood_potency", "Blood Potency", "Blood Potency"
         current = int(sheet.get("blood_potency") or 0)
@@ -517,7 +580,7 @@ def preview_spend(conn, char: dict, req: dict) -> dict:
     if cat and not errors:
         spend = {"kind": kind, "trait_key": key, "trait_name": label if kind == "advantage" or kind in ("ritual", "ceremony") else label,
                  "new_dots": new, "detail": detail, "power_name": power, "category": cat}
-        if kind in ("advantage", "ritual", "ceremony", "formula"):
+        if kind in ("advantage", "ritual", "ceremony", "formula", "loresheet"):
             spend["trait_name"] = label
         after = apply_to_sheet(sheet, spend)
         clan = char.get("clan") or ""
@@ -552,6 +615,11 @@ def preview_spend(conn, char: dict, req: dict) -> dict:
         flags.append(f"{cat} purchase — check the story supports it.")
     if kind == "advantage" and entry and entry.get("advanced"):
         flags.append("Advanced Merit — Storyteller approval.")
+    if kind == "loresheet" and cat and not errors:
+        ls = v.get_loresheet(trait)
+        if ls.get("requires_st_permission"):
+            flags.append("This loresheet needs Storyteller permission.")
+        flags.append("Staff apply any choices this entry gives (see the notes).")
     out.update({"cost": cost, "attention": " ".join(flags) or None, "after_balance": spendable - cost, "spendable": spendable})
     out["ok"] = bool(cat) and not errors
     return out

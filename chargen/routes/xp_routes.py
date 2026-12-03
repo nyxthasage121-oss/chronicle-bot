@@ -150,7 +150,8 @@ async def staff_xp(request: Request, user: dict = Depends(require_staff)):
                    periods=xp.list_periods(conn, 12), criteria=xp.list_criteria(conn), period=xp.active_period(conn),
                    recent_claims=[c for c in xp.list_claims(conn, limit=15) if c["status"] != "pending"],
                    recent_spends=[s for s in xp.list_spends(conn, limit=15) if s["status"] != "pending"],
-                   characters=[c for c in list_characters(conn, queue="approved")], cap=dict(zip(("enabled", "amount"), xp.cap_settings(conn))))
+                   characters=[c for c in list_characters(conn, queue="approved")], cap=dict(zip(("enabled", "amount"), xp.cap_settings(conn))),
+                   ls_limit={"enabled": int((get_settings(conn) or {}).get("loresheet_limit_enabled") or 0), "amount": int((get_settings(conn) or {}).get("loresheet_limit") or 3)})
         # Live re-check of every pending spend: if the rules or the sheet moved, say so.
         stale = {}
         for s in ctx["spends"]:
@@ -273,3 +274,16 @@ async def cap(request: Request, user: dict = Depends(require_staff), _: None = D
         upsert_settings(conn, actor_id=str(user["id"]), xp_cap_enabled=1 if form.get("xp_cap_enabled") == "on" else 0,
                         xp_cap_amount=amount)
     return _back(request, "XP cap settings saved.")
+
+
+@staff_router.post("/loresheet-limit")
+async def loresheet_limit(request: Request, user: dict = Depends(require_staff), _: None = Depends(csrf_protect)):
+    form = await request.form()
+    try:
+        amount = max(1, min(50, int(form.get("loresheet_limit") or 3)))
+    except ValueError:
+        amount = 3
+    with get_db() as conn:
+        upsert_settings(conn, actor_id=str(user["id"]), loresheet_limit_enabled=1 if form.get("loresheet_limit_enabled") == "on" else 0,
+                        loresheet_limit=amount)
+    return _back(request, "Loresheet limit saved.")

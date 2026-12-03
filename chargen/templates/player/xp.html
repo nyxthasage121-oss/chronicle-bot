@@ -56,6 +56,7 @@
             <template x-if="o.disciplines.length"><option value="discipline">A Discipline dot</option></template>
             <option value="specialty">A Specialty</option><option value="advantage">A Merit or Background</option>
             <template x-if="has('disc_blood_sorcery')"><option value="ritual">A Ritual</option></template>
+            <option value="loresheet">A Loresheet entry</option>
             <template x-if="o.formulas.length"><option value="formula">A Thin-Blood Alchemy formula</option></template>
             <template x-if="has('disc_oblivion')"><option value="ceremony">A Ceremony</option></template>
             <template x-if="o.can_bp"><option value="blood_potency">Blood Potency</option></template>
@@ -71,13 +72,23 @@
         <label class="block" x-show="['advantage','ritual','ceremony','formula'].includes(kind)"><span class="font-garamond text-xs text-bone-500">Name</span><br>
           <input name="trait" x-model="trait" list="catalog" :disabled="!['advantage','ritual','ceremony','formula'].includes(kind)" class="text-sm w-64" placeholder="start typing…">
           <datalist id="catalog"><template x-for="n in catalogNames()"><option :value="n"></option></template></datalist></label>
+        <div x-show="kind==='loresheet'" class="space-y-2">
+          <label class="block"><span class="font-garamond text-xs text-bone-500">Loresheet (yours first, then others)</span><br>
+            <select name="trait" x-model="trait" class="text-sm w-72" :disabled="kind!=='loresheet'" @change="newDots=''"><option value="">— choose —</option>
+              <template x-for="l in o.loresheets" :key="l.id"><option :value="l.id" x-text="(l.owned ? '★ ' : '') + l.name"></option></template></select></label>
+          <label class="block" x-show="trait"><span class="font-garamond text-xs text-bone-500">Entry</span><br>
+            <select name="new_dots" x-model="newDots" class="text-sm w-72" :disabled="kind!=='loresheet'"><option value="">— choose —</option>
+              <template x-for="e in lsEntries()" :key="e.dot"><option :value="e.dot" :disabled="!!e.blocked" x-text="e.dot + ' · ' + e.name + ' — ' + e.cost + ' XP' + (e.blocked ? ' (' + e.blocked + ')' : '') + (e.choices ? ' · has choices' : '')"></option></template></select></label>
+          <label class="block" x-show="trait"><span class="font-garamond text-xs text-bone-500">Your choices / notes for staff (needed for entries with choices)</span><br>
+            <textarea name="detail" x-model="detail" rows="2" maxlength="300" class="text-sm w-full" :disabled="kind!=='loresheet'"></textarea></label>
+        </div>
         <input type="hidden" name="trait" value="humanity" x-bind:disabled="kind!=='humanity'">
         <input type="hidden" name="trait" value="blood_potency" x-bind:disabled="kind!=='blood_potency'">
 
         <label class="block" x-show="['attribute','skill','discipline','advantage'].includes(kind)"><span class="font-garamond text-xs text-bone-500">Raise to</span><br>
-          <input type="number" name="new_dots" x-model="newDots" min="1" max="10" class="text-sm w-20" :placeholder="p && p.new || ''"></label>
+          <input type="number" name="new_dots" x-model="newDots" min="1" max="10" class="text-sm w-20" :disabled="kind==='loresheet'" :placeholder="p && p.new || ''"></label>
         <label class="block" x-show="kind==='specialty' || kind==='advantage'"><span class="font-garamond text-xs text-bone-500">Detail</span><br>
-          <input name="detail" x-model="detail" maxlength="80" class="text-sm w-56" placeholder="specialty name / who or what"></label>
+          <input name="detail" x-model="detail" maxlength="80" class="text-sm w-56" :disabled="kind==='loresheet'" placeholder="specialty name / who or what"></label>
         <label class="block" x-show="kind==='discipline'"><span class="font-garamond text-xs text-bone-500">New power</span><br>
           <select name="power_name" x-model="power" class="text-sm"><option value="">— pick the power this dot gives —</option>
             <template x-for="pw in (powers[trait] || [])"><option :value="pw.name" x-text="'L' + pw.level + ' · ' + pw.name"></option></template></select></label>
@@ -156,6 +167,7 @@ function xpSpend(o, cid) {
     powers: {{ discipline_powers | tojson }},
     merits: {{ merit_catalog | tojson }}, rituals: {{ ritual_catalog | tojson }},
     ceremonies: {{ ceremony_catalog | tojson }},
+    lsEntries() { const l = this.o.loresheets.find(x => x.id === this.trait); return l ? l.entries : []; },
     has(key) { const d = this.o.disciplines.find(x => x.key === key); return d && d.dots > 0; },
     catalogNames() {
       if (this.kind === 'advantage') return this.merits.filter(m => !m.restriction || true).map(m => m.name);

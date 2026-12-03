@@ -232,3 +232,30 @@ def test_ghoul_holds_at_most_five_level_one_powers_per_discipline(conn):
     ghoul = make_char(conn, ctype="ghoul", clan="", sheet={"disc_potence": 1, "powers": held}, domitor_clan="brujah")
     p = xp.preview_spend(conn, ghoul, {"kind": "discipline", "trait": "disc_potence", "power_name": names[0]})
     assert not p["ok"] and any("at most 5" in e for e in p["errors"])
+
+
+def test_loresheet_xp_entries_and_optional_limit(conn):
+    from chargen import v5_traits as v
+    from chargen.db import upsert_settings
+    free = [l for l in v.LORESHEET_CATALOG if not l.get("clan_restriction") and l.get("source", "core") == "core"
+            and all(not d.get("grants") for d in l["dots"][:2]) and len(l["dots"]) >= 2]
+    a, b = free[0], free[1]
+    ch = make_char(conn, sheet={"loresheets": [{"id": a["id"], "name": a["name"], "levels": [1]}]}, xp_total=100)
+    opts = xp.loresheet_options(ch, None)
+    assert opts[0]["id"] == a["id"] and opts[0]["owned"]                                  # the ones they hold come first
+    assert next(e for e in opts[0]["entries"] if e["dot"] == 1)["blocked"] == "you have this"
+    p = xp.preview_spend(conn, ch, {"kind": "loresheet", "trait": a["id"], "new_dots": 2})
+    assert p["ok"] and p["cost"] == 6                                                        # entry level x 3 XP, like creation
+    assert not xp.preview_spend(conn, ch, {"kind": "loresheet", "trait": a["id"], "new_dots": 1})["ok"]
+    # a new loresheet is fine until staff turn the limit on
+    assert xp.preview_spend(conn, ch, {"kind": "loresheet", "trait": b["id"], "new_dots": 1})["ok"]
+    upsert_settings(conn, loresheet_limit_enabled=1, loresheet_limit=1)
+    blocked = xp.preview_spend(conn, ch, {"kind": "loresheet", "trait": b["id"], "new_dots": 1})
+    assert not blocked["ok"] and any("1 loresheet" in e or "already hold" in e for e in blocked["errors"])
+    assert xp.preview_spend(conn, ch, {"kind": "loresheet", "trait": a["id"], "new_dots": 2})["ok"]   # same loresheet is fine
+    upsert_settings(conn, loresheet_limit_enabled=0)
+    # approval writes the entry
+    sp = xp.submit_spend(conn, ch, {"kind": "loresheet", "trait": a["id"], "new_dots": 2}, None)
+    xp.approve_spend(conn, sp["id"] if isinstance(sp, dict) else sp, "staff")
+    got = [e for e in xp.get_character(conn, ch["id"])["sheet_json"]["loresheets"] if e.get("src") == "xp"]
+    assert got and got[0]["levels"] == [2]

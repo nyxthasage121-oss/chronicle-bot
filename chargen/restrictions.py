@@ -86,6 +86,12 @@ def allowed_bane_variants(settings: dict | None) -> dict:
     return {c: b for c, b in v.V5_CLAN_BANE_VARIANTS.items() if c not in off}
 
 
+def loresheet_limit(settings: dict | None) -> int:
+    """How many different loresheets a character may hold; 0 = no limit (the default)."""
+    st = settings or {}
+    return int(st.get("loresheet_limit") or 0) if int(st.get("loresheet_limit_enabled") or 0) else 0
+
+
 def validate_restrictions(sheet: dict, settings: dict | None, clan: str | None = None) -> list[str]:
     """Errors for anything on the sheet the chronicle no longer allows. Granted
     entries (src tag) are skipped — the player didn't pick those."""
@@ -126,6 +132,10 @@ def validate_restrictions(sheet: dict, settings: dict | None, clan: str | None =
     for f in sheet.get("formulae") or []:
         if isinstance(f, dict) and f.get("name") and not f.get("src"):
             check("formula", f["name"], f["name"], power_src.get(str(f["name"]).lower(), "core"))
+    cap = loresheet_limit(settings)
+    held = {str(ls.get("id")) for ls in sheet.get("loresheets") or [] if isinstance(ls, dict) and ls.get("id")}
+    if cap and len(held) > cap:
+        errors.append(f"This chronicle allows {cap} loresheet{'s' if cap != 1 else ''} per character (you have {len(held)}).")
     clan_slug = v.clan_slug(clan or "")
     if sheet.get("bane_choice") == "variant" and clan_slug in banned_items(settings)["bane"]:
         name = v.V5_CLAN_BANE_VARIANTS.get(clan_slug, {}).get("name", "alternate Bane")
