@@ -4277,6 +4277,12 @@
           'archaic': 'what outdated habit?',
           'folkloric bane': 'what bane object? e.g. silver, garlic',
           'folkloric block': 'what ward or rite?',
+          'custodian of history': 'which lost age or subject?',
+          'false love': 'which Storyteller character?',
+          'soothed beast': 'which Storyteller character?',
+          'fame': 'among whom? (a subculture at low dots)',
+          'infamy': 'among whom? (a subculture at low dots)',
+          'high-functioning addict': 'which pool category, and which drug?',
         };
         return 'Specify — ' + (map[(name || '').trim().toLowerCase()] || 'what kind?');
       },
@@ -4287,6 +4293,7 @@
       // Thin-blood / Caitiff / ghoul-only entries show only for that kind of character.
       mfAllowed(c) {
         if (c && c.cult && !((this.sheet.cult || '') && (c.cult.includes('any') || c.cult.includes(this.sheet.cult)))) return false;
+        if (c && (c.clan_exclude || []).includes(this.charName.clan)) return false;
         if (!c || !c.restriction) return true;
         if (c.restriction === 'thinblood') return this.isThinblood();
         if (c.restriction === 'caitiff')   return this.charName.clan === 'caitiff';
@@ -4329,6 +4336,10 @@
         }
         if (c && !this.mfAllowed(c)) {
           this.mfError = name + ' is only for ' + ({thinblood: 'Thin-blood', caitiff: 'Caitiff', ghoul: 'ghoul'}[c.restriction]) + ' characters.';
+          return true;
+        }
+        if (c && ((c.dot_clan_exclude || {})[String(dots)] || []).includes(this.charName.clan)) {
+          this.mfError = name + ' at ' + dots + ' dots isn\'t available to your clan.';
           return true;
         }
         // Block mutually-exclusive picks (Beautiful vs Ugly, …).

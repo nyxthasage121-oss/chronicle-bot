@@ -341,3 +341,17 @@ def test_books_and_bans(client_factory):
     with get_db() as c:
         upsert_settings(c, disabled_books=[], banned_items={})
     assert p.post("/characters/new", data=d, follow_redirects=False).status_code == 303
+
+
+def test_clan_limits_in_merit_summaries_are_enforced():
+    from chargen.v5_traits import validate_merit_rules, validate_details
+    uan = lambda dots: {"merits": [{"name": "Up All Night", "dots": dots}]}
+    assert validate_merit_rules(uan(2), "nosferatu")
+    assert validate_merit_rules(uan(2), "hecata") == [] and validate_merit_rules(uan(4), "hecata")
+    assert validate_merit_rules(uan(4), "brujah") == []
+    ci = {"merits": [{"name": "Consanguineous Sense", "dots": 1}]}
+    assert validate_merit_rules(ci, "caitiff") and validate_merit_rules(ci, "thin-blood") and not validate_merit_rules(ci, "ventrue")
+    sf = lambda dots: {"merits": [{"name": "Sins of the Fathers", "dots": dots}]}
+    assert validate_merit_rules(sf(3), "caitiff") and not validate_merit_rules(sf(1), "caitiff")
+    assert validate_details({"merits": [{"name": "Fame", "dots": 1}]})            # now asks which subculture
+    assert not validate_details({"merits": [{"name": "Fame", "dots": 1, "detail": "Goths"}]})

@@ -250,7 +250,11 @@
       ],
       "summary": "mental Disciplines are more effective on those of the same bloodline: +1 die against any clan member or direct ancestor/descendant, or +2 dice if only one or two generations removed. Not available to Caitiff or Duskborn.",
       "category": "Blood Ties",
-      "advanced": true
+      "advanced": true,
+      "clan_exclude": [
+        "caitiff",
+        "thin-blood"
+      ]
     },
     {
       "name": "Consanguineous Sense",
@@ -259,7 +263,11 @@
       ],
       "summary": "your Blood calls out to close relations. Instinctively recognize direct bloodline members within a few paces. Resolve + Awareness vs Difficulty 3 to confirm if a Kindred within ~3m shares your bloodline (but not their exact Generation distance). Not available to Caitiff or Duskborn.",
       "category": "Blood Ties",
-      "advanced": true
+      "advanced": true,
+      "clan_exclude": [
+        "caitiff",
+        "thin-blood"
+      ]
     },
     {
       "name": "Contacts",
@@ -280,7 +288,8 @@
       ],
       "summary": "an elder confided their version of a lost age to you. Choose one subject (Book of Nod, First Inquisition, Constantinople, Revelations of the Dark Mother, Antiquity and Carthage, etc.): +1 die to all Skill tests pertaining to it.",
       "category": "Archaic",
-      "advanced": true
+      "advanced": true,
+      "needs_detail": true
     },
     {
       "name": "Dark Mother's Song",
@@ -374,7 +383,8 @@
       "advanced": true,
       "excludes": [
         "Up All Night"
-      ]
+      ],
+      "needs_detail": true
     },
     {
       "name": "Fame",
@@ -387,7 +397,8 @@
       ],
       "summary": "1 - a select subculture loves you, 5 - you are well known and loved globally",
       "category": "Mortals",
-      "advanced": false
+      "advanced": false,
+      "needs_detail": true
     },
     {
       "name": "Famous Face",
@@ -536,7 +547,8 @@
       ],
       "summary": "add a die to one category of pool (choose once) when the last person you fed from was on your drug",
       "category": "Feeding",
-      "advanced": false
+      "advanced": false,
+      "needs_detail": true
     },
     {
       "name": "Holy Ground",
@@ -1050,7 +1062,13 @@
       "summary": "after committing diablerie on a direct ancestor or descendant, you show no telltale signs. Powers like Scry the Soul or A Taste for Blood do not detect the crime. ●●●: extends to any member of your own clan. Caitiff and Duskborn cannot take the 3-dot version.",
       "category": "Blood Ties",
       "advanced": true,
-      "needs_detail": true
+      "needs_detail": true,
+      "dot_clan_exclude": {
+        "3": [
+          "caitiff",
+          "thin-blood"
+        ]
+      }
     },
     {
       "name": "Smugglers Stash",
@@ -1072,7 +1090,8 @@
       ],
       "summary": "choose a Storyteller character as your obsession. Once per session when in their presence, ignore one Bestial Failure or Messy Critical. If they die, gain 3 Stains but choose a new obsession at the start of the next session.",
       "category": "Psychological",
-      "advanced": true
+      "advanced": true,
+      "needs_detail": true
     },
     {
       "name": "Spare Plates",
@@ -1253,7 +1272,15 @@
       ],
       "summary": "for Blush of Life, eating/drinking, and sexual intercourse, treat Humanity as 1 higher (●●) or 2 higher (●●●●). Cannot combine with other Humanity-treating-as-higher effects. Nosferatu cannot select; Hecata can only select at 2 dots.",
       "category": "Looks",
-      "advanced": true
+      "advanced": true,
+      "clan_exclude": [
+        "nosferatu"
+      ],
+      "dot_clan_exclude": {
+        "4": [
+          "hecata"
+        ]
+      }
     },
     {
       "name": "Vampiric Resilience",
@@ -1900,7 +1927,8 @@
       ],
       "summary": "1 - a select subculture despises you, 5 - you are well known and hated globally",
       "category": "Mortals",
-      "advanced": false
+      "advanced": false,
+      "needs_detail": true
     },
     {
       "name": "Ingrained Discipline",

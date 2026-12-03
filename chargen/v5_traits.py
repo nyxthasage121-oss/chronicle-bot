@@ -1387,6 +1387,16 @@ def validate_merit_rules(sheet: dict, clan: str) -> list[str]:
         if allowed and clan not in allowed:
             errors.append(f"{m['name']} is only available to "
                           + ", ".join(a.title() for a in allowed) + ".")
+        if clan in [x.lower() for x in m.get("clan_exclude") or []]:
+            errors.append(f"{m['name']} isn't available to {clan.replace('-', ' ').title()}.")
+        for it in [i for key in ("merits", "backgrounds", "advantages", "flaws") for i in sheet.get(key) or []
+                   if isinstance(i, dict) and not i.get("src") and str(i.get("name", "")).strip().lower() == n]:
+            dots = str(int(it.get("dots", 0) or 0))
+            if clan in [x.lower() for x in (m.get("dot_clan_exclude") or {}).get(dots, [])]:
+                errors.append(f"{m['name']} at {dots} dots isn't available to {clan.replace('-', ' ').title()}.")
+            lim = (m.get("dot_clan_limits") or {}).get(dots)
+            if lim and clan not in [clan_slug(x) for x in lim] and m["name"] != "Mystic of the Void":
+                errors.append(f"{m['name']} at {dots} dots is only for " + " / ".join(lim) + ".")
         for ex in m.get("excludes") or []:
             if ex.lower() in taken and n < ex.lower():   # report each pair once
                 errors.append(f"{m['name']} can't be combined with {ex}.")
