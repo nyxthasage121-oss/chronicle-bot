@@ -68,7 +68,7 @@ def test_ghoul_embrace_keeps_humanity_drops_ghoul_traits_and_refunds(conn):
     sire = mk(conn, "Sire3", "ts3", sheet={"generation": 9}, clan="brujah")
     g = mk(conn, "Ghoul3", "tg3", "ghoul", sheet={"humanity": 6, "disc_potence": 1,
            "merits": [{"name": "Blood Empathy", "dots": 2}, {"name": "Iron Gullet", "dots": 1}], "flaws": [{"name": "Distressing Fangs", "dots": 1}]})
-    p = tr.plan(conn, g, "embrace", sire_id=sire["id"])  # a ghoul keeps their Disciplines, so no spread to pick
+    p = tr.plan(conn, g, "embrace", sire_id=sire["id"], creation=BRUJ)  # keeps their Disciplines and may pick the clan spread
     assert p["new_humanity"] == 6 and [d["name"] for d in p["dropped"]] == ["Blood Empathy", "Distressing Fangs"]
     assert p["refund_xp"] == 3                                                  # (2 merit dots - 1 flaw dot) x 3 XP
     rid = tr.request(conn, g, "embrace", p)

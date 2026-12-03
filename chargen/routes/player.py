@@ -299,6 +299,10 @@ async def character_create(
     character_tier   = (form.get("character_tier") or "neonate").strip().lower()
     if character_tier not in {"fledgling", "thinblood", "neonate", "ancilla"}:
         character_tier = "neonate"
+    # A thin-blood is both a clan and a tier (BP 0, Alchemy, own budget): keep the two in step so a
+    # thin-blood clan with another tier can't pick up Blood Potency 1 or a full Discipline spread.
+    if character_type == "kindred" and (_v5.clan_slug(clan) == "thin-blood" or character_tier == "thinblood"):
+        clan, character_tier = "thin-blood", "thinblood"
     # Tier only applies to Kindred. For non-Kindred we leave the column
     # at its 'neonate' DB default rather than NULL (the column is NOT
     # NULL since migration 010) — templates check character_type before

@@ -30,7 +30,7 @@ def options(char: dict, clan: str, thin: bool, settings: dict | None) -> dict:
     """What the player can choose from for this Embrace (sent to the form)."""
     ctype = char.get("character_type") or "mortal"
     banned = restrictions.banned_items(settings)["discipline"]
-    out: dict = {"kind": kind_of(clan, thin), "ghoul_keeps": ctype == "ghoul"}
+    out: dict = {"kind": kind_of(clan, thin), "ghoul_keeps": ctype == "ghoul"}   # a ghoul keeps what they had
     if thin:
         tb_m, tb_f = _traits("merit", "thinblood", settings), _traits("flaw", "thinblood", settings)
         out.update({
@@ -39,7 +39,7 @@ def options(char: dict, clan: str, thin: bool, settings: dict | None) -> dict:
             "formulas": [p["name"] for p in v.DISCIPLINE_POWERS.get("disc_thin_blood_alchemy", []) if p["level"] == 1],
             "affinity": [{"key": k, "label": _LABELS[k]} for k in _AFFINITY if k not in banned]})
         return out
-    if ctype == "mortal":
+    if ctype == "mortal" or out["kind"] == "clan":      # a ghoul Embraced into a clan can learn that clan's Disciplines
         keys = v.effective_clan_disciplines(v.clan_slug(clan), []) if kind_of(clan, thin) == "clan" else \
             [k for k, _ in v.V5_DISCIPLINES if k != "disc_thin_blood_alchemy"]
         out["disciplines"] = [{"key": k, "label": _LABELS[k]} for k in (keys or []) if k not in banned]

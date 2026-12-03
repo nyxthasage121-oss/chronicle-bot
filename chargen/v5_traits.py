@@ -327,8 +327,8 @@ V5_CLAN_INFO: dict[str, dict[str, str]] = {
     },
     "thin-blood": {
         "name": "Thin-Blood",
-        "bane": "Weak Vitae — many traditional Disciplines unavailable; rely on Thin-Blood Alchemy instead. Specific weaknesses vary per character.",
-        "compulsion": "No fixed Compulsion — Thin-Bloods don't roll Hunger frenzy in the standard way.",
+        "bane": "None — a thin-blood is clanless and never suffers a clan Bane (Corebook p.111). They rely on Thin-Blood Alchemy; their weaknesses come from thin-blood Flaws.",
+        "compulsion": "None — a thin-blood never suffers a clan Compulsion (Corebook p.111).",
     },
     "toreador": {
         "name": "Toreador",
@@ -1119,11 +1119,17 @@ def validate_chargen_raw(
             # Thin-bloods: exactly 1 base dot of Thin-Blood Alchemy and no other
             # Discipline, except one dot per Discipline Affinity Merit.
             _alch = base_trait_value(sheet, "disc_thin_blood_alchemy")
-            if _alch != 1:
-                errors.append(f"Thin-bloods start with exactly 1 dot of Thin-Blood Alchemy (you have {_alch}).")
+            # The Thin-blood Alchemist Merit grants one more dot (and a formula).
+            _alch_want = 1 + (1 if "thin-blood alchemist" in trait_names(sheet) else 0)
+            if _alch != _alch_want:
+                errors.append(f"Thin-bloods start with {_alch_want} dot{'s' if _alch_want > 1 else ''} of Thin-Blood Alchemy"
+                              f"{' (1, plus 1 from Thin-blood Alchemist)' if _alch_want > 1 else ''} (you have {_alch}).")
             _others = {k: base_trait_value(sheet, k) for k in _disc_keys() if k != "disc_thin_blood_alchemy"}
             _others = {k: n for k, n in _others.items() if n > 0}
             _aff = sum(1 for n in trait_names(sheet) if n == "discipline affinity") + (1 if predator_type else 0)
+            _aff_merits = sum(1 for n in trait_names(sheet) if n == "discipline affinity")
+            if sum(_others.values()) < _aff_merits:
+                errors.append("Discipline Affinity: choose the Discipline it applies to (one dot).")
             if sum(_others.values()) > _aff or any(n > 1 for n in _others.values()):
                 errors.append("Thin-bloods have no Disciplines besides Alchemy at creation — each "
                               "Discipline Affinity Merit (and your predator type) grants one dot in one other Discipline.")
