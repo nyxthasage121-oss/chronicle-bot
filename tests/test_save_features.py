@@ -306,3 +306,38 @@ def test_in_memoriam_submit_recomputes_and_grants_dark_secret(client_factory):
 def test_wizard_has_review_checklist(client_factory):
     page = client_factory("player").get("/characters/new").text
     assert "get reviewChecks()" in page and "Ready to submit" in page and "Submit anyway" in page
+
+
+def test_books_and_bans(client_factory):
+    import json as j
+    from chargen import restrictions as r
+    from chargen.db import get_db, upsert_settings
+    from tests.conftest import csrf
+    from tests.test_flow import raw_traits
+    st = client_factory("staff")
+    page = st.get("/staff").text
+    assert "Books in use" in page and "Banned items" in page and "Courts of the Damned" in page
+    # staff turn off Courts of the Damned and ban Iron Will, via the real form
+    form = {"_csrf": csrf(st), "restrictions_present": "1", "ban_merit": "Iron Gullet", "max_chars_per_player": "0"}
+    for b in r.BOOKS:
+        if b["slug"] not in ("courts-of-the-damned",) and not b.get("locked"):
+            form[f"book_{b['slug']}"] = "on"
+    assert st.post("/staff/settings", data=form, follow_redirects=False).status_code == 303
+    with get_db() as c:
+        s = c.execute("SELECT disabled_books, banned_items FROM chronicle_settings WHERE id=1").fetchone()
+    assert j.loads(s["disabled_books"]) == ["courts-of-the-damned"] and j.loads(s["banned_items"])["merit"] == ["Iron Gullet"]
+    cats = r.catalogs({"disabled_books": ["courts-of-the-damned"], "banned_items": {"merit": ["Iron Gullet"]}})
+    assert "Iron Gullet" not in [m["name"] for m in cats["merit_catalog"]]
+    assert "Protean Sorcerer" not in [m["name"] for m in cats["merit_catalog"]]
+    assert not any(l.get("source") == "courts-of-the-damned" for l in cats["loresheet_picker"])
+    # submitting a banned merit is refused
+    p = client_factory("player")
+    d = {"_csrf": csrf(p), "name": "Banned", "clan": "brujah", "character_type": "kindred",
+         "character_tier": "neonate", **raw_traits(xp=15),
+         "merits": j.dumps([{"name": "Iron Gullet", "dots": 3}]),
+         "backgrounds": j.dumps([{"name": "Allies", "dots": 3, "detail": "Police"}])}
+    res = p.post("/characters/new", data=d, follow_redirects=False)
+    assert res.status_code == 200 and "Iron Gullet has been banned by staff" in res.text
+    with get_db() as c:
+        upsert_settings(c, disabled_books=[], banned_items={})
+    assert p.post("/characters/new", data=d, follow_redirects=False).status_code == 303

@@ -1485,7 +1485,7 @@
       <div class="mb-4">
         <p class="label-gold mb-3 text-xs">Disciplines</p>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1">
-          {% for key, label in v5_disciplines %}
+          {% for key, label in v5_disciplines if key not in (banned_disciplines | default([])) %}
           <div class="flex items-center justify-between py-1.5 border-b border-ink-800"
                x-show="isDiscPickable('{{ key }}')" x-cloak>
             <span class="font-garamond text-sm"
@@ -2310,7 +2310,7 @@
         <p class="label-gold mb-3 text-xs">Disciplines
           <span class="text-bone-700 normal-case ml-1">×5 in-clan · ×7 out-of-clan</span></p>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-1">
-          {% for key, label in v5_disciplines %}{{ xp_buy_row('disc', key, label) }}{% endfor %}
+          {% for key, label in v5_disciplines if key not in (banned_disciplines | default([])) %}{{ xp_buy_row('disc', key, label) }}{% endfor %}
         </div>
       </div>
 

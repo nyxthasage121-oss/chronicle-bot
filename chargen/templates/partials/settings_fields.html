@@ -58,3 +58,42 @@
   </select>
   <span class="font-garamond text-xs text-bone-500 block">Set to 3 if your chronicle keeps Disciplines at 3 dots out of character creation while everything else may reach 4.</span>
 </label>
+
+
+{# ── Books and bans ── #}
+{% set _off = cs.get('disabled_books') or [] %}
+{% set _bans = cs.get('banned_items') or {} %}
+<input type="hidden" name="restrictions_present" value="1">
+<fieldset class="mb-3">
+  <legend class="font-cinzel text-sm text-bone-200">Books in use</legend>
+  <p class="font-garamond text-xs text-bone-500 mb-1">Unchecking a book hides its loresheets, powers, rituals and other content from the wizard and blocks it on submit. The Core book can't be turned off. Characters already approved aren't changed.</p>
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1">
+  {% for b in restriction_books %}
+    <label class="flex items-center gap-2 {{ 'opacity-60' if b.locked else 'cursor-pointer' }}">
+      <input type="checkbox" name="book_{{ b.slug }}" {{ 'checked' if b.slug not in _off }} {{ 'disabled checked' if b.locked }} class="accent-[#8B1A1A]">
+      <span class="font-garamond text-sm text-bone-300">{{ b.name }}</span>
+    </label>
+  {% endfor %}
+  </div>
+</fieldset>
+
+<fieldset class="mb-3">
+  <legend class="font-cinzel text-sm text-bone-200">Banned items</legend>
+  <p class="font-garamond text-xs text-bone-500 mb-1">Tick anything you don't allow, even from a book that's on. Banned items disappear from the wizard and are rejected on submit.</p>
+  {% for kind, label in restriction_kinds.items() %}
+  {% set _picked = _bans.get(kind) or [] %}
+  <details class="mb-1 gilded-inset px-3 py-2" x-data="{ q: '' }">
+    <summary class="cursor-pointer font-cinzel text-xs tracking-wider text-bone-300">{{ label }}
+      <span class="text-bone-600 normal-case">({{ _picked|length }} banned)</span></summary>
+    <input type="text" x-model="q" placeholder="Filter {{ label|lower }}…" class="w-full text-xs py-1 px-2 my-2">
+    <div class="max-h-56 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-0.5">
+    {% for o in restriction_options[kind] %}
+      <label class="flex items-start gap-2 cursor-pointer" x-show="!q || '{{ (o.label ~ ' ' ~ o.book)|lower|replace("'", "") }}'.includes(q.toLowerCase())">
+        <input type="checkbox" name="ban_{{ kind }}" value="{{ o.key }}" {{ 'checked' if o.key in _picked }} class="accent-[#8B1A1A] mt-1">
+        <span class="font-garamond text-xs text-bone-300">{{ o.label }} <span class="text-bone-600">· {{ o.book }}</span></span>
+      </label>
+    {% endfor %}
+    </div>
+  </details>
+  {% endfor %}
+</fieldset>

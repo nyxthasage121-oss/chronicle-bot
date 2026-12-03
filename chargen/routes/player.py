@@ -11,6 +11,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 from ..deps import csrf_protect, require_auth
 from ..forms import form_int
+from .. import restrictions as _restrictions
 from ..db import (
     count_active_player_characters, create_character, delete_character, get_character_for_player,
     get_db, get_settings, list_player_characters, tier_budget, update_character,
@@ -57,6 +58,9 @@ from ..v5_traits import (
 # wizard pickers, and the edit page) without threading them through each call.
 templates.env.globals["discipline_powers"] = _DISCIPLINE_POWERS
 templates.env.globals["cults"] = CULTS
+templates.env.globals["restriction_books"] = _restrictions.BOOKS
+templates.env.globals["restriction_kinds"] = _restrictions.BAN_KINDS
+templates.env.globals["restriction_options"] = _restrictions.ban_options()
 templates.env.globals["merit_catalog"] = _MERIT_CATALOG
 templates.env.globals["flaw_catalog"] = _FLAW_CATALOG
 templates.env.globals["ritual_catalog"] = _RITUAL_CATALOG
@@ -236,6 +240,7 @@ def _wizard_extras() -> dict:
         "low_clans":          _db_low_clans(s),
         "creation_mode":      (s.get("creation_mode") or "guided").lower(),
         "tier_budgets":       tier_budgets,
+        **_restrictions.catalogs(s),
         # Default budget shape (neonate) — Alpine swaps in tier_budgets
         # when the player picks a different tier mid-wizard.
         "budgets": {
@@ -576,6 +581,9 @@ async def character_create(
                              enforce_unspent=_creation_mode != "open")
         if xp_errs:
             return _rerender_wizard(xp_errs)
+        _ban_errs = _restrictions.validate_restrictions(sheet, _settings)
+        if _ban_errs:
+            return _rerender_wizard(_ban_errs)
         # Merit clan limits / exclusions and Discipline-power prerequisites
         # (amalgams, one power per lower level, named prerequisites) hold in
         # every mode except Open, including In Memoriam and homebrew.

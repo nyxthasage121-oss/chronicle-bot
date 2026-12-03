@@ -1,4 +1,5 @@
 """staff.py — staff site: dashboard, review queue, character review, creation toggles."""
+from .. import restrictions as _restrictions
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
@@ -55,6 +56,7 @@ async def save_settings(request: Request, user: dict = Depends(require_staff),
                         optional_occult_rules=1 if form.get("optional_occult_rules") == "on" else 0,
                         creation_max_dots=max(1, min(5, int(form.get("creation_max_dots") or 4))),
                         creation_max_disc=max(1, min(5, int(form.get("creation_max_disc") or 4))),
+                        **_restrictions.form_values(form),
                         **({"low_clans": _lc} if (_lc := low_clans_from_form(form)) is not None else {}))
         apply_predator_unlocks(conn, form, str(user["id"]))
     _flash(request, "Creation settings saved.")

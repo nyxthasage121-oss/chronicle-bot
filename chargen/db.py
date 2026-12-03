@@ -537,7 +537,7 @@ def low_clans_from_form(form) -> list[str] | None:
 def get_settings(conn) -> dict | None:
     row = conn.execute("SELECT * FROM chronicle_settings WHERE id=1").fetchone()
     return _parse(row, "revenant_families", "homebrew_tier_budgets",
-                  "unlocked_predator_types", "low_clans")
+                  "unlocked_predator_types", "low_clans", "disabled_books", "banned_items")
 
 
 def upsert_settings(conn, actor_id: str | None = None, **kwargs) -> dict:
@@ -546,6 +546,7 @@ def upsert_settings(conn, actor_id: str | None = None, **kwargs) -> dict:
         "active_ruleset", "homebrew_tier_budgets", "unlocked_predator_types",
         "max_chars_per_player", "in_memoriam_enabled", "creation_mode",
         "optional_occult_rules", "low_clans", "creation_max_dots", "creation_max_disc",
+        "disabled_books", "banned_items",
     }
     # Back-compat: 'in_memoriam' was a discrete active_ruleset value before
     # migration 040. It's now an orthogonal flag — translate a legacy POST
@@ -565,6 +566,9 @@ def upsert_settings(conn, actor_id: str | None = None, **kwargs) -> dict:
         safe_raw["revenant_families"] = _j(safe_raw["revenant_families"])
     if "homebrew_tier_budgets" in safe_raw and isinstance(safe_raw["homebrew_tier_budgets"], (list, dict)):
         safe_raw["homebrew_tier_budgets"] = _j(safe_raw["homebrew_tier_budgets"])
+    for _k in ("disabled_books", "banned_items"):
+        if _k in safe_raw and isinstance(safe_raw[_k], (list, dict)):
+            safe_raw[_k] = _j(safe_raw[_k])
     if "low_clans" in safe_raw and isinstance(safe_raw["low_clans"], (list, dict)):
         safe_raw["low_clans"] = _j(safe_raw["low_clans"])
     if "unlocked_predator_types" in safe_raw and isinstance(safe_raw["unlocked_predator_types"], (list, dict)):
