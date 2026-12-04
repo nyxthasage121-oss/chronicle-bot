@@ -2,6 +2,7 @@
 {% block title %}Characters — Staff{% endblock %}
 {% block content %}
 <div class="max-w-6xl">
+  {% include "staff/_review_tabs.html" %}
   <h1 class="font-cinzel text-3xl text-bone-200 mb-4">Characters</h1>
   <div class="flex gap-2 mb-4">{% for q, l in [('pending','Awaiting review'),('drafts','Drafts'),('approved','Approved'),('all','All')] %}
     <a href="?queue={{ q }}" class="chip {{ 'text-gold-400 border-gold-700' if queue == q else 'text-bone-600 border-ink-700' }}">{{ l }}</a>{% endfor %}</div>

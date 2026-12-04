@@ -10,7 +10,8 @@
   {% if b.called_at %}<p class="text-xs text-gold-500">Called in{% if b.called_note %}: {{ b.called_note }}{% endif %} — still owed until the holder says it's satisfied.</p>{% endif %}
 </div>{% endmacro %}
 <div class="max-w-4xl">
-  <h1 class="font-cinzel text-3xl text-bone-200 mb-1">Boons &amp; Debts</h1>
+  <div class="flex flex-wrap items-end justify-between gap-3 mb-1"><h1 class="font-cinzel text-3xl text-bone-200">Boons &amp; Debts</h1>
+    {% if 'manage_boons' in perms %}<a href="/staff/boons" class="btn-ghost text-xs">Staff: see and edit every boon</a>{% endif %}</div>
   <p class="font-garamond text-bone-500 mb-4">Favours between Kindred, tracked one by one (Corebook pp.314–315, Players Guide p.115). Trivial boons aren't tracked. Boons and Debts can't be bought or bought off with XP — they come and go through play. Only the holder can say a boon is satisfied or excuse it.</p>
 
   {% if book.proposed_to_me %}<div class="gilded p-5 mb-5"><p class="label-gold mb-2">Waiting for you</p>

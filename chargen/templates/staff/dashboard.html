@@ -2,6 +2,7 @@
 {% block title %}Staff — Chargen{% endblock %}
 {% block content %}
 <div class="max-w-6xl">
+  {% include "staff/_dash_tabs.html" %}
   <p class="label-gold mb-1">Staff</p><h1 class="font-cinzel text-3xl text-bone-200 mb-5">Dashboard</h1>
   {% if not backup_health.ok %}<div class="gilded-inset border-l-2 border-blood-bright p-3 mb-4"><p class="label-gold">Backups need attention</p><p class="font-garamond text-sm text-bone-300">{{ backup_health.text }}</p></div>{% endif %}
   <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6">

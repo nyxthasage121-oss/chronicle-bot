@@ -18,14 +18,14 @@ async def system_page(request: Request, user: dict = Depends(require_permission(
 
 
 @router.get("/errors", response_class=HTMLResponse)
-async def errors_page(request: Request, user: dict = Depends(require_permission("rules_reports"))):
+async def errors_page(request: Request, user: dict = Depends(require_permission("manage_settings"))):
     with get_db() as conn:
         ctx = dict(open_errors=system.open_errors(conn), done=system.resolved_errors(conn))
     return templates.TemplateResponse(request, "staff/errors.html", _ctx(request, **ctx))
 
 
 @router.post("/errors/resolve")
-async def errors_resolve(request: Request, user: dict = Depends(require_permission("rules_reports")), _: None = Depends(csrf_protect)):
+async def errors_resolve(request: Request, user: dict = Depends(require_permission("manage_settings")), _: None = Depends(csrf_protect)):
     form = await request.form()
     try:
         eid = int(form.get("error_id") or 0) or None

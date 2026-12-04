@@ -2,6 +2,7 @@
 {% block title %}System Status{% endblock %}
 {% block content %}
 <div class="max-w-3xl">
+  {% include "staff/_admin_tabs.html" %}
   <h1 class="font-cinzel text-3xl text-bone-200 mb-1">System Status</h1>
   <p class="font-garamond text-bone-500 mb-4">{{ 'Everything looks fine.' if rep.all_ok else 'Something needs a look.' }} Refresh the page to check again.</p>
   <div class="gilded p-5">

@@ -6,7 +6,8 @@
   <select name="{{ prefix }}_coterie_id" class="text-xs"><option value="">coterie…</option>{% for k in coteries %}<option value="{{ k.id }}">{{ k.name }}</option>{% endfor %}</select>
   <input name="{{ prefix }}_name" placeholder="or a name" class="text-xs w-32">{% endmacro %}
 <div class="max-w-5xl">
-  <h1 class="font-cinzel text-3xl text-bone-200 mb-4">Boons &amp; Debts</h1>
+  <a href="/boons" class="font-cinzel text-xs tracking-widest text-bone-600 hover:text-gold-400">← My boons</a>
+  <h1 class="font-cinzel text-3xl text-bone-200 mb-4">Boons &amp; Debts <span class="text-bone-600 text-lg">· all (staff)</span></h1>
   <div class="gilded p-5 mb-5"><p class="label-gold mb-2">Open ({{ live|length }})</p>
     {% for b in live %}<div class="py-2 border-b border-ink-800 font-garamond text-bone-300">
       <p>#{{ b.id }} <span class="text-bone-100">{{ b.size_label }}</span> · {{ b.creditor.label }} is owed by {{ b.debtor.label }} · {{ b.status }}{% if b.called_at %} · called in{% endif %}</p>

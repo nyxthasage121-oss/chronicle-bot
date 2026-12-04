@@ -1,5 +1,0 @@
-<div class="flex gap-1 border-b border-ink-700 mb-5 overflow-x-auto">
-  {% for href, label, perm in [('/staff/checklist','To Check','rules_reports'),('/staff/rules-check','Rules Check','rules_reports'),('/staff/activity','Activity','rules_reports'),('/staff/errors','Errors','rules_reports'),('/staff/audit','Audit Trail','view_audit')] %}
-  {% if perm in perms %}<a href="{{ href }}" class="px-4 py-2 font-cinzel text-xs tracking-widest uppercase border-b-2 -mb-px whitespace-nowrap {{ 'border-gold-500 text-gold-300' if request.url.path.startswith(href) else 'border-transparent text-bone-600 hover:text-bone-400' }}">{{ label }}{% if href == '/staff/rules-check' and badges.get('reports') %} <span class="chip text-gold-300 border-gold-700 text-[0.55rem]">{{ badges.reports }}</span>{% endif %}</a>{% endif %}
-  {% endfor %}
-</div>

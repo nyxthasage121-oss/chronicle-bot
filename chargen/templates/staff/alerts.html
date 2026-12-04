@@ -2,6 +2,7 @@
 {% block title %}Alerts{% endblock %}
 {% block content %}
 <div class="max-w-3xl">
+  {% include "staff/_dash_tabs.html" %}
   <div class="flex items-center justify-between mb-4"><h1 class="font-cinzel text-3xl text-bone-200">Alerts</h1>
     {% if alerts %}<form method="post" action="/staff/alerts/dismiss"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn-ghost text-xs">Dismiss all</button></form>{% endif %}</div>
   <p class="font-garamond text-bone-500 mb-4">Things that happened that you may want to know about. Nothing here needs approving.</p>

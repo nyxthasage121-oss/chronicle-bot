@@ -106,3 +106,17 @@ def test_delete_character_with_history(client_factory):
     with get_db() as conn:
         assert get_character(conn, ch["id"]) is None
         assert conn.execute("SELECT COUNT(*) AS n FROM ledger_entries WHERE character_id=?", (ch["id"],)).fetchone()["n"] == 0
+
+
+def test_sidebar_is_short_and_admin_is_separate(client_factory):
+    import re
+    def nav(who):
+        html = client_factory(who).get("/characters").text
+        side = html[html.index('class="w-52'):html.index("</nav>")]
+        return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", side))
+    p, s, a = nav("player"), nav("staff"), nav("admin")
+    for t in ("My Characters", "Coteries", "Hunting Sites", "Boons"):
+        assert t in p
+    assert "Dashboard" not in p and "Settings &amp; Tools" not in p and "Animals" not in p
+    assert "Review Queue" in s and "Settings &amp; Tools" not in s      # staff without admin permissions: no Admin section
+    assert "Settings &amp; Tools" in a and "Night Cycles" not in a      # admin tools live behind one link, as tabs

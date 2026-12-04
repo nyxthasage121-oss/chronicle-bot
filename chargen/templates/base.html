@@ -159,35 +159,24 @@
           <a href="/auth/login" class="nav-link">Sign In</a>
         {% else %}
           <p class="label-gold px-2 pt-1 pb-1">Player</p>
-          <a href="/characters" class="nav-link {{ 'active' if _p == '/characters' }}">My Characters {% if badges.get('my_returned') %}<span class="chip text-gold-300 border-gold-700 text-[0.55rem] ml-1.5">{{ badges.my_returned }}</span>{% endif %}</a>
+          <a href="/characters" class="nav-link {{ 'active' if _p == '/characters' or _p == '/characters/new' }}">My Characters {% if badges.get('my_returned') %}<span class="chip text-gold-300 border-gold-700 text-[0.55rem] ml-1.5">{{ badges.my_returned }}</span>{% endif %}</a>
           <a href="/coteries" class="nav-link {{ 'active' if _p.startswith('/coteries') }}">Coteries</a>
           <a href="/sites" class="nav-link {{ 'active' if _p.startswith('/sites') }}">Hunting Sites</a>
-          <a href="/boons" class="nav-link {{ 'active' if _p.startswith('/boons') }}">Boons &amp; Debts {% if badges.get('my_boons') %}<span class="chip text-gold-300 border-gold-700 text-[0.55rem] ml-1.5">{{ badges.my_boons }}</span>{% endif %}</a>
-          <a href="/characters/new" class="nav-link {{ 'active' if _p == '/characters/new' }}">New Character</a>
-          <a href="/report?page={{ _p }}" class="nav-link {{ 'active' if _p == '/report' }}">Report a Rules Problem</a>
+          <a href="/boons" class="nav-link {{ 'active' if _p.startswith('/boons') or _p.startswith('/staff/boons') }}">Boons &amp; Debts {% if badges.get('my_boons') %}<span class="chip text-gold-300 border-gold-700 text-[0.55rem] ml-1.5">{{ badges.my_boons }}</span>{% endif %}</a>
           {% if is_staff %}
+          {% set _rq = (badges.get('review') or 0) + (badges.get('transitions') or 0) + (badges.get('coteries') or 0) + (badges.get('reports') or 0) %}
+          {% set _review_paths = ('/staff/characters', '/staff/transitions', '/staff/coteries', '/staff/rules-check') %}
+          {% set _dash_paths = ('/staff/alerts', '/staff/checklist', '/staff/activity', '/staff/audit') %}
+          {% set _admin_tabs = [('manage_settings', '/staff/settings'), ('manage_sites', '/staff/sites'), ('manage_staff', '/staff/access'), ('import_data', '/staff/import')] %}
+          {% set _admin_paths = ('/staff/settings', '/staff/nights', '/staff/sites', '/staff/access', '/staff/import', '/staff/system', '/staff/errors', '/staff/familiars') %}
           <p class="label-gold px-2 pt-4 pb-1">Staff</p>
-          <a href="/staff" class="nav-link {{ 'active' if _p == '/staff' }}">Dashboard</a>
-          <a href="/staff/characters?queue=pending" class="nav-link {{ 'active' if _p.startswith('/staff/characters') }}">Review Queue {% if badges.get('review') %}<span class="chip text-gold-300 border-gold-700 text-[0.55rem] ml-1.5">{{ badges.review }}</span>{% endif %}</a>
-          <a href="/staff/alerts" class="nav-link {{ 'active' if _p.startswith('/staff/alerts') }}">Alerts {% if badges.get('alerts') %}<span class="chip text-gold-300 border-gold-700 text-[0.55rem] ml-1.5">{{ badges.alerts }}</span>{% endif %}</a>
+          <a href="/staff" class="nav-link {{ 'active' if _p == '/staff' or _p.startswith(_dash_paths) }}">Dashboard {% if badges.get('alerts') %}<span class="chip text-gold-300 border-gold-700 text-[0.55rem] ml-1.5">{{ badges.alerts }}</span>{% endif %}</a>
+          <a href="/staff/characters?queue=pending" class="nav-link {{ 'active' if _p.startswith(_review_paths) }}">Review Queue {% if _rq %}<span class="chip text-gold-300 border-gold-700 text-[0.55rem] ml-1.5">{{ _rq }}</span>{% endif %}</a>
           {% if 'approve_xp' in perms %}<a href="/staff/xp" class="nav-link {{ 'active' if _p.startswith('/staff/xp') }}">XP Queue {% if badges.get('xp') %}<span class="chip text-gold-300 border-gold-700 text-[0.55rem] ml-1.5">{{ badges.xp }}</span>{% endif %}</a>{% endif %}
-          {% if 'manage_transitions' in perms %}<a href="/staff/transitions" class="nav-link {{ 'active' if _p.startswith('/staff/transitions') }}">Embrace &amp; Ghouling {% if badges.get('transitions') %}<span class="chip text-gold-300 border-gold-700 text-[0.55rem] ml-1.5">{{ badges.transitions }}</span>{% endif %}</a>{% endif %}
-          <p class="label-gold px-2 pt-3 pb-1 opacity-80">Chronicle</p>
-          {% if 'manage_coteries' in perms %}<a href="/staff/coteries" class="nav-link {{ 'active' if _p.startswith('/staff/coteries') }}">Coteries {% if badges.get('coteries') %}<span class="chip text-gold-300 border-gold-700 text-[0.55rem] ml-1.5">{{ badges.coteries }}</span>{% endif %}</a>{% endif %}
-          {% if 'manage_boons' in perms %}<a href="/staff/boons" class="nav-link {{ 'active' if _p.startswith('/staff/boons') }}">Boons &amp; Debts</a>{% endif %}
-          {% if 'manage_companions' in perms %}<a href="/staff/familiars" class="nav-link {{ 'active' if _p.startswith('/staff/familiars') }}">Animals</a>{% endif %}
-          {% if 'rules_reports' in perms or 'view_audit' in perms %}
-          <p class="label-gold px-2 pt-3 pb-1 opacity-80">Checks</p>
-          <a href="{{ '/staff/checklist' if 'rules_reports' in perms else '/staff/audit' }}" class="nav-link {{ 'active' if _p.startswith('/staff/checklist') or _p.startswith('/staff/rules-check') or _p.startswith('/staff/audit') or _p.startswith('/staff/activity') or _p.startswith('/staff/errors') }}">Checks {% if badges.get('reports') %}<span class="chip text-gold-300 border-gold-700 text-[0.55rem] ml-1.5">{{ badges.reports }}</span>{% endif %}</a>
-          {% endif %}
-          {% if 'manage_settings' in perms or 'manage_staff' in perms or 'manage_sites' in perms or 'import_data' in perms %}
-          <p class="label-gold px-2 pt-3 pb-1 opacity-80">Admin</p>
-          {% if 'manage_settings' in perms %}<a href="/staff/settings" class="nav-link {{ 'active' if _p.startswith('/staff/settings') }}">Settings</a>{% endif %}
-          {% if 'manage_settings' in perms %}<a href="/staff/system" class="nav-link {{ 'active' if _p.startswith('/staff/system') }}">System Status</a>{% endif %}
-          {% if 'import_data' in perms %}<a href="/staff/import" class="nav-link {{ 'active' if _p.startswith('/staff/import') }}">Import</a>{% endif %}
-          {% if 'manage_sites' in perms %}<a href="/staff/sites" class="nav-link {{ 'active' if _p.startswith('/staff/sites') }}">Hunting Sites</a>{% endif %}
-          {% if 'manage_settings' in perms %}<a href="/staff/nights" class="nav-link {{ 'active' if _p.startswith('/staff/nights') }}">Night Cycles</a>{% endif %}
-          {% if 'manage_staff' in perms %}<a href="/staff/access" class="nav-link {{ 'active' if _p.startswith('/staff/access') }}">Staff Access</a>{% endif %}
+          {% set _admin_first = (_admin_tabs | selectattr(0, 'in', perms) | map(attribute=1) | first) %}
+          {% if _admin_first %}
+          <p class="label-gold px-2 pt-4 pb-1">Admin</p>
+          <a href="{{ _admin_first }}" class="nav-link {{ 'active' if _p.startswith(_admin_paths) }}">Settings &amp; Tools</a>
           {% endif %}
           {% endif %}
           {% if is_dev %}
@@ -203,6 +192,7 @@
           {% if is_owner %}<span class="chip text-gold-500 border-gold-800 text-[0.5rem] ml-1">owner</span>
           {% elif is_dev %}<span class="chip text-gold-500 border-gold-800 text-[0.5rem] ml-1">dev</span>
           {% elif is_staff %}<span class="chip text-bone-500 border-ink-700 text-[0.5rem] ml-1">{{ staff_role }}</span>{% endif %}</p>
+        <a href="/report?page={{ _p }}" class="block text-center font-garamond text-xs text-bone-600 hover:text-gold-400 underline decoration-dotted mb-2">Report a rules problem</a>
         <a href="/auth/logout" class="btn-ghost w-full justify-center text-xs py-1.5">Depart</a>
         {% endif %}
       </div>

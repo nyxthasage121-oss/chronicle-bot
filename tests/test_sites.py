@@ -273,10 +273,10 @@ def test_health_errors_and_status(client_factory, rules, monkeypatch):
     except ValueError as e:
         for _ in range(3):
             system.record_error(e, "/somewhere", "GET")
-    page = st.get("/staff/errors").text
+    page = admin.get("/staff/errors").text
     assert "ValueError" in page and "3×" in page and "boom for test" in page
-    st.post("/staff/errors/resolve", data={"_csrf": csrf(st)})
-    assert "No open errors" in st.get("/staff/errors").text
+    admin.post("/staff/errors/resolve", data={"_csrf": csrf(admin)})
+    assert "No open errors" in admin.get("/staff/errors").text
     # the bot's polling is its heartbeat
     monkeypatch.setenv("BOT_API_TOKEN", "tok")
     assert c.get("/api/bot/outbox", headers={"Authorization": "Bearer tok"}).status_code == 200

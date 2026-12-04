@@ -2,7 +2,8 @@
 {% block title %}Errors{% endblock %}
 {% block content %}
 <div class="max-w-4xl">
-  {% include "staff/_checks_tabs.html" %}
+  {% include "staff/_admin_tabs.html" %}
+  
   <div class="flex items-center justify-between mb-4"><h1 class="font-cinzel text-3xl text-bone-200">Errors</h1>
     {% if open_errors %}<form method="post" action="/staff/errors/resolve"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn-ghost text-xs">Mark all fixed</button></form>{% endif %}</div>
   <p class="font-garamond text-bone-500 mb-4">Things that broke while someone was using the site. The same problem is counted once, however many times it happens. Send the details of anything open to whoever looks after the code.</p>

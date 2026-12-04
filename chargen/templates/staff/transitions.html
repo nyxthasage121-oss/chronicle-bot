@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Embrace & ghouling{% endblock %}
 {% block content %}
+  {% include "staff/_review_tabs.html" %}
 <form method="post" action="/staff/transitions/delay" class="gilded p-4 mb-4 flex flex-wrap items-center gap-3">
   <input type="hidden" name="_csrf" value="{{ csrf_token }}">
   <label class="font-garamond text-sm text-bone-300">Days after an Embrace before a Predator Type can be picked (one Downtime period; 60 = every 2 months)

@@ -3,6 +3,7 @@
 {% block content %}
 {% macro hid(name, val) %}<input type="hidden" name="{{ name }}" value="{{ val }}">{% endmacro %}
 <div class="max-w-6xl">
+  {% include "staff/_review_tabs.html" %}
   <h1 class="font-cinzel text-3xl text-bone-200 mb-4">Coteries</h1>
 
   <form method="post" action="/staff/coteries/restore-blanks" class="gilded p-4 mb-5 flex items-center gap-3">{{ hid('_csrf', csrf_token) }}
