@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}To check{% endblock %}
+{% block content %}
+<div class="max-w-5xl">
+  {% include "staff/_dash_tabs.html" %}
+  <p class="label-gold mb-1">Staff</p><h1 class="font-cinzel text-3xl text-bone-200 mb-4">What needs checking</h1>
+  
+  <div class="gilded p-5 mb-5"><p class="label-gold mb-2">Waiting on staff ({{ queue|length }})</p>
+    {% for q in queue %}<p class="font-garamond text-sm text-bone-300 py-1 border-b border-ink-800"><span class="text-bone-500 text-xs">{{ q.kind }}</span> · <a class="underline" href="{{ q.link }}">{{ q.text }}</a>
+      <span class="{{ 'text-blood-400' if q.age >= stale else 'text-bone-600' }} text-xs">· {{ q.age }} day{{ '' if q.age == 1 else 's' }} waiting</span></p>
+    {% else %}<p class="font-garamond text-bone-600 italic">Nothing is waiting. 🎉</p>{% endfor %}</div>
+  <div class="gilded p-5"><p class="label-gold mb-2">Characters with something outstanding ({{ ready|length }})</p>
+    <p class="font-garamond text-xs text-bone-500 mb-2">Unbuilt Retainers and Mawla sheets, a Predator Type still to pick, a missing domitor, Elder-level Mawla to agree on. Warnings only — nothing here blocks play.</p>
+    {% for r in ready %}<div class="py-2 border-b border-ink-800 font-garamond text-sm text-bone-300"><a class="text-bone-100 underline" href="/staff/characters/{{ r.char.id }}">{{ r.char.name }}</a>
+      {% for i in r.todo %}<p class="text-xs {{ 'text-gold-500' if i.level == 'check' else 'text-bone-400' }}">{{ '⚑' if i.level == 'check' else '○' }} {{ i.text }}</p>{% endfor %}</div>
+    {% else %}<p class="font-garamond text-bone-600 italic">Everyone is set.</p>{% endfor %}</div>
+</div>
+{% endblock %}

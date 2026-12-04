@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Boons &amp; Debts{% endblock %}
+{% block content %}
+{% macro party(prefix) %}
+  <select name="{{ prefix }}_character_id" class="text-xs"><option value="">character…</option>{% for c in characters %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select>
+  <select name="{{ prefix }}_coterie_id" class="text-xs"><option value="">coterie…</option>{% for k in coteries %}<option value="{{ k.id }}">{{ k.name }}</option>{% endfor %}</select>
+  <input name="{{ prefix }}_name" placeholder="or a name" class="text-xs w-32">{% endmacro %}
+<div class="max-w-5xl">
+  <a href="/boons" class="font-cinzel text-xs tracking-widest text-bone-600 hover:text-gold-400">← My boons</a>
+  <h1 class="font-cinzel text-3xl text-bone-200 mb-4">Boons &amp; Debts <span class="text-bone-600 text-lg">· all (staff)</span></h1>
+  <div class="gilded p-5 mb-5"><p class="label-gold mb-2">Open ({{ live|length }})</p>
+    {% for b in live %}<div class="py-2 border-b border-ink-800 font-garamond text-bone-300">
+      <p>#{{ b.id }} <span class="text-bone-100">{{ b.size_label }}</span> · {{ b.creditor.label }} is owed by {{ b.debtor.label }} · {{ b.status }}{% if b.called_at %} · called in{% endif %}</p>
+      <p class="text-sm text-bone-400">{{ b.description }}</p>
+      <form method="post" action="/staff/boons/{{ b.id }}/close" class="flex gap-1 mt-1">
+        <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input name="note" placeholder="Note" class="text-xs w-48">
+        <button name="how" value="discharged" class="btn-ghost text-xs">Satisfied</button><button name="how" value="forgiven" class="btn-ghost text-xs">Excused</button><button name="how" value="cancelled" class="btn-ghost text-xs">Cancel</button></form>
+    </div>{% else %}<p class="font-garamond text-bone-600 italic">None.</p>{% endfor %}</div>
+  <form method="post" action="/staff/boons/add" class="gilded p-5 mb-5 space-y-2"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <p class="label-gold">Record a boon directly</p>
+    <div class="flex flex-wrap items-center gap-1 font-garamond text-xs text-bone-500">Holder: {{ party('creditor') }}</div>
+    <div class="flex flex-wrap items-center gap-1 font-garamond text-xs text-bone-500">Owed by: {{ party('debtor') }}</div>
+    <div class="flex gap-2"><select name="size" class="text-xs">{% for k, n in sizes.items() %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select>
+      <select name="tier" class="text-xs">{% for k, n in tiers %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select></div>
+    <textarea name="description" rows="2" class="w-full text-sm" placeholder="What it's for"></textarea><button class="btn-send text-xs">Record</button></form>
+  {% if recent %}<div class="gilded p-5 mb-8"><p class="label-gold mb-2">Recently settled</p>
+    {% for b in recent %}<p class="font-garamond text-sm text-bone-500">#{{ b.id }} {{ b.size_label }} · {{ b.creditor.label }} / {{ b.debtor.label }} — {{ b.resolution or b.status }}</p>{% endfor %}</div>{% endif %}
+</div>
+{% endblock %}

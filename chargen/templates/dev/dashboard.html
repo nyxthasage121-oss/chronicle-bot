@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Dev — Chargen{% endblock %}
+{% block content %}
+<div class="max-w-6xl">
+  <p class="label-gold mb-1">Dev site</p><h1 class="font-cinzel text-3xl text-bone-200 mb-5">Dev Dashboard</h1>
+  {% if not backup_health.ok %}<div class="gilded-inset border-l-2 border-blood-500 p-3 mb-4"><p class="label-gold">Backups need attention</p><p class="font-garamond text-sm text-bone-300">{{ backup_health.text }} <a href="/dev/backups" class="underline">Open backups</a></p></div>{% endif %}
+  <div class="grid grid-cols-2 md:grid-cols-6 gap-3 mb-6">
+    {% for label, n in [('Players', stats.players), ('Awaiting review', stats.pending), ('Returned', stats.returned), ('Drafts', stats.drafts), ('Approved', stats.approved), ('In Memoriam', stats.im_characters)] %}
+    <div class="gilded p-3"><p class="label-gold">{{ label }}</p><p class="font-cinzel text-2xl text-bone-200">{{ n }}</p></div>{% endfor %}
+  </div>
+
+  <div class="grid md:grid-cols-2 gap-6">
+    <form method="post" action="/dev/settings" class="gilded p-5">
+      <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+      <p class="label-gold mb-1">Rules engine</p>
+      <p class="font-garamond text-xs text-bone-500 mb-4">Dev-only. Creation toggles, books and bans are on the <a class="underline hover:text-gold-400" href="/staff/settings">staff settings page</a>.</p>
+      <label class="block mb-3"><span class="label-gold">Ruleset</span>
+        <select name="active_ruleset" class="w-full mt-1 bg-ink-900 border border-ink-700 text-bone-300 p-2 text-sm">
+          <option value="standard" {{ 'selected' if cs.get('active_ruleset','standard') == 'standard' }}>Standard — V5 RAW defaults</option>
+          <option value="homebrew" {{ 'selected' if cs.get('active_ruleset') == 'homebrew' }}>Homebrew — use the tier budgets below</option></select></label>
+      <label class="flex gap-3 mb-3"><input type="checkbox" name="require_sheet_on_create" {{ 'checked' if cs.get('require_sheet_on_create', 1) }} class="accent-[#8B1A1A]"><span class="font-garamond text-sm text-bone-300">Require the full sheet in the wizard (off = short form, sheet filled externally)</span></label>
+      <label class="block mb-3"><span class="label-gold">Homebrew tier budgets (JSON, used only under Homebrew)</span>
+        <textarea name="homebrew_tier_budgets" rows="6" class="w-full mt-1 bg-ink-900 border border-ink-700 text-bone-300 p-2 text-xs font-mono">{{ tier_overrides_json }}</textarea>
+        <span class="text-xs text-bone-700">e.g. {"neonate": {"xp": 30, "merits": 3}}. Keys: xp, merits, advantages, backgrounds, flaw_cap.</span></label>
+      <button class="btn-send text-xs">Save settings</button>
+    </form>
+
+    <div class="space-y-6">
+      <div class="gilded p-5"><p class="label-gold mb-2">Preview the wizard (nothing is saved)</p>
+        <form method="get" action="/characters/new" class="grid grid-cols-2 gap-2 text-sm">
+          <input type="hidden" name="preview" value="1">
+          <label class="font-garamond text-bone-400">In Memoriam <select name="im" class="w-full bg-ink-900 border border-ink-700 p-1"><option value="on">On</option><option value="off">Off</option></select></label>
+          <label class="font-garamond text-bone-400">Ruleset <select name="ruleset" class="w-full bg-ink-900 border border-ink-700 p-1"><option value="standard">Standard</option><option value="homebrew">Homebrew</option></select></label>
+          <label class="font-garamond text-bone-400">Mode <select name="mode" class="w-full bg-ink-900 border border-ink-700 p-1"><option value="guided">Guided</option><option value="open">Open</option></select></label>
+          <label class="font-garamond text-bone-400">Sheet <select name="sheet" class="w-full bg-ink-900 border border-ink-700 p-1"><option value="full">Full</option><option value="short">Short form</option></select></label>
+          <button class="btn-ghost text-xs col-span-2 mt-1">Open wizard with these settings</button></form></div>
+
+      <div class="gilded p-5"><p class="label-gold mb-2">Backups</p><p class="text-xs text-bone-500 mb-2">{{ backup_health.text }}</p>
+        <a class="btn-ghost text-xs" href="/dev/backups">Backups &amp; restore</a></div>
+      <div class="gilded p-5"><p class="label-gold mb-2">Test data</p>
+        <form method="post" action="/dev/seed" class="mb-3"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn-ghost text-xs">Seed a sample chronicle (characters in every state, XP, sites, coteries, boons)</button></form>
+        {% if allow_reset %}<form method="post" action="/dev/reset" class="flex gap-2"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+          <input name="confirm" placeholder="type RESET" class="bg-ink-900 border border-ink-700 text-bone-300 p-1 text-xs"><button class="btn-ghost text-xs text-blood-400">Delete ALL characters</button></form>
+        {% else %}<p class="text-xs text-bone-700">Reset is disabled here (set CHARGEN_ALLOW_RESET=1 on a test deployment to enable).</p>{% endif %}</div>
+    </div>
+  </div>
+
+  <div id="members" class="gilded p-5 mt-6"><p class="label-gold mb-2">Dev-site members</p>
+    <p class="text-xs text-bone-600 mb-3">Everyone listed here can open this dev site. Only the owner can invite or remove. Removal applies on their next request.</p>
+    {% for m in members %}<div class="flex justify-between py-1 border-b border-ink-800 text-sm font-garamond text-bone-300">
+      <span>{{ m.label or m.username or m.discord_id }} <span class="text-bone-700 text-xs">{{ m.discord_id }}</span></span>
+      {% if is_owner %}<form method="post" action="/dev/members/remove"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="discord_id" value="{{ m.discord_id }}"><button class="text-xs text-blood-400">Remove</button></form>{% endif %}</div>
+    {% else %}<p class="text-bone-600 italic text-sm">No invited members yet.</p>{% endfor %}
+    {% if is_owner %}<form method="post" action="/dev/members/add" class="flex flex-wrap gap-2 mt-3"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+      <input name="discord_id" required placeholder="Discord user ID" class="bg-ink-900 border border-ink-700 text-bone-300 p-1 text-sm"><input name="label" placeholder="Name / note" class="bg-ink-900 border border-ink-700 text-bone-300 p-1 text-sm"><button class="btn-send text-xs">Invite</button></form>{% endif %}</div>
+
+  <div class="gilded p-5 mt-6"><p class="label-gold mb-2">Recent audit log</p>
+    {% for a in audit %}<p class="text-xs font-mono text-bone-600">{{ a.created_at }} · {{ a.actor_id }} · {{ a.action }} {{ a.target_type }}{% if a.target_id %}#{{ a.target_id }}{% endif %} {{ a.after_json or '' }}</p>{% else %}<p class="text-bone-700 italic text-sm">Empty.</p>{% endfor %}</div>
+</div>
+{% endblock %}

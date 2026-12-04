@@ -1,0 +1,1371 @@
+/* ═══════════════════════════════════════════════════════════════
+   Enoch — Codex Design System
+   Zillah visual language: atmosphere, surfaces, components, voice
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── Fonts ──────────────────────────────────────────────────────── */
+/* Loaded in base.html via Google Fonts:
+   Cinzel · Cormorant Garamond · EB Garamond · Inter              */
+
+/* ═══════════════════════════════════════════════════════════════
+   Color utility classes
+   Tailwind's compiled CSS only scanned a small subset of colors.
+   These fill in every text-*, border-*, bg-* variant used in templates.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── bone ───────────────────────────────────────────────────────── */
+/* One-tier lift on every working shade (300-600) so body + label text
+   reads cleanly against the deep-ink backgrounds. bone-100/200 (already
+   near-white) and bone-700 (the dimmest accent) stay put as anchors. */
+.text-bone-100 { color: #f8f1e6; }   /* was #f5ede0 — slight lift */
+.text-bone-200 { color: #f1e9d9; }   /* was #ece4d6 — body brights */
+.text-bone-300 { color: #e8debc; }   /* was #e0d6c5 — primary text */
+.text-bone-400 { color: #d8c9a8; }   /* was #ccc0af — secondary text */
+.text-bone-500 { color: #b3a48a; }   /* was #a39988 — labels / meta */
+.text-bone-600 { color: #8a8170; }   /* was #7a7268 — muted captions */
+.text-bone-700 { color: #4a443d; }   /* was #3a3533 — placeholders */
+
+/* ── gold ───────────────────────────────────────────────────────── */
+.text-gold-300 { color: #f0d278; }   /* was #e8c96a — top tier brighter */
+.text-gold-400 { color: #e0b454; }   /* was #d4a94d — primary gold lifted */
+.text-gold-500 { color: #c29b48; }   /* was #b08a3e — secondary gold */
+.text-gold-600 { color: #a67a35; }   /* was #8a6a2a — labels / borders */
+.text-gold-700 { color: #9d7233; }   /* was #7a5e29 — small breadcrumb labels */
+.text-gold-dim  { color: #9d7233; }   /* mirrors gold-700 */
+/* Form-control accent: tints checkboxes/radios to chronicle gold. Lives
+   here (not as a Tailwind `accent-gold-500`/`accent-[#c29b48]` class) because
+   neither compiled into the vendored tailwind.css — this needs no rebuild. */
+.accent-gold    { accent-color: #c29b48; }
+
+/* ── blood ──────────────────────────────────────────────────────── */
+.text-blood-300  { color: #e04545; }
+.text-blood-400  { color: #c94040; }
+.text-blood-500  { color: #8a2424; }
+.text-blood-bright { color: #b03030; }
+
+/* ── mauve ──────────────────────────────────────────────────────── */
+.text-mauve-400 { color: #b08aa0; }
+.text-mauve-500 { color: #8a6878; }
+
+/* ── borders ────────────────────────────────────────────────────── */
+.border-gold-400  { border-color: #d4a94d; }
+.border-gold-600  { border-color: #8a6a2a; }
+.border-gold-800  { border-color: #3a2d14; }
+.border-gold-900  { border-color: #1a1509; }
+.border-gold-dim  { border-color: #7a5e29; }
+.border-blood-700 { border-color: #5a1818; }
+.border-blood-800 { border-color: #3a1010; }
+.border-blood-900 { border-color: #200808; }
+.border-blood-bright { border-color: #b03030; }
+.border-mauve-500 { border-color: #7a5e70; }
+.border-mauve-700 { border-color: #4a2d3a; }
+.border-mauve-800 { border-color: #2a1820; }
+.border-bone-700  { border-color: #3a3533; }
+.border-ink-600   { border-color: #352b2e; }
+
+/* ── backgrounds ────────────────────────────────────────────────── */
+.bg-ink-950  { background-color: #0a0708; }
+.bg-blood-900 { background-color: #200808; }
+
+/* ── hover: text ────────────────────────────────────────────────── */
+.hover\:text-bone-200:hover { color: #ece4d6; }
+.hover\:text-bone-400:hover { color: #b8ac9c; }
+.hover\:text-gold-300:hover { color: #e8c96a; }
+.hover\:text-gold-400:hover { color: #d4a94d; }
+.hover\:text-gold-500:hover { color: #b08a3e; }
+.hover\:text-gold-600:hover { color: #8a6a2a; }
+.hover\:text-gold-dim:hover { color: #7a5e29; }
+.hover\:text-blood-400:hover { color: #c94040; }
+.hover\:text-blood-300:hover { color: #e04545; }
+
+/* ── hover: border ──────────────────────────────────────────────── */
+.hover\:border-gold-400:hover  { border-color: #d4a94d; }
+.hover\:border-gold-800:hover  { border-color: #3a2d14; }
+.hover\:border-gold-900:hover  { border-color: #1a1509; }
+
+/* ── hover: background ──────────────────────────────────────────── */
+.hover\:bg-ink-900:hover { background-color: #120d0f; }
+
+/* ── Custom scrollbar ───────────────────────────────────────────── */
+::-webkit-scrollbar              { width: 5px; height: 5px; }
+::-webkit-scrollbar-track        { background: #0a0708; }
+::-webkit-scrollbar-thumb        { background: rgba(176,138,62,0.3); border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover  { background: rgba(176,138,62,0.55); }
+* { scrollbar-width: thin; scrollbar-color: rgba(176,138,62,0.3) #0a0708; }
+
+/* ── Body atmosphere ────────────────────────────────────────────── */
+body {
+  background-color: #0a0708;
+  /* Atmosphere glows sized in viewport units so they scale with the window
+     (fit) instead of staying a fixed pixel size that overflows when the screen
+     is narrow and shrinks to a small blob when it's wide. no-repeat keeps each
+     a single wash rather than tiling on tall pages. */
+  background-image:
+    radial-gradient(ellipse 75vw 55vh at 50% -15vh, rgba(138,36,36,0.18), transparent 60%),
+    radial-gradient(ellipse 50vw 40vh at 100% 100%, rgba(176,138,62,0.06), transparent 60%);
+  background-repeat: no-repeat;
+  color: #ece4d6;
+}
+
+/* Film grain overlay — on the .app-shell (a min-h-full element) rather than
+   <body>, because the body's aurora `filter` makes `position:fixed` body-box-
+   relative and the body box is only viewport-tall, so on a long page the grain
+   (and the vignette below) covered just the top screen and left a seam. As an
+   absolute overlay on the full-height shell it conforms to any page size. */
+.app-shell::before {
+  content: "";
+  position: absolute; inset: 0;
+  pointer-events: none;
+  z-index: 9000;
+  opacity: 0.055;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+  mix-blend-mode: overlay;
+}
+
+/* Vignette — pulls the eye to centre. On .app-shell (absolute, full page) so it
+   covers the whole document and conforms on resize, not just the top screen. */
+.app-shell::after {
+  content: "";
+  position: absolute; inset: 0;
+  pointer-events: none;
+  z-index: 8999;
+  background: radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,0.58) 100%);
+}
+
+/* ── Gilded surfaces ────────────────────────────────────────────── */
+
+/* Standard panel card */
+.gilded {
+  background:
+    linear-gradient(180deg, rgba(176,138,62,0.04) 0%, rgba(176,138,62,0) 30%),
+    linear-gradient(180deg, #171012 0%, #120d0f 100%);
+  border: 1px solid #2a1f22;
+  box-shadow:
+    inset 0 0 0 1px rgba(176,138,62,0.05),
+    inset 0 1px 0 rgba(236,228,214,0.03),
+    0 30px 60px -20px rgba(0,0,0,0.6);
+  position: relative;
+  transition: border-color 0.5s ease, box-shadow 0.5s ease;
+}
+
+/* Animated gold sweep on hover — picks up a faint shifting border tint */
+.gilded:hover {
+  border-color: rgba(176,138,62,0.28);
+  box-shadow:
+    inset 0 0 0 1px rgba(176,138,62,0.10),
+    inset 0 1px 0 rgba(236,228,214,0.05),
+    0 30px 60px -20px rgba(0,0,0,0.7),
+    0 0 28px -8px rgba(176,138,62,0.18);
+}
+
+/* Inset / sunken — for inputs, textareas, selects */
+.gilded-inset {
+  background:
+    linear-gradient(180deg, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0) 40%),
+    #120d0f;
+  border: 1px solid #2a1f22;
+  box-shadow: inset 0 1px 6px rgba(0,0,0,0.6);
+}
+
+/* Selected chargen card. The wizard's Type / Tier / Path / predator cards add a
+   Tailwind border-gold-* on selection, but the .gilded-inset base above (codex
+   loads after Tailwind, equal specificity) overrides the border/bg/shadow and
+   the highlight never shows — selection then reads only as a tiny ✓. Re-assert
+   it with a more specific selector (no !important needed) so the chosen card is
+   unmistakable. Only matches the selection classes, so permanent gold-bordered
+   insets (border-gold-700/800) are untouched. */
+.gilded-inset.border-gold-400,
+.gilded-inset.border-gold-500,
+.gilded-inset.border-gold-600 {
+  border-color: #d4a017;
+  background:
+    linear-gradient(180deg, rgba(212,160,23,0.07) 0%, rgba(0,0,0,0) 60%),
+    #160f11;
+  box-shadow:
+    0 0 18px -3px rgba(212,160,23,0.40),
+    inset 0 1px 6px rgba(0,0,0,0.5);
+}
+
+/* Sidebar brand watermark — the logo SVG sits behind the wordmark
+   as a faded background so the mark is present as atmosphere without
+   competing for attention. */
+.sidebar-brand-watermark::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("/static/images/EnochLogo.svg") no-repeat center / 78% auto;
+  opacity: 0.08;
+  pointer-events: none;
+  /* Slight warm tint via blend mode so it picks up the gold accents */
+  filter: drop-shadow(0 0 8px rgba(212,169,77,0.20));
+}
+
+/* ── NYC atmosphere — the chronicle's setting ───────────────────── */
+/* Landing-page backdrop: NYC_Golden SVG (vector — sharp at any
+   viewport size). Lightly tinted to keep foreground content readable
+   while the gold-toned skyline reads clearly behind the aurora. */
+body.landing-page::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -2;                     /* behind .aurora-layer (-1) */
+  background:
+    linear-gradient(180deg, rgba(10,7,8,0.20) 0%, rgba(10,7,8,0.55) 100%),
+    url("/static/images/NYC_Golden.svg") center / cover no-repeat;
+  filter: contrast(1.08);
+  pointer-events: none;
+}
+
+/* Horizon band — NYC Moon banner pinned to the bottom of every
+   authenticated page. The Moon SVG has a 2.4:1 aspect ratio and the
+   moon + skyline sit roughly centered, so `center` positioning shows
+   both elements rather than cropping to water like a portrait-oriented
+   source would. The mask gradient fades the top edge into the body. */
+.nyc-horizon {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 220px;
+  pointer-events: none;
+  z-index: 0;                      /* above main bg, below content */
+  background: url("/static/images/NYC_Moon.svg") center center / cover no-repeat;
+  filter: contrast(1.10) brightness(0.95);
+  opacity: 0.80;
+  mask-image: linear-gradient(0deg, #000 0%, #000 65%, transparent 100%);
+  -webkit-mask-image: linear-gradient(0deg, #000 0%, #000 65%, transparent 100%);
+}
+/* Landing and error pages skip the horizon — they use the full backdrop */
+body.landing-page .nyc-horizon,
+body.error-page   .nyc-horizon { display: none; }
+
+/* Dark Pack footer logo — sized here because the h-NN Tailwind utility for
+   this height isn't in the vendored build, and the source PNG is 3000px²; a
+   hand-authored rule (codex.css loads after tailwind) avoids a full rebuild. */
+.dark-pack-logo { height: 2.75rem; width: auto; }
+
+/* ── Interactive card hover-lift ─────────────────────────────────────
+   A subtle rise + shadow on clickable cards (directory, character list,
+   coteries). Transition covers border-color too so it composes with the
+   existing `hover-border-clan` utility instead of overriding its easing. */
+.card-lift { transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+.card-lift:hover { transform: translateY(-2px); box-shadow: 0 6px 20px -8px rgba(0, 0, 0, 0.6); }
+
+/* Page entrance fade lives further down (`.page-enter` → `fadeUp`); base.html
+   now applies that existing class to the main content wrapper so it fires on
+   every full page load. No new keyframe needed here. */
+
+/* ── Unified empty state — one elegant treatment for "nothing here yet"
+   so empty lists still feel intentional. The gold pip echoes the V5
+   diamond motif. Apply alongside the existing font-garamond text. ───── */
+.empty-state { text-align: center; font-style: italic; color: #7a6f5d; padding: 2.75rem 1rem; }
+.empty-state::before {
+  content: ""; display: block; width: 6px; height: 6px;
+  margin: 0 auto 0.85rem; background: #b08a3e; transform: rotate(45deg); opacity: 0.55;
+}
+
+/* Map canvas — dark base so loading/blocked OSM tiles don't flash light grey.
+   `!important` because leaflet.css (loaded after codex) sets `.leaflet-container
+   { background: #ddd }` at equal specificity. */
+.leaflet-container { background: #0a0708 !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter { animation: none; }
+  .card-lift:hover { transform: none; }
+}
+
+/* Error pages — NYC_Lost SVG sunk back behind the gilded error
+   card. Heavier overlay + dimmed brightness so the image is felt
+   as atmosphere rather than seen as a foreground photograph. */
+body.error-page::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  background:
+    linear-gradient(180deg, rgba(10,7,8,0.70) 0%, rgba(10,7,8,0.90) 100%),
+    url("/static/images/NYC_Lost.svg") center / cover no-repeat;
+  filter: contrast(1.0) brightness(0.70) saturate(0.85);
+  pointer-events: none;
+}
+
+/* Double-line frame — manuscript-page treatment for hero banners
+   and landing-card framings. Now a true double-line (outer + inner)
+   so the framing reads clearly at a glance without feeling heavy. */
+.frame-gold { position: relative; }
+.frame-gold::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1px solid rgba(176,138,62,0.55);
+  pointer-events: none;
+  z-index: 1;
+}
+.frame-gold::after {
+  content: "";
+  position: absolute;
+  inset: 10px;
+  border: 1px solid rgba(176,138,62,0.22);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* ── Typography ─────────────────────────────────────────────────── */
+
+.smallcaps {
+  font-variant: all-small-caps;
+  letter-spacing: 0.16em;
+}
+
+/* Drop cap for narrative prose */
+.dropcap::first-letter {
+  font-family: 'Cinzel', serif;
+  font-weight: 600;
+  float: left;
+  font-size: 3.4em;
+  line-height: 0.85;
+  padding: 0.18em 0.18em 0 0;
+  color: #b08a3e;
+  text-shadow: 0 1px 0 rgba(0,0,0,0.6);
+}
+
+/* Inline dot separator for metadata */
+.meta-dot::before { content: "·"; margin: 0 0.55rem; color: #4a3d44; }
+
+/* Gold label — the standard metadata treatment */
+.label-gold {
+  font-variant: all-small-caps;
+  letter-spacing: 0.16em;
+  font-size: 0.82rem;       /* was 0.65rem — bigger so section labels read clearly */
+  font-weight: 500;          /* small weight bump for legibility */
+  color: #d4a94d;            /* was #b08a3e — lifted to the brighter gold-400 tier */
+}
+
+/* ── Buttons ────────────────────────────────────────────────────── */
+
+/* Destructive / primary action — blood red (use sparingly) */
+.btn-send {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 1.1rem;
+  font-family: 'Cinzel', serif;
+  font-variant: all-small-caps;
+  letter-spacing: 0.1em;
+  font-size: 0.8rem;
+  background: linear-gradient(180deg, #b03030 0%, #8a2424 100%);
+  color: #f5ede0;
+  border: 1px solid #d4a94d;
+  box-shadow:
+    inset 0 1px 0 rgba(255,200,160,0.25),
+    inset 0 -1px 0 rgba(0,0,0,0.4),
+    0 6px 18px -6px rgba(176,48,48,0.55);
+  text-shadow: 0 1px 0 rgba(0,0,0,0.4);
+  cursor: pointer;
+  transition: opacity 0.15s ease, box-shadow 0.15s ease;
+}
+.btn-send:hover {
+  opacity: 0.88;
+  box-shadow:
+    inset 0 1px 0 rgba(255,200,160,0.25),
+    inset 0 -1px 0 rgba(0,0,0,0.4),
+    0 8px 24px -6px rgba(176,48,48,0.72);
+}
+.btn-send:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Gold primary — non-destructive primary action (e.g. landing Sign In).
+   btn-send is reserved for blood-red destructive/critical actions. */
+.btn-gold {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 1.1rem;
+  font-family: 'Cinzel', serif;
+  font-variant: all-small-caps;
+  letter-spacing: 0.1em;
+  font-size: 0.8rem;
+  background: linear-gradient(180deg, #d4a94d 0%, #8a6a2a 100%);
+  color: #1a1004;
+  border: 1px solid #b08a3e;
+  box-shadow:
+    inset 0 1px 0 rgba(255,235,180,0.40),
+    inset 0 -1px 0 rgba(0,0,0,0.35),
+    0 6px 16px -6px rgba(176,138,62,0.55);
+  cursor: pointer;
+  transition: opacity 0.15s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+.btn-gold:hover {
+  opacity: 0.92;
+  box-shadow:
+    inset 0 1px 0 rgba(255,235,180,0.45),
+    inset 0 -1px 0 rgba(0,0,0,0.40),
+    0 10px 28px -6px rgba(212,169,77,0.70);
+}
+.btn-gold:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Ghost / secondary action */
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 1.1rem;
+  font-family: 'Cinzel', serif;
+  font-variant: all-small-caps;
+  letter-spacing: 0.1em;
+  font-size: 0.8rem;
+  /* Brighter border + text — the previous bone tone was too muted for
+     hierarchy against the parchment cards, and the player kept missing
+     the Next / Cancel / Save Draft buttons. */
+  border: 1px solid #6b5a3a;
+  color: #ece4d6;
+  background: rgba(18,13,15,0.55);
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease,
+              background-color 0.15s ease;
+}
+.btn-ghost:hover {
+  border-color: #d4a017;
+  color: #fff7e6;
+  background: rgba(28,21,23,0.7);
+}
+.btn-ghost:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Pill / chip — toggleable tag (e.g. clan filters, criteria) */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2em 0.65em;
+  font-size: 0.72rem;
+  border: 1px solid #2a1f22;
+  color: #c9bfb0;
+  background: rgba(18,13,15,0.6);
+  cursor: pointer;
+  transition: border-color 0.12s, color 0.12s, background 0.12s;
+}
+.chip[aria-selected="true"],
+.chip.active {
+  border-color: #b03030;
+  color: #ece4d6;
+  background: linear-gradient(180deg, rgba(138,36,36,0.18), rgba(138,36,36,0.06));
+  box-shadow: inset 0 0 0 1px rgba(176,138,62,0.18);
+}
+
+/* ── Form controls ──────────────────────────────────────────────── */
+
+input[type="text"],
+input[type="number"],
+input[type="url"],
+input[type="email"],
+input[type="password"],
+input[type="search"],
+input[type="tel"],
+input[type="date"],
+input[type="time"],
+input[type="datetime-local"],
+input:not([type]),
+select,
+textarea {
+  width: 100%;
+  padding: 0.45rem 0.65rem;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.875rem;
+  color: #ece4d6;
+  background:
+    linear-gradient(180deg, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0) 40%),
+    #120d0f;
+  /* Border is legible at rest (was #2a1f22, near-invisible on the dark bg) so
+     every field reads as an input; brightens to gold on focus below. */
+  border: 1px solid #4a3c2e;
+  box-shadow: inset 0 1px 6px rgba(0,0,0,0.6);
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+input[type="text"]:focus,
+input[type="number"]:focus,
+input[type="url"]:focus,
+input[type="email"]:focus,
+input[type="password"]:focus,
+input[type="search"]:focus,
+input[type="tel"]:focus,
+input[type="date"]:focus,
+input[type="time"]:focus,
+input[type="datetime-local"]:focus,
+input:not([type]):focus,
+select:focus,
+textarea:focus {
+  border-color: rgba(176,138,62,0.55) !important;
+  box-shadow:
+    inset 0 1px 6px rgba(0,0,0,0.6),
+    0 0 0 2px rgba(176,138,62,0.14) !important;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #4a3d44;
+}
+
+select {
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23b08a3e' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+  background-repeat: no-repeat;
+  background-position: right 0.65rem center;
+  background-size: 12px;
+  padding-right: 2rem;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+select option {
+  background: #120d0f;
+  color: #ece4d6;
+}
+
+/* Form labels */
+label.field-label {
+  display: block;
+  font-variant: all-small-caps;
+  letter-spacing: 0.14em;
+  font-size: 0.68rem;
+  color: #b08a3e;
+  margin-bottom: 0.3rem;
+}
+
+/* ── VtM stat pips ──────────────────────────────────────────────── */
+
+/* Diamond pip — hunger / damage */
+.pip {
+  width: 14px; height: 14px;
+  border: 1px solid #b08a3e;
+  transform: rotate(45deg);
+  display: inline-block;
+  flex-shrink: 0;
+  transition: background 0.1s, box-shadow 0.1s;
+}
+.pip.filled {
+  background: linear-gradient(135deg, #b03030, #5a1010);
+  border-color: #d4a94d;
+  box-shadow: inset 0 0 4px rgba(255,180,140,0.4);
+}
+.pip.sup {
+  background: rgba(176,138,62,0.25);
+  border-color: #d4a94d;
+}
+
+/* Round dot — humanity, blood potency, generic rating */
+.hdot {
+  width: 11px; height: 11px;
+  border-radius: 50%;
+  border: 1px solid #b08a3e;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.hdot.filled {
+  background: radial-gradient(circle at 35% 30%, #f0e0c0 0%, #b08a3e 60%, #6a4f1e 100%);
+}
+.hdot.blood {
+  background: radial-gradient(circle at 35% 30%, #e08080 0%, #8a2424 60%, #3a0808 100%);
+  border-color: #d4a94d;
+}
+
+/* Square box — health / willpower damage track */
+.dbox {
+  width: 16px; height: 16px;
+  border: 1px solid rgba(255,255,255,0.18);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.6rem;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: border-color 0.1s;
+}
+.dbox:hover { border-color: rgba(255,255,255,0.38); }
+.dbox.sup { border-color: #d4a94d; color: #d4a94d; }
+.dbox.agg { border-color: #b03030; background: rgba(138,36,36,0.2); color: #e07070; }
+
+/* ── Ornamental divider ─────────────────────────────────────────── */
+.divider-gold {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 1.5rem 0;
+  color: #4a3d44;
+}
+.divider-gold::before,
+.divider-gold::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to right, transparent, rgba(176,138,62,0.3), transparent);
+}
+
+/* ── Sidebar nav ────────────────────────────────────────────────── */
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.45rem 0.75rem;
+  font-size: 0.88rem;          /* was 0.82rem — slight bump for clarity */
+  font-family: 'Inter', sans-serif;
+  color: #b8ac98;              /* was #8b8275 — meaningfully brighter idle state */
+  border-left: 2px solid transparent;
+  transition: color 0.12s ease, background 0.12s ease, border-color 0.12s ease;
+}
+.nav-link:hover {
+  color: #ece4d6;              /* was #c9bfb0 — hover now reads as primary text */
+  background: rgba(255,255,255,0.04);
+  border-left-color: rgba(176,138,62,0.4);
+}
+.nav-link.active {
+  color: #f5ede0;              /* was #ece4d6 — active state is now bone-100 bright */
+  background: linear-gradient(to right, rgba(138,36,36,0.20), rgba(138,36,36,0.05));
+  border-left-color: #c0383a;
+}
+.nav-link svg,
+.nav-link i {
+  width: 14px;
+  opacity: 0.75;               /* was 0.6 — icons more visible */
+  flex-shrink: 0;
+}
+.nav-link.active svg,
+.nav-link.active i {
+  opacity: 1;
+  color: #e8c96a;              /* was #d4a94d — active icon is now gold-300 brighter */
+}
+
+/* ── Section headings within content ───────────────────────────── */
+.section-heading {
+  font-family: 'Cinzel', serif;
+  font-size: 0.65rem;
+  font-variant: all-small-caps;
+  letter-spacing: 0.22em;
+  color: #b08a3e;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid rgba(176,138,62,0.2);
+  margin-bottom: 1rem;
+}
+
+/* ── Alerts / banners ───────────────────────────────────────────── */
+.alert {
+  padding: 0.65rem 1rem;
+  border-left: 3px solid;
+  font-size: 0.875rem;
+}
+.alert-danger {
+  background: rgba(138,36,36,0.12);
+  border-color: #b03030;
+  color: #e0a0a0;
+}
+.alert-warning {
+  background: rgba(176,138,62,0.08);
+  border-color: #b08a3e;
+  color: #d4a94d;
+}
+.alert-success {
+  background: rgba(46,90,46,0.12);
+  border-color: #4a8a4a;
+  color: #8cc88c;
+}
+.alert-info {
+  background: rgba(176,138,62,0.06);
+  border-color: rgba(176,138,62,0.4);
+  color: #c9bfb0;
+}
+
+/* ── Status badges ──────────────────────────────────────────────── */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15em 0.55em;
+  font-size: 0.68rem;
+  font-variant: all-small-caps;
+  letter-spacing: 0.08em;
+  border: 1px solid transparent;
+}
+.badge-pending  { background: rgba(176,138,62,0.1);  border-color: rgba(176,138,62,0.3);  color: #d4a94d; }
+.badge-approved { background: rgba(46,90,46,0.12);   border-color: rgba(74,138,74,0.3);   color: #8cc88c; }
+.badge-denied   { background: rgba(138,36,36,0.12);  border-color: rgba(176,48,48,0.3);   color: #e07070; }
+.badge-neutral  { background: rgba(255,255,255,0.04); border-color: rgba(255,255,255,0.1); color: #8b8275; }
+
+/* ── Clan hero panel ────────────────────────────────────────────── */
+.clan-hero {
+  position: relative;
+  overflow: hidden;
+  background:
+    linear-gradient(135deg, #171012 0%, #0d0a0b 55%,
+      color-mix(in srgb, var(--clan, #8a2424) 18%, #0d0a0b) 100%);
+  border-top: 2px solid var(--clan, #8a2424);
+  border-left: 2px solid var(--clan, #8a2424);
+}
+.clan-hero::after {
+  content: "";
+  position: absolute;
+  top: 0; right: 0;
+  width: 200px; height: 100%;
+  background: linear-gradient(to left,
+    color-mix(in srgb, var(--clan, #8a2424) 18%, transparent),
+    transparent
+  );
+  pointer-events: none;
+}
+.clan-hero-name {
+  font-family: 'Cinzel', serif;
+  font-weight: 700;
+  color: #ece4d6;
+  letter-spacing: 0.04em;
+  text-shadow:
+    0 0 28px color-mix(in srgb, var(--clan, #8a2424) 40%, transparent),
+    0 2px 6px rgba(0,0,0,0.9);
+}
+.clan-hero-watermark {
+  position: absolute;
+  right: -1rem;
+  top: -1rem;
+  width: 180px;
+  height: 180px;
+  object-fit: contain;
+  opacity: 0.08;
+  filter: invert(1);
+  pointer-events: none;
+  user-select: none;
+}
+
+/* ── XP progress bar ────────────────────────────────────────────── */
+.xp-bar {
+  height: 4px;
+  background: rgba(255,255,255,0.07);
+  overflow: hidden;
+}
+.xp-bar-fill {
+  height: 100%;
+  background: var(--clan, #b08a3e);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--clan, #b08a3e) 55%, transparent);
+  transition: width 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ── Clan colors ──────────────────────────────────────────────────
+   Per chronicle Steward direction (2026-05):
+     Hecata     → dark green
+     Ravnos     → royal purple
+     Ministry   → golden yellow  (display name "The Ministry")
+     Tremere    → dark red
+     Nosferatu  → dark blue
+     Gangrel    → green
+*/
+.clan-brujah      { --clan: #e53935; }
+.clan-gangrel     { --clan: #2e7d32; }  /* green (was muddy brown) */
+.clan-hecata      { --clan: #1b5e20; }  /* dark green (was lavender) */
+.clan-lasombra    { --clan: #5c6bc0; }
+.clan-malkavian   { --clan: #00acc1; }
+.clan-nosferatu   { --clan: #0d47a1; }  /* dark blue (was apple green) */
+.clan-ravnos      { --clan: #6a1b9a; }  /* royal purple (was orange) */
+.clan-salubri     { --clan: #1e88e5; }
+.clan-toreador    { --clan: #e91e8c; }
+.clan-tremere     { --clan: #8b0000; }  /* dark red (was brighter red) */
+.clan-tzimisce    { --clan: #795548; }
+.clan-ventrue     { --clan: #3949ab; }
+.clan-banu-haqim  { --clan: #f9a825; }
+.clan-ministry    { --clan: #d4a017; }  /* golden yellow (was purple) */
+.clan-thin-blood  { --clan: #78909c; }
+.clan-caitiff     { --clan: #757575; }
+
+/* ── Tables ─────────────────────────────────────────────────────── */
+table { width: 100%; border-collapse: separate; border-spacing: 0; }
+thead th {
+  font-variant: all-small-caps;
+  letter-spacing: 0.12em;
+  font-size: 0.68rem;
+  color: #b08a3e;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid rgba(176,138,62,0.22);
+  text-align: left;
+  white-space: nowrap;
+}
+tbody td {
+  padding: 0.55rem 0.75rem;
+  font-size: 0.875rem;
+  color: #c9bfb0;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  vertical-align: middle;
+}
+tbody tr:hover td { background: rgba(255,255,255,0.02); }
+tbody tr:last-child td { border-bottom: none; }
+
+/* Clickable rows */
+tbody tr[data-href] { cursor: pointer; }
+
+/* ── Focus ring ─────────────────────────────────────────────────── */
+*:focus-visible {
+  outline: none !important;
+  box-shadow: 0 0 0 2px rgba(176,138,62,0.45) !important;
+}
+
+/* ── [x-cloak] ─────────────────────────────────────────────────── */
+[x-cloak] { display: none !important; }
+
+/* ── Page entrance ──────────────────────────────────────────────── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.page-enter {
+  animation: fadeUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   Visual Effects Layer
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* ── Overridable main background ────────────────────────────────── */
+.main-bg { background: #0a0708; }
+body.landing-page .main-bg,
+body.error-page   .main-bg { background: transparent; }
+
+/* ── Landing page: full-viewport, no sidebar ────────────────────── */
+/* The nav contributes nothing for unauthenticated users; hiding it
+   lets the aurora and content occupy the full screen. */
+body.landing-page > div > nav  { display: none; }
+body.landing-page > div > main { padding: 0; }
+
+/* ── Aurora — center-origin, radiating outward ──────────────────── */
+/* Thematic: Enoch is the First City, buried beneath history.
+   Light pulses upward from the center like an ancient heartbeat.    */
+.aurora-layer {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* Inner core — warm candle-gold, matching the gilded panel palette.
+   Soft enough that text remains readable; dark enough to keep the
+   nocturnal feel. The logo's gold eye sits in front of a subtle halo. */
+.aurora-layer::before {
+  content: "";
+  position: absolute;
+  inset: -25%;
+  background:
+    radial-gradient(ellipse 38% 30% at 50% 50%, rgba(176,138, 62,0.30) 0%, transparent 100%),
+    radial-gradient(ellipse 68% 54% at 50% 50%, rgba( 90, 64, 22,0.30) 0%, transparent 100%),
+    radial-gradient(ellipse 100% 80% at 50% 50%, rgba( 18, 12, 14,0.45) 0%, transparent 100%);
+  animation: cityPulse 9s ease-in-out infinite alternate;
+  filter: blur(28px);              /* was 48px — softened so the NYC
+                                     backdrop stays in focus through it */
+}
+
+/* Outer halo — softer warm umber, counter-rotating drift */
+.aurora-layer::after {
+  content: "";
+  position: absolute;
+  inset: -25%;
+  background:
+    radial-gradient(ellipse 50% 40% at 50% 50%, rgba(212,169, 77,0.14) 0%, transparent 100%),
+    radial-gradient(ellipse 85% 68% at 50% 50%, rgba( 58, 38, 14,0.30) 0%, transparent 100%),
+    radial-gradient(ellipse 130% 105% at 50% 50%, rgba( 10,  7,  8,0.55) 0%, transparent 100%);
+  animation: cityPulse 15s ease-in-out infinite alternate-reverse;
+  filter: blur(42px);              /* was 72px */
+}
+
+@keyframes cityPulse {
+  0%   { transform: scale(0.90) rotate(-1.5deg); opacity: 0.78; }
+  50%  { transform: scale(1.08) rotate( 0.5deg); opacity: 1.00; }
+  100% { transform: scale(0.94) rotate( 1.5deg); opacity: 0.84; }
+}
+
+/* ── Error page fog ─────────────────────────────────────────────── */
+.fog-layer {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.fog-blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(90px);
+}
+
+.fog-blob-1 {
+  width: 75vw; height: 55vh;
+  top: -12%; left: -18%;
+  background: radial-gradient(ellipse, rgba(80,18,18,0.50) 0%, transparent 70%);
+  animation: fogDrift 20s ease-in-out infinite alternate;
+}
+
+.fog-blob-2 {
+  width: 65vw; height: 60vh;
+  bottom: -18%; right: -14%;
+  background: radial-gradient(ellipse, rgba(28,10,52,0.52) 0%, transparent 70%);
+  animation: fogDrift 26s ease-in-out infinite alternate-reverse;
+}
+
+.fog-blob-3 {
+  width: 50vw; height: 40vh;
+  top: 35%; left: 28%;
+  background: radial-gradient(ellipse, rgba(55,14,14,0.28) 0%, transparent 70%);
+  animation: fogDrift 34s ease-in-out infinite alternate;
+  animation-delay: -8s;
+}
+
+@keyframes fogDrift {
+  0%   { transform: translate(  0%,   0%) scale(1.00); }
+  33%  { transform: translate(  6%,  -4%) scale(1.06); }
+  66%  { transform: translate( -5%,   5%) scale(0.95); }
+  100% { transform: translate(  4%,  -2%) scale(1.03); }
+}
+
+/* ── Card spotlight + tilt ──────────────────────────────────────── */
+.card-glare {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  transition: opacity 0.3s ease;
+  border-radius: inherit;
+}
+
+/* ── XP fill animation ──────────────────────────────────────────── */
+.xp-fill-anim {
+  height: 100%;
+  background: var(--clan, #b08a3e);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--clan, #b08a3e) 55%, transparent);
+  width: 0;
+  animation: xpFill 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.25s forwards;
+}
+
+@keyframes xpFill {
+  to { width: var(--xp-target, 0%); }
+}
+
+/* ── Character-sheet rating pips ────────────────────────────────────
+   Filled pips use the live clan accent. We can't rely on Tailwind
+   arbitrary classes (bg-[var(--clan,…)]) for this — the precompiled
+   tailwind.css drops arbitrary values, which left every filled pip
+   transparent and made sheet ratings unreadable. These hand-rolled
+   utilities always ship. */
+.pip-on {
+  background-color: var(--clan, #d4a94d);
+  border-color: var(--clan, #d4a94d);
+  box-shadow: 0 0 4px color-mix(in srgb, var(--clan, #d4a94d) 45%, transparent);
+}
+.pip-off {
+  background-color: transparent;
+  border-color: #6b6058;
+}
+.pip-off:hover { border-color: #b08a3e; }
+
+/* ── Clan-colored utilities ─────────────────────────────────────────
+   Reliable replacements for Tailwind arbitrary classes like
+   border-[var(--clan,…)] / text-[var(--clan,…)] / bg-[var(--clan,…)] —
+   the precompiled tailwind.css drops arbitrary values, so those silently
+   fell back to defaults and clan identity never showed. `--clan` is set
+   by the clan-<slug> classes; fallbacks mirror the old arbitrary ones. */
+.border-clan { border-color: var(--clan, #3a3533); }
+.text-clan   { color: var(--clan, #d4a94d); }
+.bg-clan     { background-color: var(--clan, #d4a94d); }
+.hover-border-clan:hover { border-color: var(--clan, #d4a94d); }
+.hover-text-clan:hover   { color: var(--clan, #ece4d6); }
+/* group-hover variant — tints when an ancestor .group is hovered (cards). */
+.group:hover .gh-text-clan { color: var(--clan, #ece4d6); }
+/* Selected clan card (chargen picker): tinted fill + glow ring. */
+.clan-selected {
+  border-color: var(--clan, #d4a94d);
+  background-color: color-mix(in srgb, var(--clan, #d4a94d) 10%, transparent);
+  box-shadow: 0 0 18px -2px var(--clan, #d4a94d);
+}
+
+/* ── Dashboard pending-pulse ────────────────────────────────────── */
+@keyframes pendingPulse {
+  0%, 100% { box-shadow:
+               inset 0 0 0 1px rgba(176,138,62,0.05),
+               inset 0 1px 0 rgba(236,228,214,0.03),
+               0 30px 60px -20px rgba(0,0,0,0.6); }
+  50%      { box-shadow:
+               inset 0 0 0 1px rgba(176,138,62,0.05),
+               inset 0 1px 0 rgba(236,228,214,0.03),
+               0 30px 60px -20px rgba(0,0,0,0.6),
+               0 0 0 1px rgba(176,48,48,0.30),
+               0 0 22px rgba(138,36,36,0.22); }
+}
+
+.pending-pulse {
+  animation: pendingPulse 2.8s ease-in-out infinite;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Mobile — responsive navigation
+   ═══════════════════════════════════════════════════════════════ */
+
+/* On mobile, sidebar is off-screen left by default */
+@media (max-width: 767px) {
+  .nav-sidebar {
+    position: fixed !important;
+    top: 0; left: 0; bottom: 0;
+    z-index: 40;
+    transform: translateX(-100%);
+    transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    height: 100dvh !important;
+  }
+  .nav-sidebar.nav-open {
+    transform: translateX(0);
+  }
+}
+
+/* On desktop, sidebar is always visible — no transform needed */
+@media (min-width: 768px) {
+  .nav-sidebar {
+    transform: none !important;
+    position: sticky !important;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Visual effects — forms, tables, panels
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── Enhanced input focus glow ──────────────────────────────── */
+input:focus, textarea:focus, select:focus {
+  outline: none;
+  border-color: rgba(176,138,62,0.45) !important;
+  box-shadow:
+    0 0 0 1px rgba(176,138,62,0.15),
+    0 0 12px rgba(176,138,62,0.10),
+    inset 0 0 0 1px rgba(176,138,62,0.08);
+}
+
+/* ── Table row hover — left edge reveal ─────────────────────── */
+/* NOTE: position:relative on <tr> + border-collapse:separate causes
+   column-width miscalculation in Chromium (cells shift right of
+   their headers). The accent is anchored to the first cell instead. */
+tbody tr {
+  transition: background 0.15s ease, box-shadow 0.15s ease;
+}
+tbody tr > td:first-child {
+  position: relative;
+}
+tbody tr > td:first-child::before {
+  content: "";
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 2px;
+  background: var(--clan, rgba(176,138,62,0.5));
+  transform: scaleY(0);
+  transform-origin: center;
+  transition: transform 0.18s cubic-bezier(0.16,1,0.3,1);
+  pointer-events: none;
+}
+tbody tr:hover > td:first-child::before {
+  transform: scaleY(1);
+}
+
+/* ── Gilded panel inner top-edge shimmer ────────────────────── */
+.gilded::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(180deg,
+    rgba(236,228,214,0.035) 0%,
+    transparent 18%
+  );
+  z-index: 0;
+}
+.gilded { position: relative; }
+/* Stack children above the .gilded::before sheen overlay. Tables are
+   excluded — position:relative on a <table> in some browsers shifts
+   its column widths against the <thead> grid. The table sits above the
+   sheen anyway because the sheen is a 0.035-opacity wash. */
+.gilded > *:not(table) { position: relative; z-index: 1; }
+
+/* ── Page shimmer scan — single pass on load ────────────────── */
+@keyframes pageScan {
+  0%   { opacity: 0; transform: translateY(-100%); }
+  8%   { opacity: 1; }
+  92%  { opacity: 1; }
+  100% { opacity: 0; transform: translateY(100vh); }
+}
+
+/* ── Stat card hover — clan glow lift ───────────────────────── */
+a.gilded, button.gilded {
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+}
+a.gilded:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--clan, #b08a3e) 50%, #2a1f22);
+  box-shadow:
+    inset 0 0 0 1px rgba(176,138,62,0.12),
+    inset 0 1px 0 rgba(236,228,214,0.06),
+    0 20px 40px -12px rgba(0,0,0,0.8),
+    0 0 0 1px color-mix(in srgb, var(--clan, #b08a3e) 35%, transparent),
+    0 0 28px color-mix(in srgb, var(--clan, #8a2424) 40%, transparent),
+    0 0 60px color-mix(in srgb, var(--clan, #8a2424) 18%, transparent);
+}
+
+/* ── Chip ────────────────────────────────────────────────────── */
+.chip {
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+/* ── Scrollbar within tables ────────────────────────────────── */
+.gilded.overflow-x-auto::-webkit-scrollbar { height: 4px; }
+.gilded.overflow-x-auto::-webkit-scrollbar-track { background: transparent; }
+.gilded.overflow-x-auto::-webkit-scrollbar-thumb {
+  background: rgba(176,138,62,0.2);
+  border-radius: 2px;
+}
+
+/* ── Approval status glow badges ────────────────────────────── */
+@keyframes approvedPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(176,138,62,0); }
+  50%       { box-shadow: 0 0 8px 1px rgba(176,138,62,0.15); }
+}
+
+/* ── Rejection callout pulse ────────────────────────────────── */
+@keyframes rejectionGlow {
+  0%, 100% { border-color: rgba(138,36,36,0.35); }
+  50%       { border-color: rgba(138,36,36,0.70); }
+}
+.border-blood-900 {
+  animation: rejectionGlow 3s ease-in-out infinite;
+}
+
+/* ── Nav link active state shimmer ──────────────────────────── */
+.nav-link.active::before {
+  content: "";
+  position: absolute;
+  right: 0; top: 0; bottom: 0;
+  width: 2px;
+  background: linear-gradient(180deg, transparent, rgba(176,138,62,0.6), transparent);
+}
+.nav-link { position: relative; }
+
+/* ── Staff dashboard — section label underline ──────────────── */
+.label-gold {
+  position: relative;
+}
+
+/* ── btn-send shimmer on hover ──────────────────────────────── */
+.btn-send {
+  position: relative;
+  overflow: hidden;
+}
+.btn-send::after {
+  content: "";
+  position: absolute;
+  top: 0; left: -100%; width: 60%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.07), transparent);
+  transition: left 0.5s ease;
+}
+.btn-send:hover::after {
+  left: 140%;
+}
+
+/* ── Character hero — clan border ambient glow ──────────────── */
+@keyframes clanPulse {
+  0%, 100% { box-shadow: 0 0 0 1px var(--clan, #2a1f22), 0 0 20px rgba(138,36,36,0.05); }
+  50%       { box-shadow: 0 0 0 1px var(--clan, #2a1f22), 0 0 30px rgba(138,36,36,0.14); }
+}
+.clan-banu-haqim,
+.clan-brujah,
+.clan-caitiff,
+.clan-gangrel,
+.clan-hecata,
+.clan-lasombra,
+.clan-malkavian,
+.clan-ministry,
+.clan-nosferatu,
+.clan-ravnos,
+.clan-salubri,
+.clan-thin-blood,
+.clan-toreador,
+.clan-tremere,
+.clan-tzimisce,
+.clan-ventrue {
+  animation: clanPulse 5s ease-in-out infinite;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════
+   Wizard 3-column shell — character_create.html
+
+   These rules exist because the compiled tailwind.css does NOT include
+   arbitrary grid values like `lg:grid-cols-[260px_minmax(0,1fr)_260px]`
+   nor the responsive utilities `lg:block` / `lg:hidden`. The wizard
+   layout therefore renders correctly only when these explicit rules
+   load. If you ever rebuild tailwind with the wizard markup in the
+   content sweep, these can be replaced with native Tailwind classes
+   again. Until then, keep them.
+   ═══════════════════════════════════════════════════════════════════ */
+
+.wizard-shell { display: block; }
+@media (min-width: 1024px) {
+  .wizard-shell {
+    display: grid;
+    grid-template-columns: 280px minmax(0, 1fr) 260px;
+    gap: 1.5rem;
+    align-items: start;
+  }
+}
+@media (min-width: 1440px) {
+  .wizard-shell {
+    grid-template-columns: 300px minmax(0, 960px) 260px;
+  }
+}
+
+/* Left preview aside — sticky on desktop, hidden below lg */
+.wizard-left { display: none; }
+@media (min-width: 1024px) {
+  .wizard-left {
+    display: block;
+    position: sticky;
+    top: 1rem;
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
+    align-self: start;
+  }
+}
+
+/* Right step-nav aside — desktop column, mobile drawer */
+.wizard-right {
+  position: fixed;
+  z-index: 40;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 280px;
+  overflow-y: auto;
+  background: #0a0709;
+  padding: 1rem;
+  border-left: 1px solid #2a1f22;
+  transform: translateX(100%);
+  transition: transform 200ms;
+}
+.wizard-right.is-open { transform: translateX(0); }
+@media (min-width: 1024px) {
+  .wizard-right {
+    position: sticky;
+    top: 1rem;
+    max-height: calc(100vh - 2rem);
+    background: transparent;
+    padding: 0;
+    border-left: 0;
+    transform: translateX(0);
+    align-self: start;
+  }
+  /* Hide the mobile-only close button on desktop */
+  .wizard-right .wizard-right-close { display: none; }
+}
+
+/* Mobile FAB — only visible below lg */
+.wizard-fab { display: inline-flex; }
+@media (min-width: 1024px) {
+  .wizard-fab { display: none; }
+}
+
+/* Mobile drawer backdrop */
+.wizard-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: rgba(0,0,0,0.7);
+}
+@media (min-width: 1024px) {
+  .wizard-backdrop { display: none !important; }
+}
+
+
+/* ── Wizard step tracker — top horizontal bubble + label strip ──
+   Drops the vertical right-side step nav in favor of a clean inline
+   strip across the top of the wizard. Bubble = numbered circle;
+   label = step name. Three visual states via class hooks:
+     .is-current — active step (blood pulse + gold ring)
+     .is-done    — completed step (gold solid)
+     .is-future  — not yet reached (muted)
+*/
+.wizard-tracker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.85rem;
+  padding: 0.5rem 0;
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid rgba(176,138,62,0.18);
+}
+.wizard-tracker-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+.wizard-tracker-step:hover {
+  background: rgba(176,138,62,0.06);
+}
+.wizard-tracker-bubble {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.625rem;
+  height: 1.625rem;
+  border-radius: 999px;
+  font-family: 'Cinzel', serif;
+  font-size: 0.7rem;
+  font-weight: 500;
+  border: 1px solid #2a1f22;
+  background: #120d0f;
+  color: #4a443d;
+  transition: all 180ms ease;
+}
+.wizard-tracker-label {
+  font-family: 'Cinzel', serif;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8a8170;
+  transition: color 150ms ease;
+}
+.wizard-tracker-step.is-current .wizard-tracker-bubble {
+  background: #8a2424;
+  border-color: #b03030;
+  color: #f8f1e6;
+  box-shadow: 0 0 10px -2px rgba(176,48,48,0.65);
+}
+.wizard-tracker-step.is-current .wizard-tracker-label {
+  color: #f1e9d9;
+}
+.wizard-tracker-step.is-done .wizard-tracker-bubble {
+  background: rgba(212,169,77,0.18);
+  border-color: #8a6a2a;
+  color: #e0b454;
+}
+.wizard-tracker-step.is-done .wizard-tracker-label {
+  color: #c29b48;
+}
+
+/* Switch the shell to 2-column now that the right step nav is gone */
+@media (min-width: 1024px) {
+  .wizard-shell {
+    grid-template-columns: 280px minmax(0, 1fr);
+  }
+}
+@media (min-width: 1440px) {
+  .wizard-shell {
+    grid-template-columns: 300px minmax(0, 1100px);
+  }
+}

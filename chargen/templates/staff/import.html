@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Import{% endblock %}
+{% block content %}
+<div class="max-w-4xl">
+  {% include "staff/_admin_tabs.html" %}
+  <h1 class="font-cinzel text-3xl text-bone-200 mb-1">Import</h1>
+  <p class="font-garamond text-bone-500 mb-5">Bring in characters and XP history from a spreadsheet saved as CSV. You always see a check first, and nothing is written until you press Import.</p>
+
+  {% if preview and preview.kind == 'sheet' %}{% set r = preview.res %}
+  <div class="gilded p-5 mb-6"><p class="label-gold mb-2">Check: sheet for {{ r.char.name }}</p>
+    <div class="font-garamond text-sm text-bone-300 space-y-1">
+      <p>Attribute dots {{ r.summary.attributes }} · Skill dots {{ r.summary.skills }} · Humanity {{ r.summary.humanity }} · Blood Potency {{ r.summary.blood_potency }}</p>
+      <p>Disciplines: {% for n, d in r.summary.disciplines %}{{ n }} {{ d }}{{ ', ' if not loop.last }}{% else %}none{% endfor %} · {{ r.summary.powers }} power(s)</p>
+      <p>Merits and Backgrounds: {{ r.summary.merits | join(', ') or 'none' }}</p><p>Flaws: {{ r.summary.flaws | join(', ') or 'none' }}</p>
+      {% if r.header %}<p class="text-gold-400">Also sets: {% for k, x in r.header.items() %}{{ k | replace('_', ' ') }} = {{ x | truncate(40) }}{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}</div>
+    {% if r.notes %}<div class="mt-3"><p class="label-gold mb-1">Notes ({{ r.notes | length }})</p>{% for n in r.notes %}<p class="text-xs text-bone-400">{{ n }}</p>{% endfor %}</div>{% endif %}
+    {% if r.problems %}<div class="mt-3"><p class="label-gold mb-1 text-blood-400">Rules check finds ({{ r.problems | length }})</p>{% for n in r.problems %}<p class="text-xs text-blood-400">{{ n }}</p>{% endfor %}<p class="text-xs text-bone-600">You can still import. The same list will show under Checks until it's fixed.</p></div>
+    {% else %}<p class="mt-3 text-xs text-gold-400">The rules check finds nothing wrong.</p>{% endif %}
+    <p class="text-xs text-bone-600 mt-3">Importing replaces the character's current sheet. XP and history stay as they are.</p>
+    <form method="post" action="/staff/import/sheet" class="mt-3 flex gap-3"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="commit" value="1"><input type="hidden" name="character_id" value="{{ preview.cid }}"><input type="hidden" name="csv_text" value="{{ preview.csv }}">
+      <button class="btn-send text-xs">Import sheet</button><a href="/staff/import" class="btn-ghost text-xs">Start over</a></form></div>
+  {% elif preview %}
+  <div class="gilded p-5 mb-6"><p class="label-gold mb-2">Check: {{ 'Roster' if preview.kind == 'roster' else 'XP history' }} — {{ preview.ok }} of {{ preview['items']|length }} rows are ready</p>
+    <table class="w-full font-garamond text-sm text-bone-300"><tbody>
+      {% for i in preview['items'] %}<tr class="border-t border-ink-800"><td class="py-1">{{ i.label }}{% if preview.kind == 'ledger' and i.row.xp %} <span class="text-bone-500">({{ i.row.xp }} XP)</span>{% endif %}</td>
+        <td class="{{ 'text-gold-400' if i.state == 'ok' else ('text-bone-500' if i.state == 'skip' else 'text-blood-400') }}">{{ 'Ready' if i.state == 'ok' else i.message }}</td></tr>{% endfor %}</tbody></table>
+    <form method="post" action="/staff/import/{{ preview.kind }}" class="mt-4 flex gap-3"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="commit" value="1"><input type="hidden" name="csv_text" value="{{ preview.csv }}">
+      {% if preview.ok %}<button class="btn-send text-xs">Import {{ preview.ok }} row{{ 's' if preview.ok != 1 }}</button>{% endif %}<a href="/staff/import" class="btn-ghost text-xs">Start over</a></form>
+    <p class="text-xs text-bone-600 mt-2">Rows with a problem are left out. Fix them in the spreadsheet and import them again; ones already imported are skipped.</p></div>
+  {% endif %}
+
+  {% for kind, title, cols, blurb in [('roster', 'Roster', roster_cols, 'One row per character. Needs character_name and player_discord (the numeric Discord ID). Characters come in approved with an empty sheet, flagged so staff know the sheet still has to be entered. Existing characters are skipped.'),
+                                      ('ledger', 'XP history', ledger_cols, 'One row per XP change, plus or minus. date looks like 2025-03-14. If two characters share a name, add player_discord.')] %}
+  <form method="post" action="/staff/import/{{ kind }}" enctype="multipart/form-data" class="gilded p-5 mb-5 font-garamond text-sm text-bone-300">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <p class="label-gold mb-1">{{ title }}</p><p class="text-xs text-bone-500 mb-1">{{ blurb }}</p>
+    <p class="text-xs text-bone-500 mb-3">Columns: <code class="text-bone-300">{{ cols }}</code></p>
+    <input type="file" name="csv_file" accept=".csv,text/csv" class="text-xs mb-2 block">
+    <textarea name="csv_text" rows="4" placeholder="…or paste the CSV here" class="w-full text-xs font-mono"></textarea>
+    <button class="btn-ghost text-xs mt-2">Check</button></form>
+  {% endfor %}
+
+  <form method="post" action="/staff/import/sheet" enctype="multipart/form-data" class="gilded p-5 mb-5 font-garamond text-sm text-bone-300">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <p class="label-gold mb-1">Character sheet</p>
+    <p class="text-xs text-bone-500 mb-3">One character at a time. Accepts the Realm of Darkness JSON export (the sheet's Export JSON button) or one of our own sheets. Items that don't match the books' lists are kept and noted, and the rules check runs before you import.</p>
+    <select name="character_id" class="text-sm w-full mb-2" required><option value="">Which character?</option>
+      {% for c in chars %}<option value="{{ c.id }}">{{ c.name }} ({{ c.player }}){{ ' — no sheet yet' if c.empty }}</option>{% endfor %}</select>
+    <input type="file" name="csv_file" accept=".json,application/json" class="text-xs mb-2 block">
+    <textarea name="csv_text" rows="5" placeholder="…or paste the JSON here" class="w-full text-xs font-mono"></textarea>
+    <button class="btn-ghost text-xs mt-2">Check</button></form>
+</div>
+{% endblock %}

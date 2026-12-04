@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Errors{% endblock %}
+{% block content %}
+<div class="max-w-4xl">
+  {% include "staff/_admin_tabs.html" %}
+  
+  <div class="flex items-center justify-between mb-4"><h1 class="font-cinzel text-3xl text-bone-200">Errors</h1>
+    {% if open_errors %}<form method="post" action="/staff/errors/resolve"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn-ghost text-xs">Mark all fixed</button></form>{% endif %}</div>
+  <p class="font-garamond text-bone-500 mb-4">Things that broke while someone was using the site. The same problem is counted once, however many times it happens. Send the details of anything open to whoever looks after the code.</p>
+  {% for e in open_errors %}<details class="gilded p-4 mb-3 font-garamond text-bone-300">
+    <summary class="cursor-pointer"><span class="text-blood-400">{{ e.kind }}</span> · {{ e.count }}× · {{ e.method }} {{ e.path }} <span class="text-xs text-bone-600">· last {{ e.last_seen[:16] | replace('T', ' ') }}</span></summary>
+    <p class="text-sm mt-2">{{ e.message }}</p><pre class="text-xs text-bone-500 whitespace-pre-wrap mt-2 max-h-72 overflow-auto">{{ e.trace }}</pre>
+    <form method="post" action="/staff/errors/resolve" class="mt-2"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="error_id" value="{{ e.id }}"><button class="btn-ghost text-xs">Mark fixed</button></form></details>
+  {% else %}<p class="font-garamond text-bone-600 italic gilded p-5">No open errors.</p>{% endfor %}
+  {% if done %}<p class="label-gold mt-6 mb-2">Fixed recently</p>{% for e in done %}<p class="font-garamond text-xs text-bone-500">{{ e.kind }} · {{ e.count }}× · {{ e.method }} {{ e.path }}</p>{% endfor %}{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,10 @@
+{# Shared tab strip. Each item: (href, label, perm or None, match prefix, badge key or None).
+   A tab shows only if the person has its permission (None = any staff). #}
+{% macro tab_strip(items) %}{% set _p = request.url.path %}
+<div class="flex gap-1 border-b border-ink-700 mb-5 overflow-x-auto">
+  {% for href, label, perm, match, badge in items %}{% if perm is none or perm in perms %}
+  {% set on = (_p == match) if match == '/staff' else (_p == match or _p.startswith(match + '/') or _p.startswith(match + '?')) %}
+  <a href="{{ href }}" class="px-4 py-2 font-cinzel text-xs tracking-widest uppercase border-b-2 -mb-px whitespace-nowrap {{ 'border-gold-500 text-gold-300' if on else 'border-transparent text-bone-600 hover:text-bone-400' }}">{{ label }}{% if badge and badges.get(badge) %} <span class="chip text-gold-300 border-gold-700 text-[0.55rem]">{{ badges.get(badge) }}</span>{% endif %}</a>
+  {% endif %}{% endfor %}
+</div>
+{% endmacro %}

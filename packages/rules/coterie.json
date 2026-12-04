@@ -1,0 +1,503 @@
+{
+ "_source": "V5 Corebook pp.195-196; Players Guide ch.5 (pp.169-176, appendix p.240). dots = allowed dot values.",
+ "backgrounds": [
+  {
+   "name": "Ally",
+   "dots": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "name": "Contacts",
+   "dots": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "name": "Haven",
+   "dots": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "name": "Herd",
+   "dots": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "name": "Influence",
+   "dots": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "name": "Mask",
+   "dots": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "name": "Mawla",
+   "dots": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "name": "Resources",
+   "dots": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "name": "Retainers",
+   "dots": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "name": "Status",
+   "dots": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  }
+ ],
+ "background_flaws": [
+  {
+   "name": "Adversary",
+   "dots": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "name": "Enemy",
+   "dots": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  }
+ ],
+ "merits": [
+  {
+   "name": "Bolt Holes",
+   "dots": [
+    1,
+    2,
+    3
+   ],
+   "summary": "Each dot (max 3) gives the coterie a die to escape detection or pursuit in its domain."
+  },
+  {
+   "name": "On Tap",
+   "dots": [
+    1,
+    2,
+    3
+   ],
+   "summary": "The coterie creates an atmosphere in its domain that favours a Resonance."
+  },
+  {
+   "name": "Privileged",
+   "dots": [
+    3
+   ],
+   "summary": "A special right beyond what Kindred in the sect usually have."
+  },
+  {
+   "name": "Transportation",
+   "dots": [
+    2
+   ],
+   "summary": "Vehicles and drivers on short notice."
+  }
+ ],
+ "domain_merits": [
+  {
+   "name": "Apartment Towers",
+   "dots": [
+    2
+   ],
+   "boosts": "chasse",
+   "summary": "Boosts Chasse by 2.",
+   "favoured": [
+    "Extortionist"
+   ]
+  },
+  {
+   "name": "Back Alleys",
+   "dots": [
+    2
+   ],
+   "boosts": "chasse",
+   "summary": "Boosts Chasse by 2.",
+   "favoured": [
+    "Alleycat",
+    "Montero"
+   ]
+  },
+  {
+   "name": "Funerary",
+   "dots": [
+    1
+   ],
+   "boosts": "chasse",
+   "summary": "Boosts Chasse by 1.",
+   "favoured": [
+    "Bagger",
+    "Graverobber"
+   ]
+  },
+  {
+   "name": "Gated Community",
+   "dots": [
+    2
+   ],
+   "boosts": "chasse",
+   "summary": "Boosts Chasse by 2.",
+   "favoured": [
+    "Sandman"
+   ]
+  },
+  {
+   "name": "Hospital",
+   "dots": [
+    2
+   ],
+   "boosts": "chasse",
+   "summary": "Boosts Chasse by 2.",
+   "favoured": [
+    "Bagger",
+    "Consensualist",
+    "Grim Reaper",
+    "Trapdoor"
+   ]
+  },
+  {
+   "name": "Nightlife",
+   "dots": [
+    3
+   ],
+   "boosts": "chasse",
+   "summary": "Boosts Chasse by 3.",
+   "favoured": [
+    "Montero",
+    "Pursuer",
+    "Scene Queen",
+    "Siren",
+    "Trapdoor"
+   ]
+  },
+  {
+   "name": "Shelter",
+   "dots": [
+    2
+   ],
+   "boosts": "chasse",
+   "summary": "Boosts Chasse by 2.",
+   "favoured": [
+    "Alleycat",
+    "Sandman"
+   ]
+  },
+  {
+   "name": "Campus",
+   "dots": [
+    3
+   ],
+   "boosts": "lien",
+   "summary": "Boosts Lien by 3."
+  },
+  {
+   "name": "City Hall",
+   "dots": [
+    3
+   ],
+   "boosts": "lien",
+   "summary": "Boosts Lien by 3."
+  },
+  {
+   "name": "Cultural Landmark",
+   "dots": [
+    2
+   ],
+   "boosts": "lien",
+   "summary": "Boosts Lien by 2.",
+   "favoured": [
+    "Farmer"
+   ]
+  },
+  {
+   "name": "Marketplace",
+   "dots": [
+    2
+   ],
+   "boosts": "lien",
+   "summary": "Boosts Lien by 2."
+  },
+  {
+   "name": "Members Only",
+   "dots": [
+    2
+   ],
+   "boosts": "lien",
+   "summary": "Boosts Lien by 2."
+  },
+  {
+   "name": "Transitions",
+   "dots": [
+    2
+   ],
+   "boosts": "lien",
+   "summary": "Boosts Lien by 2."
+  },
+  {
+   "name": "Abandoned Building",
+   "dots": [
+    1
+   ],
+   "boosts": "portillon",
+   "summary": "Boosts Portillon by 1."
+  },
+  {
+   "name": "Firehouse",
+   "dots": [
+    3
+   ],
+   "boosts": "portillon",
+   "summary": "Boosts Portillon by 3."
+  },
+  {
+   "name": "Police Station",
+   "dots": [
+    2
+   ],
+   "boosts": "portillon",
+   "summary": "Boosts Portillon by 2."
+  },
+  {
+   "name": "Prison",
+   "dots": [
+    2
+   ],
+   "boosts": "portillon",
+   "summary": "Boosts Portillon by 2."
+  },
+  {
+   "name": "Transit",
+   "dots": [
+    2
+   ],
+   "boosts": "portillon",
+   "summary": "Boosts Portillon by 2."
+  }
+ ],
+ "flaws": [
+  {
+   "name": "Bullies",
+   "dots": [
+    1
+   ],
+   "summary": "-1 die on Social pools (except Intimidation) with vampires."
+  },
+  {
+   "name": "Cursed",
+   "dots": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "summary": "A Mythic Flaw afflicts the coterie outside its domain; dots match the flaw."
+  },
+  {
+   "name": "Custodians",
+   "dots": [
+    2
+   ],
+   "summary": "A thankless responsibility in the city; lose Status if neglected."
+  },
+  {
+   "name": "Targeted",
+   "dots": [
+    1
+   ],
+   "summary": "The coterie is in a hunter agency's file."
+  },
+  {
+   "name": "Territorial",
+   "dots": [
+    1
+   ],
+   "summary": "Domain traits degrade when the coterie leaves the city."
+  },
+  {
+   "name": "Under Siege",
+   "dots": [
+    2
+   ],
+   "summary": "An enemy attacks the domain with apparent impunity."
+  }
+ ],
+ "clan_merits": [
+  {
+   "name": "Call to Purpose",
+   "dots": [
+    2
+   ],
+   "clan": "banu-haqim"
+  },
+  {
+   "name": "Boot and Rally",
+   "dots": [
+    1
+   ],
+   "clan": "brujah"
+  },
+  {
+   "name": "Pack Tactics",
+   "dots": [
+    3
+   ],
+   "clan": "gangrel"
+  },
+  {
+   "name": "Ars Moriendi",
+   "dots": [
+    2
+   ],
+   "clan": "hecata"
+  },
+  {
+   "name": "At Any Cost",
+   "dots": [
+    2
+   ],
+   "clan": "lasombra"
+  },
+  {
+   "name": "Everything Is Connected",
+   "dots": [
+    3
+   ],
+   "clan": "malkavian"
+  },
+  {
+   "name": "Discerning",
+   "dots": [
+    1
+   ],
+   "clan": "ministry"
+  },
+  {
+   "name": "Contextual Contact",
+   "dots": [
+    2
+   ],
+   "clan": "nosferatu"
+  },
+  {
+   "name": "Cryptolect",
+   "dots": [
+    3
+   ],
+   "clan": "ravnos"
+  },
+  {
+   "name": "Restraint",
+   "dots": [
+    3
+   ],
+   "clan": "salubri"
+  },
+  {
+   "name": "All Access",
+   "dots": [
+    1
+   ],
+   "clan": "toreador"
+  },
+  {
+   "name": "Multi-Level Lorekeeping",
+   "dots": [
+    2
+   ],
+   "clan": "tremere"
+  },
+  {
+   "name": "Old-World Hospitality",
+   "dots": [
+    2
+   ],
+   "clan": "tzimisce"
+  },
+  {
+   "name": "Kindred Legacies",
+   "dots": [
+    2
+   ],
+   "clan": "ventrue"
+  },
+  {
+   "name": "Versatile Vitae",
+   "dots": [
+    2
+   ],
+   "clan": "caitiff"
+  },
+  {
+   "name": "Mortal Heart",
+   "dots": [
+    2
+   ],
+   "clan": "thin-blood"
+  }
+ ]
+}

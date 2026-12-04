@@ -1,0 +1,6 @@
+{% from "staff/_tabs.html" import tab_strip with context %}{{ tab_strip([
+  ('/staff', 'Overview', none, '/staff', none),
+  ('/staff/alerts', 'Alerts', none, '/staff/alerts', 'alerts'),
+  ('/staff/checklist', 'To Check', 'rules_reports', '/staff/checklist', none),
+  ('/staff/activity', 'Activity', 'rules_reports', '/staff/activity', none),
+  ('/staff/audit', 'Audit Trail', 'view_audit', '/staff/audit', none)]) }}

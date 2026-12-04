@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Hunting Sites{% endblock %}
+{% block content %}
+{% macro csrf() %}<input type="hidden" name="_csrf" value="{{ csrf_token }}">{% endmacro %}
+{% macro site_form(s) %}
+<form method="post" action="/staff/sites/save" class="space-y-3 font-garamond text-sm text-bone-300">
+  {{ csrf() }}{% if s %}<input type="hidden" name="site_id" value="{{ s.id }}">{% endif %}
+  <div class="grid sm:grid-cols-2 gap-3">
+    <input name="name" value="{{ s.name if s else '' }}" placeholder="Site name" class="text-sm" maxlength="80" required>
+    <input name="area" value="{{ s.area or '' if s else '' }}" placeholder="Area (borough / neighbourhood)" class="text-sm" maxlength="80"></div>
+  <textarea name="description" rows="2" placeholder="What is it like? Who hunts here?" class="w-full text-sm">{{ s.description or '' if s else '' }}</textarea>
+  <div class="flex flex-wrap gap-4 items-center">
+    {% for k, lbl in labels.items() %}<label>{{ lbl }} DC <input type="number" name="dc_{{ k }}" min="1" max="10" value="{{ s['dc_' ~ k] if s else 3 }}" class="w-16 text-sm"></label>{% endfor %}
+    {% if mode == 'pool' %}<label>Chasse available <input type="number" name="chasse_capacity" min="0" max="50" value="{{ s.chasse_capacity if s else 0 }}" class="w-16 text-sm"> <span class="text-xs text-bone-600">0 = no limit</span></label>{% endif %}
+    {% if rack %}<label>Type <select name="site_type" class="text-sm bg-ink-900 border border-ink-700 p-1"><option value="hunting">Hunting site</option><option value="rack" {{ 'selected' if s and s.site_type == 'rack' }}>The Rack</option></select></label>{% endif %}
+    <label><input type="checkbox" name="contested" {{ 'checked' if s and s.contested }} class="accent-[#8B1A1A]"> Mark contested</label>
+    <label><input type="checkbox" name="active" {{ 'checked' if not s or s.active }} class="accent-[#8B1A1A]"> Shown to players</label></div>
+  <div><p class="label-gold mb-1">Domain Merits found here</p>
+    <div class="grid sm:grid-cols-3 gap-x-4 gap-y-1">{% set on = (s.tag_list | map(attribute='name') | list) if s else [] %}
+      {% for m in merits %}<label class="text-xs"><input type="checkbox" name="tags" value="{{ m.name }}" {{ 'checked' if m.name in on }} class="accent-[#8B1A1A]"> {{ m.name }}{% if m.favoured %} <span class="text-bone-600">(+1 die: {{ m.favoured | join(', ') }})</span>{% endif %}</label>{% endfor %}</div></div>
+  <button class="btn-send text-xs">{{ 'Save site' if s else 'Add site' }}</button>
+</form>
+{% endmacro %}
+<div class="max-w-5xl">
+  {% include "staff/_admin_tabs.html" %}
+  <h1 class="font-cinzel text-3xl text-bone-200 mb-1">Hunting Sites</h1>
+  <p class="font-garamond text-bone-500 mb-5">Players see every site and its difficulties on the Hunting Sites page. Nothing here rolls dice or logs hunts.</p>
+
+  <form method="post" action="/staff/sites/settings" class="gilded p-5 mb-5 font-garamond text-sm text-bone-300">{{ csrf() }}
+    <p class="label-gold mb-2">How sites are held</p>
+    {% for k, lbl in modes.items() %}<label class="block mb-1"><input type="radio" name="site_mode" value="{{ k }}" {{ 'checked' if mode == k }} class="accent-[#8B1A1A]"> {{ lbl }}</label>{% endfor %}
+    <label class="block mt-3"><input type="checkbox" name="rack_enabled" {{ 'checked' if rack }} class="accent-[#8B1A1A]"> Use a Rack <span class="text-xs text-bone-600">(set it up as a site of type "The Rack" once the Camarilla leader names the area)</span></label>
+    <button class="btn-send text-xs mt-3">Save</button></form>
+
+  {% for s in sites %}
+  <div class="gilded p-5 mb-3" x-data="{ edit: {{ 'true' if edit_id == s.id else 'false' }} }">
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+      <p class="font-cinzel text-lg text-bone-100">{{ s.name }} <span class="text-sm text-bone-500 font-garamond">{{ s.area }}</span>
+        {% if s.site_type == 'rack' %}<span class="chip text-gold-400 border-gold-700 text-[0.55rem] ml-1">Rack</span>{% endif %}{% if not s.active %}<span class="chip text-bone-500 border-ink-700 text-[0.55rem] ml-1">hidden</span>{% endif %}{% if s.is_contested %}<span class="chip text-blood-400 border-blood-700 text-[0.55rem] ml-1">contested</span>{% endif %}</p>
+      <span class="font-garamond text-sm text-bone-400">Force {{ s.dc_force }} · Stealth {{ s.dc_stealth }} · Seduction {{ s.dc_seduction }}</span></div>
+    {% if s.site_type != 'rack' %}
+    <div class="font-garamond text-sm text-bone-300 mt-2">
+      {% if mode == 'pool' and s.chasse_capacity %}<p class="text-xs {{ 'text-blood-400' if s.chasse_free is not none and s.chasse_free < 0 else 'text-bone-500' }}">Chasse {{ s.chasse_used }} of {{ s.chasse_capacity }}</p>{% endif %}
+      {% for o in s.occupants %}<div class="flex flex-wrap items-center gap-2 py-0.5"><span>{{ o.name }} <span class="text-xs text-bone-500">· Chasse {{ o.chasse }} · {{ 'signed off' if o.creation_state == 'active' else 'waiting for sign-off' }}{% if s.owner and s.owner.id == o.id %} · owner{% endif %}</span></span>
+        {% if mode == 'single' and not (s.owner and s.owner.id == o.id) %}<form method="post" action="/staff/sites/owner">{{ csrf() }}<input type="hidden" name="site_id" value="{{ s.id }}"><input type="hidden" name="coterie_id" value="{{ o.id }}"><button class="btn-ghost text-xs">Make owner</button></form>{% endif %}</div>
+      {% else %}<p class="text-xs text-bone-600 italic">No coterie has claimed this site.</p>{% endfor %}
+      {% if mode == 'single' and s.owner %}<form method="post" action="/staff/sites/owner" class="mt-1">{{ csrf() }}<input type="hidden" name="site_id" value="{{ s.id }}"><button class="text-xs text-blood-400">Clear owner</button></form>{% endif %}
+      <form method="post" action="/staff/sites/assign" class="flex gap-2 mt-2">{{ csrf() }}<input type="hidden" name="site_id" value="{{ s.id }}">
+        <select name="coterie_id" class="text-xs flex-1">{% for c in coteries if c.site_id != s.id %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select><button class="btn-ghost text-xs">Move a coterie here</button></form>
+    </div>{% endif %}
+    <div class="mt-3 flex gap-3"><button type="button" class="btn-ghost text-xs" @click="edit = !edit" x-text="edit ? 'Close' : 'Edit'"></button>
+      <form method="post" action="/staff/sites/delete" onsubmit="return confirm('Delete {{ s.name }}?')">{{ csrf() }}<input type="hidden" name="site_id" value="{{ s.id }}"><button class="text-xs text-blood-400">Delete</button></form></div>
+    <div x-show="edit" x-cloak class="mt-3">{{ site_form(s) }}</div>
+  </div>
+  {% else %}<p class="font-garamond text-bone-600 italic mb-3">No sites yet.</p>{% endfor %}
+
+  <div class="gilded p-5 mb-5"><p class="label-gold mb-2">Add a site</p>{{ site_form(none) }}</div>
+
+  <form method="post" action="/staff/sites/styles" class="gilded p-5 mb-8 font-garamond text-sm text-bone-300">{{ csrf() }}
+    <p class="label-gold mb-1">Hunting style for each Predator Type</p>
+    <p class="text-xs text-bone-500 mb-3">Each site sets one difficulty per style, so you only balance three numbers.</p>
+    <div class="grid sm:grid-cols-3 gap-x-4 gap-y-1">{% for pred, st in styles %}
+      <label class="flex items-center justify-between gap-2">{{ pred }}<select name="style_{{ pred }}" class="text-xs bg-ink-900 border border-ink-700 p-1">{% for k, lbl in labels.items() %}<option value="{{ k }}" {{ 'selected' if st == k }}>{{ lbl }}</option>{% endfor %}</select></label>{% endfor %}</div>
+    <button class="btn-send text-xs mt-3">Save</button></form>
+</div>
+{% endblock %}

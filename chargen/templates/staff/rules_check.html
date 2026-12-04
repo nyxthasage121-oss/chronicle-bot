@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Rules check{% endblock %}
+{% block content %}
+<div class="max-w-5xl">
+  {% include "staff/_review_tabs.html" %}
+  <p class="label-gold mb-1">Staff</p><h1 class="font-cinzel text-3xl text-bone-200 mb-1">Rules check</h1>
+  
+  <p class="font-garamond text-bone-500 mb-4">Every active character is re-checked against the rules as they stand now: powers vs. dots, restricted or banned items, Attribute range, XP adding up. Creation-only spreads aren't checked, because XP changes them on purpose.</p>
+  <div class="gilded p-5 mb-5"><p class="label-gold mb-2">Characters with problems ({{ found|length }})</p>
+    {% for r in found %}<div class="py-2 border-b border-ink-800 font-garamond text-sm"><a class="text-bone-100 underline" href="/staff/characters/{{ r.char.id }}">{{ r.char.name }}</a>
+      {% for p in r.problems %}<p class="text-xs text-blood-400">• {{ p }}</p>{% endfor %}</div>
+    {% else %}<p class="font-garamond text-gold-400">Every active character passes. ✔</p>{% endfor %}</div>
+  <div class="gilded p-5 mb-5"><p class="label-gold mb-2">Reported by players and staff ({{ reports|length }} open)</p>
+    {% for r in reports %}<div class="py-2 border-b border-ink-800 font-garamond text-sm text-bone-300">
+      <p><span class="text-bone-600 text-xs">{{ r.created_at }} · {{ r.username or r.reported_by }}{% if r.page %} · {{ r.page }}{% endif %}{% if r.book_ref %} · {{ r.book_ref }}{% endif %}</span></p>
+      <p>{{ r.body }}</p>
+      <form method="post" action="/staff/rules-check/report/{{ r.id }}" class="flex gap-1 mt-1"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input name="note" placeholder="Note" class="text-xs w-56">
+        <button name="status" value="fixed" class="btn-ghost text-xs">Fixed</button><button name="status" value="not-a-bug" class="btn-ghost text-xs">Not a bug</button></form></div>
+    {% else %}<p class="font-garamond text-bone-600 italic">None open.</p>{% endfor %}
+    {% if done %}<p class="label-gold mt-4 mb-1">Recently closed</p>{% for r in done %}<p class="font-garamond text-xs text-bone-500">{{ r.status }} · {{ r.body[:100] }}{% if r.resolution %} — {{ r.resolution }}{% endif %}</p>{% endfor %}{% endif %}</div>
+</div>
+{% endblock %}

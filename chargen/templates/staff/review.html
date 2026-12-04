@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Review {{ c.name }} — Staff{% endblock %}
+{% block content %}
+<div class="max-w-6xl">
+  <a href="/staff/characters?queue=pending" class="text-xs text-bone-600 hover:text-bone-300 font-cinzel tracking-widest">← Queue</a>
+  <div class="flex items-end justify-between mt-2 mb-4">
+    <div><h1 class="font-cinzel text-3xl text-bone-200">{{ c.name }}</h1>
+      <p class="font-garamond text-bone-500 italic">{{ owner }} · {{ clan_names.get(c.clan, c.clan or '—') }} · {{ c.character_type | title }}{% if c.character_type == 'kindred' %} · {{ c.character_tier | title }}{% endif %}{% if c.predator_type %} · {{ c.predator_type }}{% endif %}{% if c.ancilla_mode == 'in_memoriam' %} · <strong>In Memoriam</strong>{% endif %}</p></div>
+    {% include "partials/status_chip.html" %}
+  </div>
+  {% if c.concept or c.backstory or c.submission_notes %}<div class="gilded-inset p-3 mb-4 font-garamond text-sm text-bone-400 space-y-1">
+    {% if c.concept %}<p><span class="label-gold">Concept</span> {{ c.concept }}</p>{% endif %}
+    {% if c.submission_notes %}<p><span class="label-gold">Notes to staff</span> {{ c.submission_notes }}</p>{% endif %}
+    {% if c.backstory %}<p><span class="label-gold">Backstory</span> {{ c.backstory }}</p>{% endif %}</div>{% endif %}
+  <div class="flex gap-2 mb-4">
+    <a class="btn-ghost text-xs" href="/staff/characters/{{ c.id }}/sheet.pdf" target="_blank">Official V5 sheet (PDF)</a>
+    <a class="btn-ghost text-xs" href="/staff/characters/{{ c.id }}/export/foundry.json">Foundry VTT (JSON)</a>
+    <a class="btn-ghost text-xs" href="/staff/characters/{{ c.id }}/export/inconnu.json">Inconnu (JSON)</a>
+    <a class="btn-ghost text-xs" href="/staff/characters/{{ c.id }}/print" target="_blank">Print view</a>
+  </div>
+  {% set _raw = c.sheet_backup or c.sheet_raw %}
+  {% if _raw %}<details class="gilded-inset p-3 mb-4"><summary class="label-gold cursor-pointer">Damaged sheet data (raw text)</summary>
+    <pre class="font-mono text-[0.65rem] text-bone-500 whitespace-pre-wrap break-all mt-2">{{ _raw }}</pre></details>{% endif %}
+  {% if warnings %}
+  <div class="gilded-inset border-l-2 border-gold-500 p-3 mb-4">
+    <p class="label-gold mb-1">For the Storyteller to check ({{ warnings | length }})</p>
+    <ul class="font-garamond text-sm space-y-0.5">
+      {% for w in warnings %}<li class="{{ 'text-blood-400' if w.level == 'problem' else 'text-bone-300' }}">
+        <span class="font-cinzel text-[0.55rem] tracking-widest uppercase mr-1">{{ 'Rule' if w.level == 'problem' else 'Check' }}</span>{{ w.text }}</li>{% endfor %}
+    </ul>
+  </div>{% endif %}
+  {% if c.character_type == 'kindred' %}
+  <form method="post" action="/staff/characters/{{ c.id }}/set-ingrained" class="gilded-inset p-3 mb-4 flex flex-wrap items-center gap-3">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <span class="label-gold">Ingrained Discipline Flaw</span>
+    <span class="font-garamond text-xs text-bone-500">{{ 'Player ticked the flaw.' if c.has_ingrained_flaw else 'Not claimed.' }}</span>
+    <select name="discipline" class="bg-ink-900 border border-ink-700 text-bone-300 p-1 text-sm">
+      <option value="">— none —</option>
+      {% for key, label in v5_disciplines %}<option value="{{ key }}" {{ 'selected' if c.ingrained_discipline == key }}>{{ label }}</option>{% endfor %}
+    </select>
+    <button class="btn-ghost text-xs">Set</button>
+  </form>{% endif %}
+  {% include "partials/sheet_summary.html" %}
+  {% if not c.is_approved and not c.is_draft %}
+  <div class="grid md:grid-cols-2 gap-4 mt-6">
+    <form method="post" action="/staff/characters/{{ c.id }}/approve" class="gilded p-4">
+      <input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn-send text-xs">Approve</button></form>
+    <form method="post" action="/staff/characters/{{ c.id }}/reject" class="gilded p-4">
+      <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+      <p class="label-gold mb-2">Return for changes</p>
+      <p class="font-garamond text-xs text-bone-500 mb-2">The player can reopen the full wizard, change anything on the sheet and resubmit.</p>
+      <div class="flex flex-wrap gap-x-4 gap-y-1 mb-2 font-garamond text-xs text-bone-400">
+        {% for sec in ['Clan & predator', 'Attributes', 'Skills', 'Disciplines & powers', 'Merits & flaws', 'Rituals & ceremonies', 'Touchstones', 'Backstory & concept', 'XP spends'] %}
+        <label class="flex items-center gap-1"><input type="checkbox" name="sections" value="{{ sec }}" class="accent-[#8B1A1A]"> {{ sec }}</label>
+        {% endfor %}
+      </div>
+      <textarea name="reason" required rows="3" placeholder="What needs to change? Shown to the player" class="w-full bg-ink-900 border border-ink-700 text-bone-300 p-2 text-sm mb-2"></textarea>
+      <button class="btn-ghost text-xs">Return to player</button></form>
+  </div>{% endif %}
+  {% if 'approve_xp' in perms and c.is_approved %}<a href="/staff/characters/{{ c.id }}/xp" class="btn-ghost text-xs inline-block mt-4 mr-3">XP history</a>{% endif %}
+  {% if 'view_as' in perms %}<form method="post" action="/staff/view-as" class="mt-4"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="discord_id" value="{{ c.discord_id }}"><button class="btn-ghost text-xs">View as {{ owner or 'this player' }} (read only)</button></form>{% endif %}
+  {% if 'character_status' in perms %}{% set _lb = legacy_from(c.id) %}{% if _lb %}
+  <form method="post" action="/staff/legacy/{{ _lb.id }}" class="gilded-inset p-3 mt-4 flex flex-wrap items-center gap-3 font-garamond text-sm text-bone-300">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}"><span class="label-gold">Retirement bonus ({{ _lb.status }})</span>
+    <input type="number" name="amount" value="{{ _lb.amount }}" min="0" max="500" class="w-24 text-sm"><input name="note" value="{{ _lb.note or '' }}" placeholder="Note" class="text-sm flex-1">
+    <button name="action" value="save" class="btn-ghost text-xs">Change</button><button name="action" value="void" class="text-xs text-blood-400">Void</button></form>{% endif %}{% endif %}
+  {% if 'staff_notes' in perms %}
+  <form method="post" action="/staff/characters/{{ c.id }}/notes" class="gilded-inset p-3 mt-6">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <p class="label-gold mb-1">Staff notes <span class="text-bone-600 normal-case">(never shown to the player)</span></p>
+    <textarea name="st_notes" rows="4" class="w-full bg-ink-900 border border-ink-700 text-bone-300 p-2 text-sm mb-2">{{ c.st_notes or '' }}</textarea>
+    <button class="btn-ghost text-xs">Save notes</button></form>{% endif %}
+  {% if 'character_status' in perms %}
+  <details class="gilded-inset p-3 mt-4"><summary class="label-gold cursor-pointer">Status, transfer and delete</summary>
+    <div class="grid md:grid-cols-3 gap-4 mt-3 font-garamond text-sm text-bone-300">
+      {% if c.is_approved %}<form method="post" action="/staff/characters/{{ c.id }}/status"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+        <p class="label-gold mb-1">Status (now {{ c.status }})</p>
+        <select name="status" class="w-full bg-ink-900 border border-ink-700 p-1 mb-2 text-xs">{% for st in ['active','retired','dead'] %}<option value="{{ st }}" {{ 'selected' if c.status == st }}>{{ st | title }}</option>{% endfor %}</select>
+        <input name="note" placeholder="Why (kept in the audit trail)" class="w-full bg-ink-900 border border-ink-700 p-1 mb-2 text-xs">
+        <button class="btn-ghost text-xs">Set</button></form>{% endif %}
+      <form method="post" action="/staff/characters/{{ c.id }}/transfer"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+        <p class="label-gold mb-1">Give to another player</p>
+        <input name="discord_id" required placeholder="Their Discord user ID" class="w-full bg-ink-900 border border-ink-700 p-1 mb-2 text-xs">
+        <button class="btn-ghost text-xs">Transfer</button></form>
+      <form method="post" action="/staff/characters/{{ c.id }}/delete"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+        <p class="label-gold mb-1 text-blood-400">Delete</p>
+        <input name="confirm" placeholder="Type the character's name" class="w-full bg-ink-900 border border-ink-700 p-1 mb-2 text-xs">
+        <button class="btn-ghost text-xs text-blood-400">Delete for good</button></form>
+    </div></details>{% endif %}
+</div>
+{% endblock %}

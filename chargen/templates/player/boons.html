@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Boons &amp; Debts{% endblock %}
+{% block content %}
+{% macro act(b, action, label, cls='btn-ghost', note=False) %}<form method="post" action="/boons/{{ b.id }}/{{ action }}" class="inline-flex gap-1 items-center">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">{% if note %}<input name="note" placeholder="Note (optional)" class="text-xs w-40">{% endif %}<button class="{{ cls }} text-xs">{{ label }}</button></form>{% endmacro %}
+{% macro row(b, mine_side) %}<div class="py-2 border-b border-ink-800 font-garamond text-bone-300">
+  <p><span class="text-bone-100">{{ b.size_label }} boon</span> — {{ b.creditor.label }} is owed by {{ b.debtor.label }}
+    <span class="text-bone-600 text-xs">· other party: {{ tier_names[b.other_tier] }}{% if mine_side == 'creditor' and b.boon_dots %} · about {{ b.boon_dots }} dot{{ 's' if b.boon_dots != 1 }} as a Merit{% elif mine_side == 'debtor' and b.debt_dots %} · about {{ b.debt_dots }} dot{{ 's' if b.debt_dots != 1 }} as a Flaw{% endif %}</span></p>
+  <p class="text-sm text-bone-400">{{ b.description }}</p>
+  {% if b.called_at %}<p class="text-xs text-gold-500">Called in{% if b.called_note %}: {{ b.called_note }}{% endif %} — still owed until the holder says it's satisfied.</p>{% endif %}
+</div>{% endmacro %}
+<div class="max-w-4xl">
+  <div class="flex flex-wrap items-end justify-between gap-3 mb-1"><h1 class="font-cinzel text-3xl text-bone-200">Boons &amp; Debts</h1>
+    {% if 'manage_boons' in perms %}<a href="/staff/boons" class="btn-ghost text-xs">Staff: see and edit every boon</a>{% endif %}</div>
+  <p class="font-garamond text-bone-500 mb-4">Favours between Kindred, tracked one by one (Corebook pp.314–315, Players Guide p.115). Trivial boons aren't tracked. Boons and Debts can't be bought or bought off with XP — they come and go through play. Only the holder can say a boon is satisfied or excuse it.</p>
+
+  {% if book.proposed_to_me %}<div class="gilded p-5 mb-5"><p class="label-gold mb-2">Waiting for you</p>
+    {% for b in book.proposed_to_me %}{{ row(b, 'debtor' if b.debtor.character_id or b.debtor.coterie_id else 'creditor') }}
+      <div class="flex gap-2 mt-1">{{ act(b, 'accept', 'Confirm', 'btn-send') }}{{ act(b, 'decline', 'Decline') }}</div>{% endfor %}</div>{% endif %}
+
+  <div class="gilded p-5 mb-5"><p class="label-gold mb-2">Boons owed to you</p>
+    {% for b in book.held %}{{ row(b, 'creditor') }}
+      <div class="flex flex-wrap gap-2 mt-1">{% if not b.called_at %}{{ act(b, 'call', 'Call it in', 'btn-ghost', True) }}{% endif %}{{ act(b, 'satisfied', 'It’s satisfied', 'btn-send', True) }}{{ act(b, 'forgive', 'Excuse it', 'btn-ghost', True) }}</div>
+    {% else %}<p class="font-garamond text-bone-600 italic">None.</p>{% endfor %}</div>
+
+  <div class="gilded p-5 mb-5"><p class="label-gold mb-2">Debts you owe</p>
+    {% for b in book.owed %}{{ row(b, 'debtor') }}{% else %}<p class="font-garamond text-bone-600 italic">None.</p>{% endfor %}</div>
+
+  {% if book.waiting %}<div class="gilded p-5 mb-5"><p class="label-gold mb-2">Waiting on the other party</p>
+    {% for b in book.waiting %}{{ row(b, '') }}<div class="mt-1">{{ act(b, 'withdraw', 'Withdraw') }}</div>{% endfor %}</div>{% endif %}
+
+  <form method="post" action="/boons" class="gilded p-5 mb-5 space-y-3" x-data="{ side: 'creditor', other: 'name' }">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <p class="label-gold">Record a boon</p>
+    <div class="flex flex-wrap gap-4 font-garamond text-sm text-bone-300">
+      <label><input type="radio" name="side" value="creditor" x-model="side"> I'm owed it (I hold the boon)</label>
+      <label><input type="radio" name="side" value="debtor" x-model="side"> I owe it (a debt)</label></div>
+    <div class="grid sm:grid-cols-3 gap-2">
+      <label class="block"><span class="font-garamond text-xs text-bone-500">Who acts for you</span>
+        <select name="me" class="text-sm w-full">{% for c in mine %}<option value="c:{{ c.id }}">{{ c.name }}</option>{% endfor %}
+          {% for k in my_coteries %}<option value="k:{{ k.id }}">{{ k.name }} (coterie)</option>{% endfor %}</select></label>
+      <label class="block"><span class="font-garamond text-xs text-bone-500">Size</span>
+        <select name="size" class="text-sm w-full">{% for k, n in sizes.items() %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select></label>
+      <label class="block"><span class="font-garamond text-xs text-bone-500">Other party's standing</span>
+        <select name="tier" class="text-sm w-full">{% for k, n in tiers %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select></label>
+    </div>
+    <div class="font-garamond text-sm text-bone-300"><p class="text-xs text-bone-500 mb-1">The other party is…</p>
+      <label class="mr-3"><input type="radio" x-model="other" value="name"> someone not on the server (a name)</label>
+      <label class="mr-3"><input type="radio" x-model="other" value="char"> a character here</label>
+      <label><input type="radio" x-model="other" value="cot"> a coterie here</label></div>
+    <input name="other_name" placeholder="Their name" class="text-sm w-64" maxlength="80" x-show="other==='name'" :disabled="other!=='name'">
+    <select name="other_character_id" class="text-sm" x-show="other==='char'" :disabled="other!=='char'"><option value="">— choose —</option>{% for c in others %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select>
+    <select name="other_coterie_id" class="text-sm" x-show="other==='cot'" :disabled="other!=='cot'"><option value="">— choose —</option>{% for k in coteries %}<option value="{{ k.id }}">{{ k.name }}</option>{% endfor %}</select>
+    <label class="block"><span class="font-garamond text-xs text-bone-500">What it's for</span>
+      <textarea name="description" rows="2" class="w-full text-sm" maxlength="400" placeholder="e.g. Vouched for me at the Elysium vote"></textarea></label>
+    <p class="font-garamond text-xs text-bone-600">If the other party is a character or coterie here, they confirm it before it counts. Any member of a coterie can act for it.</p>
+    <button class="btn-send text-xs">Record it</button>
+  </form>
+
+  <details class="gilded p-4 mb-5"><summary class="label-gold cursor-pointer">What it's worth on a sheet</summary>
+    <table class="font-garamond text-sm text-bone-300 mt-2"><tr class="text-bone-500 text-xs"><th class="text-left pr-4">Other party</th>{% for k, n in sizes.items() %}<th class="pr-4">{{ n }} boon / debt</th>{% endfor %}</tr>
+    {% for t, tn in tiers %}<tr><td class="pr-4">{{ tn }}</td>{% for k in sizes %}<td class="pr-4 text-center">{{ dot_table[t][k][0] }} / {{ dot_table[t][k][1] }}</td>{% endfor %}</tr>{% endfor %}</table>
+    <p class="font-garamond text-xs text-bone-600 mt-1">Dots as a Merit (boon you hold) and as a Flaw (debt you owe), Players Guide p.115. A Life Boon is the Minor Boon plus three.</p></details>
+
+  {% if book.closed %}<div class="gilded p-5 mb-8"><p class="label-gold mb-2">Settled</p>
+    {% for b in book.closed %}<p class="font-garamond text-sm text-bone-500">{{ b.size_label }} boon · {{ b.creditor.label }} / {{ b.debtor.label }} — {{ b.resolution }}{% if b.resolution_note %}: {{ b.resolution_note }}{% endif %}</p>{% endfor %}</div>{% endif %}
+</div>
+{% endblock %}

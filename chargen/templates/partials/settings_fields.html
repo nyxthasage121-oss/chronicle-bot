@@ -1,0 +1,55 @@
+{% from "partials/_toggle.html" import pill %}
+{# In Memoriam / creation mode / cap — Creation rules (staff). Needs `cs`. #}
+{{ pill('in_memoriam_enabled', 'In Memoriam (Era Builder)', 'When on, Ancilla players may choose Standard or In Memoriam in the wizard (adds the Memoriam step). When off, the step is hidden.', cs.get('in_memoriam_enabled'), 0) }}
+<label class="block mb-3"><span class="label-gold">Creation mode</span>
+  <select name="creation_mode" class="w-full mt-1 bg-ink-900 border border-ink-700 text-bone-300 p-2 text-sm">
+    <option value="guided" {{ 'selected' if cs.get('creation_mode','guided') == 'guided' }}>Guided — wizard enforces the rules</option>
+    <option value="open" {{ 'selected' if cs.get('creation_mode') == 'open' }}>Open — players just enter their sheet</option>
+  </select></label>
+<label class="block mb-3"><span class="label-gold">Characters per player (0 = unlimited)</span>
+  <input type="number" min="0" max="20" name="max_chars_per_player" value="{{ cs.get('max_chars_per_player', 2) }}" class="w-24 mt-1 bg-ink-900 border border-ink-700 text-bone-300 p-2 text-sm"></label>
+
+<fieldset class="mb-3 border border-ink-700 p-3">
+  <legend class="label-gold px-1">Restricted predator types</legend>
+  <p class="font-garamond text-xs text-bone-500 mb-2">Hidden from the wizard until unlocked. Tick to let players pick the type.</p>
+  {% for lock in predator_locks | default([]) %}
+  <label class="flex items-center gap-2 mb-1 cursor-pointer">
+    <input type="checkbox" name="unlock_predator_{{ lock.name }}" {{ 'checked' if lock.unlocked }} class="accent-[#8B1A1A]">
+    <span class="font-garamond text-sm text-bone-300">{{ lock.name }}</span>
+  </label>
+  {% endfor %}
+</fieldset>
+
+{{ pill('optional_occult_rules', 'Optional occult rules', "Lets Gangrel, Ministry and Tzimisce take Protean Sorcerer, and Ministry take Oblivion's Corruption (Courts of the Damned p.166), on the Disciplines step.", cs.get('optional_occult_rules'), 0) }}
+
+{% set _low = cs.get('low_clans') if cs.get('low_clans') is not none else ['gangrel','nosferatu','ministry','banu-haqim','tremere','ravnos','salubri','malkavian'] %}
+<fieldset class="mb-3">
+  <legend class="font-cinzel text-sm text-bone-200">Low Clans in this domain</legend>
+  <p class="font-garamond text-xs text-bone-500 mb-1">Checked clans count as Low; unchecked count as High. Caitiff and thin-bloods are neither. Drives the High Clan / Low Clan loresheets and Trade Among Equals.</p>
+  <input type="hidden" name="low_clans_present" value="1">
+  <div class="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-1">
+  {% for slug, label in [('banu-haqim','Banu Haqim'),('brujah','Brujah'),('gangrel','Gangrel'),('hecata','Hecata'),('lasombra','Lasombra'),('malkavian','Malkavian'),('ministry','The Ministry'),('nosferatu','Nosferatu'),('ravnos','Ravnos'),('salubri','Salubri'),('toreador','Toreador'),('tremere','Tremere'),('tzimisce','Tzimisce'),('ventrue','Ventrue')] %}
+    <label class="flex items-center gap-2 cursor-pointer">
+      <input type="checkbox" name="low_clan_{{ slug }}" {{ 'checked' if slug in _low }} class="accent-[#8B1A1A]">
+      <span class="font-garamond text-sm text-bone-300">{{ label }}</span>
+    </label>
+  {% endfor %}
+  </div>
+</fieldset>
+
+<label class="block mb-3">
+  <span class="font-cinzel text-sm text-bone-200">Highest dot at creation</span>
+  <select name="creation_max_dots" class="ml-2 bg-ink-900 border border-ink-600 text-bone-200 font-garamond text-sm px-2 py-1">
+    {% for n in [3, 4, 5] %}<option value="{{ n }}" {{ 'selected' if (cs.get('creation_max_dots') or 4) == n }}>{{ n }}</option>{% endfor %}
+  </select>
+  <span class="font-garamond text-xs text-bone-500 block">No attribute, skill, merit, background or loresheet entry may be above this when a character is created. Default 4.</span>
+</label>
+<label class="block mb-3">
+  <span class="font-cinzel text-sm text-bone-200">Highest Discipline at creation</span>
+  <select name="creation_max_disc" class="ml-2 bg-ink-900 border border-ink-600 text-bone-200 font-garamond text-sm px-2 py-1">
+    {% for n in [2, 3, 4, 5] %}<option value="{{ n }}" {{ 'selected' if (cs.get('creation_max_disc') or 4) == n }}>{{ n }}</option>{% endfor %}
+  </select>
+  <span class="font-garamond text-xs text-bone-500 block">Set to 3 if your chronicle keeps Disciplines at 3 dots out of character creation while everything else may reach 4.</span>
+</label>
+
+

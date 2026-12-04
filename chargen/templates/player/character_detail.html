@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}{{ c.name }} — Chargen{% endblock %}
+{% block content %}
+<div class="max-w-5xl">
+  <a href="/characters" class="text-xs text-bone-600 hover:text-bone-300 font-cinzel tracking-widest">← My Characters</a>
+  <div class="flex items-end justify-between mt-2 mb-4">
+    <div><h1 class="font-cinzel text-3xl text-bone-200">{{ c.name }}</h1>
+      <p class="font-garamond text-bone-500 italic">{{ clan_names.get(c.clan, c.clan or '—') }} · {{ c.character_type | title }}{% if c.character_type == 'kindred' %} · {{ c.character_tier | title }}{% endif %}{% if c.predator_type %} · {{ c.predator_type }}{% endif %}</p></div>
+    {% include "partials/status_chip.html" %}
+  </div>
+  {% if c.status in ('retired', 'dead') %}{% set _lb = legacy_from(c.id) %}
+  <div class="gilded-inset border-l-2 border-blood-500 p-3 mb-4"><p class="label-gold">{{ c.status | title }}</p>
+    <p class="font-garamond text-sm text-bone-300">This character is {{ c.status }}. You can still read everything here. {% if _lb %}{% if _lb.status == 'used' %}Their {{ _lb.amount }} XP retirement bonus went to a new character.{% elif _lb.status == 'reserved' %}Their {{ _lb.amount }} XP retirement bonus is being used by a character in progress.{% else %}They left a <b>{{ _lb.amount }} XP</b> retirement bonus. You'll be offered it when you start your next character.{% endif %}{% endif %} Staff can bring a {{ c.status }} character back until the bonus is used.</p></div>
+  {% endif %}
+  {% set _li = legacy_into(c.id) %}{% if _li %}<p class="font-garamond text-xs text-gold-400 mb-3">Starting XP includes {{ _li.amount }} from the retirement bonus of {{ _li.source_name }}.</p>{% endif %}
+  {% if c.character_type == 'kindred' and c.predator_available_at and not c.predator_type %}
+  <div class="gilded-inset border-l-2 border-gold p-3 mb-4"><p class="label-gold">Newly Embraced</p>
+    <p class="font-garamond text-bone-300">You can pick your Predator Type from <strong>{{ c.predator_available_at }}</strong> (after one Downtime period). {% if c.predator_available_at <= today %}<a class="underline text-gold-400" href="/characters/{{ c.id }}/predator">Pick it now</a>.{% else %}<a class="underline" href="/characters/{{ c.id }}/predator">Details</a>.{% endif %}{% if clan_bane %} Your clan Bane applies from the Embrace: {{ clan_bane }}{% endif %}</p></div>
+  {% endif %}
+  <div class="gilded p-4 mb-5 flex flex-wrap items-center gap-4 font-garamond text-sm text-bone-300"><span class="label-gold">Attached</span>
+    <a class="underline text-gold-400" href="/characters/{{ c.id }}/companions">Retainers &amp; Mawla</a>
+    {% if c.character_type == 'kindred' %}<a class="underline text-gold-400" href="/characters/{{ c.id }}/familiars">Famulus</a>{% endif %}
+    <a class="underline text-gold-400" href="/boons">Boons &amp; Debts</a></div>
+  {% if to_build %}<div class="gilded-inset border-l-2 border-gold p-3 mb-4"><p class="label-gold">Still to build before play</p>
+    {% for t in to_build %}<p class="font-garamond text-sm text-bone-300">• {{ t }}</p>{% endfor %}<a class="underline text-gold-400 font-garamond text-sm" href="/characters/{{ c.id }}/companions">Build them</a></div>{% endif %}
+  {% if people %}
+  <div class="gilded p-5 mb-5"><p class="label-gold mb-1">Retainers &amp; Mawla</p>
+    <p class="font-garamond text-xs text-bone-500 mb-2">Blanking one blanks that whole person (a Mawlai group goes together) until tomorrow.</p>
+    {% for k in people %}<div class="flex items-center justify-between border-t border-ink-800 py-1 font-garamond text-sm text-bone-300">
+      <span>{{ k.group_name ~ ' (group)' if k.group_name else k.name }} <span class="text-bone-600 text-xs">· {{ k.kind | title }} · {{ k.dots }} dot{{ 's' if k.dots != 1 }}</span>{% if k.blanked %} <span class="text-blood-400 text-xs">blanked tonight</span>{% endif %}</span>
+      {% if not k.blanked %}<form method="post" action="/companions/{{ k.id }}/blank"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn-ghost text-xs">Blank</button></form>{% endif %}</div>{% endfor %}</div>
+  {% endif %}
+  {% if bg_blanks %}
+  <div class="gilded p-5 mb-5"><p class="label-gold mb-1">Blanking Backgrounds</p>
+    <p class="font-garamond text-xs text-bone-500 mb-2">Knock some dots of a Background out for the night (a failed hunt, a Lasombra's shadow…). Blanked dots come back tomorrow.</p>
+    <table class="w-full font-garamond text-sm"><tr class="label-gold text-[0.6rem] text-left"><th>Background</th><th>Total</th><th>Blanked</th><th>Available</th><th></th></tr>
+    {% for b in bg_blanks %}<tr class="border-t border-ink-800"><td class="py-1 text-bone-300">{{ b.name }}</td><td>{{ b.dots }}</td>
+      <td class="{{ 'text-blood-400' if b.blanked else 'text-bone-600' }}">{{ b.blanked }}</td><td class="{{ 'text-gold-400' if b.available else 'text-bone-700' }}">{{ b.available }}</td>
+      <td class="text-right">{% if b.available %}<form method="post" action="/characters/{{ c.id }}/backgrounds/blank" class="inline-flex items-center gap-1">
+        <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="name" value="{{ b.name }}">
+        <input type="number" name="dots" min="1" max="{{ b.available }}" value="1" class="text-xs w-14 text-center"><button class="btn-ghost text-xs">Blank</button></form>{% endif %}</td></tr>{% endfor %}</table></div>
+  {% endif %}
+  {% if curse_bane and curse_bane[1] %}<div class="gilded-inset border-l-2 border-gold p-3 mb-4"><p class="label-gold">Clan Curse — {{ curse_bane[0] }} Bane{{ '' if 'half' in curse_bane[0] else ' (severity 1)' }}</p><p class="font-garamond text-bone-300">{{ curse_bane[1] }}</p></div>{% endif %}
+  {% if state == 'returned' %}<div class="gilded-inset border-l-2 border-blood-bright p-3 mb-4"><p class="label-gold">Returned by staff</p><p class="font-garamond text-bone-300">{{ c.rejection_reason }}</p></div>{% endif %}
+  <div class="flex gap-2 mb-5">
+    {% if state in ('draft','returned') %}<a class="btn-send text-xs" href="/characters/{{ c.id }}/resume-draft">Edit in wizard</a>{% endif %}
+    {% if state == 'filling_sheet' %}
+    <form method="post" action="/characters/{{ c.id }}/submit-for-review">
+      <input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn-send text-xs">Submit for review</button></form>{% endif %}
+    {% if not c.is_approved %}
+    <form method="post" action="/characters/{{ c.id }}/withdraw" onsubmit="return confirm('Withdraw and delete this character?')">
+      <input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn-ghost text-xs">Withdraw</button></form>{% endif %}
+  </div>
+  <div class="flex gap-2 mb-5">
+    <a class="btn-ghost text-xs" href="/characters/{{ c.id }}/sheet.pdf" target="_blank">Official V5 sheet (PDF)</a>
+    <a class="btn-ghost text-xs" href="/characters/{{ c.id }}/export/foundry.json">Foundry VTT (JSON)</a>
+    <a class="btn-ghost text-xs" href="/characters/{{ c.id }}/export/inconnu.json">Inconnu (JSON)</a>
+    <a class="btn-ghost text-xs" href="/characters/{{ c.id }}/print" target="_blank">Print view</a>
+    {% if c.is_approved %}<a class="btn-ghost text-xs" href="/characters/{{ c.id }}/xp">XP</a>{% endif %}
+    {% if c.is_approved and c.status == 'active' and not c.mawla_of_character_id %}
+    <span x-data="{ open: false }" class="inline-block">
+      <button type="button" class="btn-ghost text-xs text-blood-400" @click="open = true">Retire this character</button>
+      <div x-show="open" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" @keydown.escape.window="open = false">
+        <form method="post" action="/characters/{{ c.id }}/retire" class="gilded p-6 max-w-md" @click.outside="open = false">
+          <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+          <p class="font-cinzel text-xl text-bone-200 mb-2">Retire {{ c.name }}?</p>
+          <p class="font-garamond text-sm text-bone-400 mb-4">They'll leave your active characters and stop earning XP, but you can still read their sheet. {% if chronicle.get('legacy_mode', 'off') != 'off' %}You may get a retirement bonus for your next character. {% endif %}Staff can bring them back if you change your mind, until a bonus has been used.</p>
+          <div class="flex gap-3"><button class="btn-send text-xs">Yes, retire</button><button type="button" class="btn-ghost text-xs" @click="open = false">Cancel</button></div>
+        </form></div></span>{% endif %}
+    {% if c.is_approved and c.status == 'active' and c.character_type in ('mortal','ghoul') %}<a class="btn-ghost text-xs" href="/characters/{{ c.id }}/transition">{{ 'Become a ghoul or be Embraced' if c.character_type == 'mortal' else 'Be Embraced' }}</a>{% endif %}
+  </div>
+  {% include "partials/sheet_summary.html" %}
+
+  {# About — narrative fields stay editable; stats do not. #}
+  {% set locked = (not c.is_approved) and c.review_started_at %}
+  <form method="post" action="/characters/{{ c.id }}/about" class="gilded p-5 mt-6">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <p class="label-gold mb-1">About my character</p>
+    <p class="font-garamond text-xs text-bone-600 mb-3">
+      {% if c.is_approved %}Your stats, Disciplines, Merits and Flaws are locked — they change only through an approved XP spend. You can still edit the details below.
+      {% elif locked %}Staff is reviewing this character — edits are locked until they finish.
+      {% else %}These details can be changed at any time.{% endif %}</p>
+    <fieldset {{ 'disabled' if locked }} class="grid md:grid-cols-2 gap-3">
+      {% for f, lbl in [('concept','Concept'),('sire','Sire'),('covenant','Sect / covenant'),('profession','Profession'),('pronouns','Pronouns'),('ambition','Ambition'),('desire','Desire')] %}
+      <label class="block"><span class="label-gold">{{ lbl }}</span>
+        <input name="{{ f }}" value="{{ c.get(f) or '' }}" class="w-full mt-1 bg-ink-900 border border-ink-700 text-bone-300 p-2 text-sm"></label>
+      {% endfor %}
+      <label class="block"><span class="label-gold">True age</span><input type="number" name="true_age" value="{{ c.true_age or '' }}" class="w-full mt-1 bg-ink-900 border border-ink-700 text-bone-300 p-2 text-sm"></label>
+      <label class="block"><span class="label-gold">Apparent age</span><input type="number" name="apparent_age" value="{{ c.apparent_age or '' }}" class="w-full mt-1 bg-ink-900 border border-ink-700 text-bone-300 p-2 text-sm"></label>
+      <label class="block md:col-span-2"><span class="label-gold">Short blurb</span><textarea name="profile_blurb" rows="2" class="w-full mt-1 bg-ink-900 border border-ink-700 text-bone-300 p-2 text-sm">{{ c.profile_blurb or '' }}</textarea></label>
+      <label class="block md:col-span-2"><span class="label-gold">Backstory</span><textarea name="backstory" rows="6" class="w-full mt-1 bg-ink-900 border border-ink-700 text-bone-300 p-2 text-sm">{{ c.backstory or '' }}</textarea></label>
+    </fieldset>
+    {% if not locked %}<button class="btn-send text-xs mt-3">Save details</button>{% endif %}
+  </form>
+</div>
+{% endblock %}

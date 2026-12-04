@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Coteries{% endblock %}
+{% block content %}
+{% macro hid(name, val) %}<input type="hidden" name="{{ name }}" value="{{ val }}">{% endmacro %}
+<div class="max-w-6xl">
+  {% include "staff/_review_tabs.html" %}
+  <h1 class="font-cinzel text-3xl text-bone-200 mb-4">Coteries</h1>
+
+  <form method="post" action="/staff/coteries/restore-blanks" class="gilded p-4 mb-5 flex items-center gap-3">{{ hid('_csrf', csrf_token) }}
+    <span class="font-garamond text-sm text-bone-300">Blanked Backgrounds come back by themselves the next day. Restore every blanked Background (characters and coteries) now:</span>
+    <button class="btn-ghost text-xs">Restore all</button></form>
+  <div class="gilded p-5 mb-5"><p class="label-gold mb-2">Waiting for sign-off ({{ signoff|length }})</p>
+    {% for c in signoff %}<div class="border-b border-ink-800 py-3">
+      <p class="font-garamond text-bone-200">{{ c.name }} <span class="text-bone-500 text-sm">· {{ c.members | map(attribute='character_name') | join(', ') }}</span></p>
+      <p class="font-garamond text-xs {{ 'text-gold-400' if c.site else 'text-blood-400' }}">Site: {{ c.site.name if c.site else 'none chosen' }}{% if c.site and c.site.area %} · {{ c.site.area }}{% endif %}{% for w in c.site_warnings %} · {{ w }}{% endfor %}</p>
+      <p class="font-garamond text-xs text-bone-500">Chasse {{ c.sheet.domain.chasse }} · Lien {{ c.sheet.domain.lien }} · Portillon {{ c.sheet.domain.portillon }}
+        {% for k, d in c.sheet.merits.items() %}· {{ k }} {{ d }} {% endfor %}{% for k, d in c.sheet.backgrounds.items() %}· {{ k }} {{ d }} {% endfor %}{% for k, d in c.sheet.flaws.items() %}· Flaw: {{ k }} {{ d }} {% endfor %}</p>
+      <div class="flex flex-wrap gap-2 mt-2">
+        <form method="post" action="/staff/coteries/approve">{{ hid('_csrf', csrf_token) }}{{ hid('coterie_id', c.id) }}<button class="btn-send text-xs">Sign off</button></form>
+        <form method="post" action="/staff/coteries/return" class="flex gap-1">{{ hid('_csrf', csrf_token) }}{{ hid('coterie_id', c.id) }}<input name="reason" placeholder="What needs changing" class="text-xs w-64"><button class="btn-ghost text-xs">Send back</button></form></div>
+    </div>{% else %}<p class="font-garamond text-bone-600 italic">None.</p>{% endfor %}</div>
+
+  <div class="gilded p-5 mb-5"><p class="label-gold mb-2">New members waiting ({{ requests|length }})</p>
+    {% for r in requests %}<div class="flex flex-wrap items-center justify-between gap-2 py-1 font-garamond text-bone-300">
+      <span>{{ r.character_name }} → {{ r.coterie_name }}</span>
+      <form method="post" action="/staff/coteries/request" class="flex gap-1">{{ hid('_csrf', csrf_token) }}{{ hid('invite_id', r.id) }}<input name="reason" placeholder="Reason (if declining)" class="text-xs w-48">
+        <label class="text-xs text-bone-400"><input type="checkbox" name="charge_xp"> charge 3 XP</label><button name="decision" value="approve" class="btn-send text-xs">Approve</button><button name="decision" value="reject" class="btn-ghost text-xs">Decline</button></form>{% if r.reason %}<span class="w-full text-xs text-gold-500">{{ r.reason }}</span>{% endif %}</div>
+    {% else %}<p class="font-garamond text-bone-600 italic">None.</p>{% endfor %}</div>
+
+  <div class="gilded p-5 mb-5"><p class="label-gold mb-2">Background donations waiting ({{ donations|length }})</p>
+    {% for d in donations %}<div class="flex items-center justify-between py-1 font-garamond text-bone-300">
+      <span>{{ d.character_name }} offers {{ d.name }} {{ d.dots }} to {{ d.coterie_name }}</span>
+      <form method="post" action="/staff/coteries/donation" class="flex gap-1">{{ hid('_csrf', csrf_token) }}{{ hid('trait_id', d.id) }}
+        <button name="decision" value="approve" class="btn-send text-xs">Approve</button><button name="decision" value="reject" class="btn-ghost text-xs">Decline</button></form></div>
+    {% else %}<p class="font-garamond text-bone-600 italic">None.</p>{% endfor %}</div>
+
+  <div class="gilded p-5 mb-5"><p class="label-gold mb-2">Coterie growth waiting ({{ pending_advances|length }})</p>
+    {% for a in pending_advances %}<div class="border-b border-ink-800 py-2">
+      <p class="font-garamond text-bone-200">{{ a.coterie_name }}: {{ a.name or a.kind|capitalize }} {{ a.current_dots }}→{{ a.new_dots }} <span class="text-bone-500 text-sm">· {{ a.payer }} pays {{ a.cost }} XP</span></p>
+      <p class="font-garamond text-sm text-bone-400 italic">Project: {{ a.project }}</p>
+      <form method="post" action="/staff/coteries/advance" class="flex flex-wrap gap-2 items-center mt-1">{{ hid('_csrf', csrf_token) }}{{ hid('advance_id', a.id) }}
+        <label class="text-xs text-bone-300"><input type="checkbox" name="project_done"> The project was completed</label>
+        <input name="reason" placeholder="Reason (if declining)" class="text-xs w-48">
+        <button name="decision" value="approve" class="btn-send text-xs">Approve</button><button name="decision" value="reject" class="btn-ghost text-xs">Decline</button></form></div>
+    {% else %}<p class="font-garamond text-bone-600 italic">None.</p>{% endfor %}</div>
+
+  <div class="gilded p-5 mb-5"><p class="label-gold mb-2">Coterie rules</p>
+    <p class="font-garamond text-xs text-bone-500 mb-3">Defaults follow the V5 Corebook (p.195): one free pool dot per player, Flaws add dots with no limit set, Domain traits up to 5.</p>
+    <form method="post" action="/staff/coteries/rules" class="grid sm:grid-cols-2 gap-3">{{ hid('_csrf', csrf_token) }}
+      <label class="font-garamond text-sm text-bone-300">Free pool dots per player <input type="number" name="per_member" value="{{ rules.per_member if not small_group else 1 }}" min="0" max="5" class="text-sm w-16"></label>
+      <label class="font-garamond text-sm text-bone-300"><input type="checkbox" name="small_group" {{ 'checked' if small_group }}> Groups of 3 or fewer get 2 per player</label>
+      <label class="font-garamond text-sm text-bone-300">Extra pool dots for everyone ("strong coteries", 0–3) <input type="number" name="bonus_pool" value="{{ rules.bonus_pool }}" min="0" max="10" class="text-sm w-16"></label>
+      <label class="font-garamond text-sm text-bone-300">Coterie Flaw dots allowed (0 = no limit) <input type="number" name="flaw_cap" value="{{ rules.flaw_cap }}" min="0" max="20" class="text-sm w-16"></label>
+      <label class="font-garamond text-sm text-bone-300">Domain trait max at creation <input type="number" name="domain_cap" value="{{ rules.domain_cap }}" min="1" max="5" class="text-sm w-16"></label>
+      <label class="font-garamond text-sm text-bone-300"><input type="checkbox" name="multi" {{ 'checked' if rules.multi }}> A character may belong to more than one coterie (costs 1 dot / 3 XP each extra)</label>
+      <label class="font-garamond text-sm text-bone-300">Advantage dots one member may donate, at creation or later (0 = no limit) <input type="number" name="donation_cap" value="{{ rules.donation_cap }}" min="0" max="10" class="text-sm w-16"></label>
+      <div><button class="btn-send text-xs">Save rules</button></div></form>
+    <form method="post" action="/staff/coteries/min" class="flex gap-2 items-center mt-4">{{ hid('_csrf', csrf_token) }}
+      <span class="font-garamond text-sm text-bone-300">Characters needed before a coterie can be submitted</span>
+      <input type="number" name="coterie_min_members" value="{{ min_cap }}" min="1" max="20" class="text-sm w-20"><button class="btn-ghost text-xs">Save</button></form>
+    <form method="post" action="/staff/coteries/cap" class="flex gap-2 items-center mt-4">{{ hid('_csrf', csrf_token) }}
+      <span class="font-garamond text-sm text-bone-300">Member limit</span>
+      <input type="number" name="coterie_max_members" value="{{ cap }}" min="2" max="20" class="text-sm w-20"><button class="btn-ghost text-xs">Save</button></form></div>
+
+  <div class="gilded p-5 mb-8"><p class="label-gold mb-2">All coteries ({{ coteries|length }})</p>
+    {% for c in coteries %}<details class="border-b border-ink-800 py-2"><summary class="font-garamond text-bone-200 cursor-pointer">{{ c.name }}
+      <span class="text-bone-500 text-sm">· {{ c.creation_state }} · {{ c.member_count }} members</span></summary>
+      <div class="pl-4 mt-2 space-y-1">
+        {% for m in c.members %}<div class="flex justify-between font-garamond text-sm text-bone-300"><span>{{ m.character_name }} ({{ m.player }}){{ ' · leader' if m.role == 'leader' }}</span>
+          <form method="post" action="/staff/coteries/remove-member">{{ hid('_csrf', csrf_token) }}{{ hid('coterie_id', c.id) }}{{ hid('character_id', m.character_id) }}<button class="btn-ghost text-xs">Remove</button></form></div>{% endfor %}
+        {% for t in c.traits %}<div class="flex justify-between font-garamond text-xs text-bone-400"><span>{{ t.kind }} {{ t.name or '' }} {{ t.dots }} · {{ t.source }} · {{ t.status }}</span>
+          <form method="post" action="/staff/coteries/trait" class="flex gap-1">{{ hid('_csrf', csrf_token) }}{{ hid('trait_id', t.id) }}
+            <select name="status" class="text-xs"><option>active</option><option>suspended</option><option>removed</option></select><button class="btn-ghost text-xs">Set</button></form></div>{% endfor %}
+        <form method="post" action="/staff/coteries/grant" class="flex flex-wrap gap-1 pt-2">{{ hid('_csrf', csrf_token) }}{{ hid('coterie_id', c.id) }}
+          <select name="kind" class="text-xs"><option>chasse</option><option>lien</option><option>portillon</option><option>merit</option><option>background</option><option>flaw</option></select>
+          <input name="name" placeholder="Name" class="text-xs w-40"><input type="number" name="dots" value="1" min="1" max="5" class="text-xs w-14"><input name="note" placeholder="Note" class="text-xs w-40"><button class="btn-send text-xs">Grant</button></form>
+        {% if site_options %}<form method="post" action="/staff/coteries/move" class="flex flex-wrap gap-1 pt-2">{{ hid('_csrf', csrf_token) }}{{ hid('coterie_id', c.id) }}
+          <select name="site_id" class="text-xs">{% for s in site_options %}<option value="{{ s.id }}" {{ 'selected' if c.site_id == s.id }}>{{ s.name }}{% if s.area %} — {{ s.area }}{% endif %}</option>{% endfor %}</select><button class="btn-ghost text-xs">Move to this site</button></form>{% endif %}
+        <form method="post" action="/staff/coteries/rename" class="flex flex-wrap gap-1 pt-2">{{ hid('_csrf', csrf_token) }}{{ hid('coterie_id', c.id) }}
+          <input name="name" value="{{ c.name }}" maxlength="80" class="text-xs w-48"><input name="concept" value="{{ c.concept or '' }}" placeholder="Concept" class="text-xs w-56"><input type="hidden" name="description" value="{{ c.description or '' }}"><button class="btn-ghost text-xs">Rename / edit</button></form>
+        <form method="post" action="/staff/coteries/disband" onsubmit="return confirm('Disband {{ c.name }}?')">{{ hid('_csrf', csrf_token) }}{{ hid('coterie_id', c.id) }}<button class="btn-ghost text-xs">Disband</button></form>
+      </div></details>{% else %}<p class="font-garamond text-bone-600 italic">No coteries yet.</p>{% endfor %}</div>
+</div>
+{% endblock %}

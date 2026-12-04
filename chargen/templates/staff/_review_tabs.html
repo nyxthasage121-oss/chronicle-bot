@@ -1,0 +1,5 @@
+{% from "staff/_tabs.html" import tab_strip with context %}{{ tab_strip([
+  ('/staff/characters?queue=pending', 'Characters', none, '/staff/characters', 'review'),
+  ('/staff/transitions', 'Embrace & Ghouling', 'manage_transitions', '/staff/transitions', 'transitions'),
+  ('/staff/coteries', 'Coteries', 'manage_coteries', '/staff/coteries', 'coteries'),
+  ('/staff/rules-check', 'Rules Check', 'rules_reports', '/staff/rules-check', 'reports')]) }}

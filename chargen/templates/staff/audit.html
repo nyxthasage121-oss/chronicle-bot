@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Audit trail{% endblock %}
+{% block content %}
+<div class="max-w-6xl">
+  {% include "staff/_dash_tabs.html" %}
+  <p class="label-gold mb-1">Staff</p><h1 class="font-cinzel text-3xl text-bone-200 mb-4">Audit trail</h1>
+  
+  <form method="get" class="gilded-inset p-3 mb-4 flex flex-wrap items-end gap-3 font-garamond text-xs text-bone-500">
+    <label>Who <select name="actor" class="text-sm"><option value="">anyone</option>{% for x in a.actors %}<option value="{{ x.actor_id }}" {{ 'selected' if f.actor == x.actor_id }}>{{ x.username or x.actor_id }}</option>{% endfor %}</select></label>
+    <label>Action <select name="action" class="text-sm"><option value="">any</option>{% for x in a.actions %}<option {{ 'selected' if f.action == x }}>{{ x }}</option>{% endfor %}</select></label>
+    <label>About <select name="target" class="text-sm"><option value="">anything</option>{% for x in a.targets %}<option {{ 'selected' if f.target == x }}>{{ x }}</option>{% endfor %}</select></label>
+    <label>Search <input name="q" value="{{ f.q }}" class="text-sm w-40" placeholder="character, word…"></label>
+    <button class="btn-ghost text-xs">Filter</button></form>
+  <div class="gilded p-4"><p class="font-garamond text-xs text-bone-600 mb-2">{{ a.total }} entr{{ 'y' if a.total == 1 else 'ies' }} · page {{ a.page }} of {{ a.pages }}</p>
+    {% for r in a.rows %}<div class="py-1 border-b border-ink-800 font-garamond text-sm text-bone-300">
+      <span class="text-bone-600 text-xs">{{ r.created_at }}</span> · <span class="text-bone-100">{{ r.actor_name or r.actor_id }}</span> · {{ r.action | replace('_', ' ') }}
+      {% if r.character_name %}· <span class="text-gold-400">{{ r.character_name }}</span>{% elif r.target_id %}· {{ r.target_type }} #{{ r.target_id }}{% endif %}
+      {% if r.after_json and r.after_json != 'null' %}<span class="text-bone-600 text-xs block break-all">{{ r.after_json[:240] }}</span>{% endif %}</div>
+    {% else %}<p class="font-garamond text-bone-600 italic">Nothing matches.</p>{% endfor %}
+    <div class="flex gap-3 mt-3 font-garamond text-sm">{% if a.page > 1 %}<a class="underline" href="?actor={{ f.actor }}&action={{ f.action }}&target={{ f.target }}&q={{ f.q }}&page={{ a.page - 1 }}">← Newer</a>{% endif %}
+      {% if a.page < a.pages %}<a class="underline" href="?actor={{ f.actor }}&action={{ f.action }}&target={{ f.target }}&q={{ f.q }}&page={{ a.page + 1 }}">Older →</a>{% endif %}</div></div>
+</div>
+{% endblock %}

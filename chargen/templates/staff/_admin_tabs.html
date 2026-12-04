@@ -1,0 +1,8 @@
+{% from "staff/_tabs.html" import tab_strip with context %}{{ tab_strip([
+  ('/staff/settings', 'Settings', 'manage_settings', '/staff/settings', none),
+  ('/staff/nights', 'Night Cycles', 'manage_settings', '/staff/nights', none),
+  ('/staff/sites', 'Hunting Sites', 'manage_sites', '/staff/sites', none),
+  ('/staff/access', 'Staff Access', 'manage_staff', '/staff/access', none),
+  ('/staff/import', 'Import', 'import_data', '/staff/import', none),
+  ('/staff/system', 'System Status', 'manage_settings', '/staff/system', none),
+  ('/staff/errors', 'Errors', 'manage_settings', '/staff/errors', none)]) }}

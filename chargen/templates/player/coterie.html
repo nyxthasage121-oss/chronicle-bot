@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}{{ co.name }}{% endblock %}
+{% block content %}
+{% macro post(action, label, cls='btn-send') %}<form method="post" action="/coteries/{{ co.id }}/{{ action }}" class="inline">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">{{ caller() if caller else '' }}<button class="{{ cls }} text-xs">{{ label }}</button></form>{% endmacro %}
+{% set forming = co.creation_state == 'forming' %}
+<div class="max-w-4xl">
+  <a href="/coteries" class="text-xs text-bone-600 hover:text-bone-300 font-cinzel tracking-widest">← Coteries</a>
+  <h1 class="font-cinzel text-3xl text-bone-200 mt-2">{{ co.name }}</h1>
+  <p class="font-garamond text-bone-500 mb-4">{{ co.concept }} · <span class="text-gold-500">{{ 'Forming' if forming else ('Waiting for staff sign-off' if co.creation_state == 'submitted' else 'Active') }}</span></p>
+  {% if co.return_reason and forming %}<div class="gilded-inset p-3 mb-4 font-garamond text-blood-400">Staff sent this back: {{ co.return_reason }}</div>{% endif %}
+  {% if co.description %}<p class="font-garamond text-bone-300 mb-4 whitespace-pre-line">{{ co.description }}</p>{% endif %}
+
+  {% if site or (site_options and forming) %}
+  <div class="gilded p-5 mb-5"><p class="label-gold mb-2">Hunting site</p>
+    {% if site %}<p class="font-garamond text-bone-200">{{ site.name }}{% if site.area %} <span class="text-bone-500 text-sm">· {{ site.area }}</span>{% endif %} <a href="/sites" class="text-xs text-bone-600 hover:text-bone-300 ml-2">see all sites</a></p>
+    {% for w in site_warnings %}<p class="font-garamond text-sm text-gold-400 mt-1">Heads up: {{ w }}. That doesn't mean they hold your site or you theirs.</p>{% endfor %}
+    {% elif forming %}<p class="font-garamond text-sm text-blood-400">Choose the site you're claiming before you can submit.</p>{% endif %}
+    {% if leader and forming %}
+    <form method="post" action="/coteries/{{ co.id }}/site" class="flex gap-2 mt-2"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+      <select name="site_id" class="text-sm flex-1"><option value="">Choose a site</option>{% for s in site_options %}<option value="{{ s.id }}" {{ 'selected' if site and site.id == s.id }}>{{ s.name }}{% if s.area %} — {{ s.area }}{% endif %}</option>{% endfor %}</select>
+      <button class="btn-ghost text-xs">Save</button></form>{% endif %}
+  </div>{% endif %}
+
+  <div class="gilded p-5 mb-5"><p class="label-gold mb-2">Members ({{ members|length }} of {{ cap }})</p>
+    {% for m in members %}<div class="flex justify-between py-1 font-garamond text-bone-300">
+      <span>{{ m.character_name }} <span class="text-bone-500 text-sm">· {{ m.clan }} · {{ m.player }}{% if m.role == 'leader' %} · leader{% endif %}</span></span></div>{% endfor %}
+    {% if leader %}
+    {% for i in invites %}<div class="flex justify-between py-1 font-garamond text-bone-500 text-sm"><span>Invited: {{ i.character_name }}{% if i.status == 'pending_staff' %} (accepted — waiting for staff){% endif %}</span>
+      <form method="post" action="/coteries/{{ co.id }}/cancel-invite"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="invite_id" value="{{ i.id }}"><button class="btn-ghost text-xs">Cancel</button></form></div>{% endfor %}
+    <form method="post" action="/coteries/{{ co.id }}/invite" class="flex gap-2 mt-3"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+      <select name="character_id" class="text-sm flex-1">{% for x in candidates %}<option value="{{ x.id }}">{{ x.name }} — {{ x.player_username or x.username or '' }}</option>{% endfor %}</select>
+      <button class="btn-send text-xs">Invite</button></form>{% endif %}
+  </div>
+
+  <div class="gilded p-5 mb-5"><p class="label-gold mb-2">Coterie sheet</p>
+    <div class="grid grid-cols-3 gap-3 text-center mb-3">{% for k in ['chasse','lien','portillon'] %}
+      <div><p class="font-cinzel text-2xl text-bone-200">{{ sheet.domain[k] }}</p><p class="font-cinzel text-[0.55rem] tracking-[0.25em] uppercase text-bone-600">{{ k }}</p></div>{% endfor %}</div>
+    {% for t in traits if t.kind not in ['chasse','lien','portillon'] %}
+    <div class="flex justify-between font-garamond text-sm text-bone-300 py-0.5"><span>{{ t.kind|capitalize }}: {{ t.name }} ({{ t.dots }})
+      <span class="text-bone-600">· {{ t.character_name or 'coterie' }}{% if t.status != 'active' %} · {{ t.status }}{% endif %}</span></span>
+      {% if forming and me and t.source in ['creation_free','flaw_bonus'] %}<form method="post" action="/coteries/{{ co.id }}/remove"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="trait_id" value="{{ t.id }}"><button class="btn-ghost text-xs">Take out</button></form>{% endif %}</div>{% endfor %}
+    {% for t in traits if t.kind in ['chasse','lien','portillon'] and forming and me %}
+    <div class="flex justify-between font-garamond text-sm text-bone-400 py-0.5"><span>{{ t.kind|capitalize }} +{{ t.dots }} <span class="text-bone-600">· {{ t.character_name or 'coterie' }}</span></span>
+      <form method="post" action="/coteries/{{ co.id }}/remove"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="trait_id" value="{{ t.id }}"><button class="btn-ghost text-xs">Take out</button></form></div>{% endfor %}
+  </div>
+
+  {% if forming and me %}
+  {% if shared_bgs and me %}<div class="gilded p-5 mb-5"><p class="label-gold mb-1">Shared Backgrounds · tonight</p>
+    <p class="font-garamond text-xs text-bone-500 mb-2">Blanking takes dots away from the whole coterie until tomorrow.</p>
+    {% for b in shared_bgs %}<div class="flex items-center justify-between py-1 font-garamond text-sm text-bone-300">
+      <span>{{ b.name }} <span class="{{ 'text-blood-400' if b.blanked else 'text-gold-400' }}">{{ b.available }} / {{ b.dots }}</span>{% if b.blanked %}<span class="text-bone-600 text-xs"> ({{ b.blanked }} blanked)</span>{% endif %}</span>
+      {% if b.available %}<form method="post" action="/coteries/{{ co.id }}/blank" class="inline-flex items-center gap-1"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="name" value="{{ b.name }}">
+        <input type="number" name="dots" min="1" max="{{ b.available }}" value="1" class="text-xs w-14 text-center"><button class="btn-ghost text-xs">Blank</button></form>{% endif %}</div>{% endfor %}</div>{% endif %}
+  <div class="gilded p-5 mb-5" x-data='{kind: "chasse"}'><p class="label-gold mb-1">Coterie pool</p>
+    <p class="font-garamond text-sm text-bone-500 mb-3">{{ budget.left }} dot(s) left of {{ budget.total }}
+      ({{ budget.rules.per_member }} per player{% if budget.rules.bonus_pool %} + {{ budget.rules.bonus_pool }} bonus{% endif %}{% if budget.bonus %} + {{ budget.bonus }} from Flaws{% endif %}{% if budget.personal %} + {{ budget.personal }} donated{% endif %}).
+      Each dot of a Domain trait, Background or Merit costs one pool dot. Domain traits go up to {{ budget.rules.domain_cap }}.</p>
+    <form method="post" action="/coteries/{{ co.id }}/dots" class="flex flex-wrap gap-2 mb-4"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+      <select name="kind" x-model="kind" class="text-sm"><option value="chasse">Chasse</option><option value="lien">Lien</option><option value="portillon">Portillon</option><option value="background">Background</option><option value="merit">Merit</option></select>
+      <select name="name" class="text-sm" x-show="kind==='background'" :disabled="kind!=='background'">{% for b in avail.backgrounds %}<option>{{ b.name }}</option>{% endfor %}</select>
+      <select name="name" class="text-sm" x-show="kind==='merit'" :disabled="kind!=='merit'">{% for m in avail.merits %}<option value="{{ m.name }}">{{ m.name }} ({{ m.dots | join('/') }}){% if m.boosts %} · boosts {{ m.boosts|capitalize }}{% endif %}{% if m.clan %} · clan{% endif %}</option>{% endfor %}</select>
+      <input type="number" name="dots" value="1" min="1" max="5" class="text-sm w-16">
+      <button class="btn-send text-xs">Add as {{ me.name }}</button></form>
+    <form method="post" action="/coteries/{{ co.id }}/personal" class="flex gap-2 mb-4 items-center"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+      <span class="font-garamond text-sm text-bone-400">Donate leftover Advantage dots from your character{% if budget.rules.donation_cap %} (up to {{ budget.rules.donation_cap }} each){% endif %}:</span>
+      <input type="number" name="dots" value="1" min="1" class="text-sm w-16"><button class="btn-ghost text-xs">Donate</button></form>
+    <p class="label-gold mb-1">Flaws <span class="text-bone-600 normal-case">(each Flaw dot gives +1 pool dot{% if budget.flaw_left is not none %}; {{ budget.flaw_left }} left{% endif %}; every member has to agree)</span></p>
+    <form method="post" action="/coteries/{{ co.id }}/flaw" class="flex flex-wrap gap-2"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+      <select name="name" class="text-sm">{% for f in avail.flaws %}<option value="{{ f.name }}">{{ f.name }} ({{ f.dots | join('/') }})</option>{% endfor %}</select>
+      <input type="number" name="dots" value="1" min="1" max="5" class="text-sm w-16"><button class="btn-ghost text-xs">Add Flaw</button></form>
+  </div>
+  <div class="gilded p-5 mb-5"><p class="label-gold mb-2">Agree and submit</p>
+    <p class="font-garamond text-sm text-bone-500 mb-2">Everyone has to agree to the sheet. Changing it clears the agreements. Once all agree, any member can send it to staff and the sheet locks.</p>
+    <p class="font-garamond text-sm {{ 'text-gold-400' if members|length >= min_cap else 'text-blood-400' }} mb-2">At least {{ min_cap }} characters are needed to start a coterie ({{ members|length }} so far).</p>
+    {% for m in members %}<p class="font-garamond text-sm {{ 'text-gold-400' if m.agreed else 'text-bone-600' }}">{{ '✓' if m.agreed else '·' }} {{ m.character_name }}</p>{% endfor %}
+    <div class="flex gap-2 mt-3">{% if not members|selectattr('character_id', 'equalto', me.id)|map(attribute='agreed')|first %}{% call post('agree', 'I agree to this sheet', 'btn-ghost') %}{% endcall %}{% endif %}
+      {% call post('submit', 'Submit for sign-off') %}{% endcall %}</div></div>
+  {% endif %}
+
+  {% if co.creation_state == 'active' and me %}
+  <div class="gilded p-5 mb-5"><p class="label-gold mb-2">Donate a Background</p>
+    {% if my_backgrounds %}<form method="post" action="/coteries/{{ co.id }}/donate" class="flex gap-2"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+      <select name="background" class="text-sm">{% for b in my_backgrounds %}<option value="{{ b.name }}">{{ b.name }} ({{ b.dots }})</option>{% endfor %}</select>
+      <input type="number" name="dots" value="1" min="1" max="5" class="text-sm w-16"><button class="btn-send text-xs">Offer to the coterie</button></form>
+    <p class="font-garamond text-xs text-bone-600 mt-1">Staff approve donations. If you leave, the donated dots leave with you.</p>
+    {% else %}<p class="font-garamond text-bone-600 italic text-sm">Your character has no Backgrounds to donate.</p>{% endif %}</div>
+  {% endif %}
+
+  {% if co.creation_state == 'active' and me %}
+  <div class="gilded p-5 mb-5" x-data='{kind: "chasse"}'><p class="label-gold mb-1">Grow the coterie</p>
+    <p class="font-garamond text-sm text-bone-500 mb-3">After a project the coterie has completed, one member can pay 3 XP to add a dot to a Domain trait, Background or Merit. Describe the project; staff confirm it was finished before the dot is added.</p>
+    <form method="post" action="/coteries/{{ co.id }}/advance" class="space-y-2"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+      <div class="flex flex-wrap gap-2">
+        <select name="kind" x-model="kind" class="text-sm"><option value="chasse">Chasse</option><option value="lien">Lien</option><option value="portillon">Portillon</option><option value="background">Background</option><option value="merit">Merit</option></select>
+        <select name="name" class="text-sm" x-show="kind==='background'" :disabled="kind!=='background'">{% for b in avail_all.backgrounds %}<option>{{ b.name }}</option>{% endfor %}</select>
+        <select name="name" class="text-sm" x-show="kind==='merit'" :disabled="kind!=='merit'">{% for m in avail_all.merits %}<option>{{ m.name }}</option>{% endfor %}</select></div>
+      <textarea name="project" rows="2" class="w-full text-sm" placeholder="The project this follows — what the coterie did, and where (a link is fine)" required></textarea>
+      <button class="btn-send text-xs">Pay 3 XP as {{ me.name }}</button></form>
+    {% for a in advances %}<div class="flex justify-between font-garamond text-sm text-bone-400 py-1 border-t border-ink-800 mt-2">
+      <span>{{ a.name or a.kind|capitalize }} {{ a.current_dots }}→{{ a.new_dots }} · {{ a.payer }} · {{ a.status }}{% if a.reason %} — {{ a.reason }}{% endif %}</span>
+      {% if a.status == 'pending' and a.character_id == me.id %}<form method="post" action="/coteries/{{ co.id }}/cancel-advance"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="advance_id" value="{{ a.id }}"><button class="btn-ghost text-xs">Cancel</button></form>{% endif %}</div>{% endfor %}
+  </div>
+  {% endif %}
+
+  {% if leader %}
+  <details class="gilded p-5 mb-5"><summary class="label-gold cursor-pointer">Edit details</summary>
+    <form method="post" action="/coteries/{{ co.id }}/details" class="space-y-2 mt-3"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+      <input name="name" value="{{ co.name }}" class="w-full text-sm"><input name="concept" value="{{ co.concept or '' }}" class="w-full text-sm">
+      <textarea name="description" rows="3" class="w-full text-sm">{{ co.description or '' }}</textarea><button class="btn-send text-xs">Save</button></form></details>{% endif %}
+  {% if me %}<div class="mb-8">{% call post('leave', 'Leave this coterie', 'btn-ghost') %}{% endcall %}</div>{% endif %}
+</div>
+{% endblock %}

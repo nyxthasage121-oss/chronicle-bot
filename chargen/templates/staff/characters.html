@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Characters — Staff{% endblock %}
+{% block content %}
+<div class="max-w-6xl">
+  {% include "staff/_review_tabs.html" %}
+  <h1 class="font-cinzel text-3xl text-bone-200 mb-4">Characters</h1>
+  <div class="flex gap-2 mb-4">{% for q, l in [('pending','Awaiting review'),('drafts','Drafts'),('approved','Approved'),('all','All')] %}
+    <a href="?queue={{ q }}" class="chip {{ 'text-gold-400 border-gold-700' if queue == q else 'text-bone-600 border-ink-700' }}">{{ l }}</a>{% endfor %}</div>
+  <div class="gilded p-2">
+  {% for c in chars %}
+    <a href="/staff/characters/{{ c.id }}" class="flex items-center justify-between px-3 py-2 border-b border-ink-800 hover:bg-ink-900 font-garamond text-bone-300">
+      <span>{{ c.name }} <span class="text-bone-600 text-xs">· {{ c.player_username }} · {{ clan_names.get(c.clan, c.clan or '—') }} · {{ c.character_type }}{% if c.character_type == 'kindred' %}/{{ c.character_tier }}{% endif %}{% if c.ancilla_mode == 'in_memoriam' %} · In Memoriam{% endif %}</span></span>
+      {% with state=char_state(c) %}{% include "partials/status_chip.html" %}{% endwith %}</a>
+  {% else %}<p class="p-4 text-bone-600 italic">Nothing here.</p>{% endfor %}
+  </div>
+</div>
+{% endblock %}

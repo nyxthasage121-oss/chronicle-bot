@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Animals{% endblock %}
+{% block content %}
+<div class="max-w-4xl">
+  <h1 class="font-cinzel text-3xl text-bone-200 mb-1">Animals &amp; Mawlai</h1>
+  <p class="font-garamond text-bone-500 mb-4">The seven Corebook animals (p.373) are always available. Homebrew animals you add stay hidden from players until you turn them on.</p>
+  <form method="post" action="/staff/familiars/toggle" class="gilded p-4 mb-5 flex items-center gap-3"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <label class="font-garamond text-sm text-bone-300"><input type="checkbox" name="homebrew_animals_enabled" {{ 'checked' if homebrew }}> Let players bond homebrew animals</label><button class="btn-send text-xs">Save</button></form>
+  <form method="post" action="/staff/familiars/mawlai" class="gilded p-4 mb-5 flex flex-wrap items-center gap-3"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <label class="font-garamond text-sm text-bone-300">Sheets in a Mawlai group (the books give no number; 0 = one sheet per dot, so Neonates ●● = 2 and Ancilla ●●● = 3)
+      <input type="number" name="mawlai_group_size" min="0" max="12" value="{{ group_size }}" class="text-sm w-16"></label><button class="btn-send text-xs">Save</button></form>
+  {% for a in catalog %}<div class="py-2 border-b border-ink-800 font-garamond text-bone-300"><p class="text-bone-100">{{ a.name }} <span class="text-xs text-bone-600">{{ 'Corebook' if a.is_standard else 'homebrew' }}</span></p>
+    <p class="text-xs text-bone-400">Physical {{ a.physical }} · Social {{ a.social }} · Mental {{ a.mental }} · Health {{ a.health }} · Willpower {{ a.willpower }}{% for n, d in a.exceptional.items() %} · {{ n }} {{ d }}{% endfor %}</p>
+    {% if not a.is_standard %}<div class="flex gap-2 mt-1"><a class="btn-ghost text-xs" href="/staff/familiars?edit={{ a.id }}">Edit</a>
+      <form method="post" action="/staff/familiars/{{ a.id }}/delete" onsubmit="return confirm('Delete {{ a.name }}?')"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn-ghost text-xs">Delete</button></form></div>{% endif %}</div>{% endfor %}
+  <form method="post" action="/staff/familiars/save" class="gilded p-5 mt-5 space-y-2"><input type="hidden" name="_csrf" value="{{ csrf_token }}">{% if edit %}<input type="hidden" name="id" value="{{ edit.id }}">{% endif %}
+    <p class="label-gold">{{ 'Edit ' ~ edit.name if edit else 'Add a homebrew animal' }}</p>
+    <input name="name" value="{{ edit.name if edit else '' }}" placeholder="Name" class="text-sm" required>
+    <textarea name="description" rows="2" class="w-full text-sm" placeholder="Description">{{ (edit.description or '') if edit else '' }}</textarea>
+    <div class="flex flex-wrap gap-3 font-garamond text-xs text-bone-500">{% for k in ('physical','social','mental','health','willpower') %}<label>{{ k | title }} <input type="number" name="{{ k }}" min="1" max="12" value="{{ edit[k] if edit else 1 }}" class="text-xs w-14"></label>{% endfor %}</div>
+    <textarea name="exceptional" rows="2" class="w-full text-sm" placeholder="Exceptional pools, one per line: Awareness 5">{% if edit %}{% for n, d in edit.exceptional.items() %}{{ n }} {{ d }}
+{% endfor %}{% endif %}</textarea>
+    <input name="special" value="{{ (edit.special or '') if edit else '' }}" placeholder="Special" class="w-full text-sm"><button class="btn-send text-xs">Save</button></form>
+</div>
+{% endblock %}

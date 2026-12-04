@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% from "partials/_toggle.html" import pill %}
+{% block title %}Chronicle Settings — Chargen{% endblock %}
+{% block content %}
+  {% include "staff/_admin_tabs.html" %}
+<div class="max-w-4xl" x-data="{ tab: (location.hash || '#creation').slice(1) }" x-init="if (!['creation','books','retirement','notifications','budgets'].includes(tab)) tab = 'creation'; $watch('tab', v => history.replaceState(null, '', '#' + v))">
+  <p class="label-gold mb-1">Staff</p><h1 class="font-cinzel text-3xl text-bone-200 mb-2">Chronicle Settings</h1>
+  <p class="font-garamond text-sm text-bone-500 mb-5">What staff can change. Ruleset, sheet requirement, tier budgets, backups and test data are on the dev site.</p>
+  <div class="flex gap-1 border-b border-ink-700 mb-6 overflow-x-auto">
+    {% for key, label in [('creation','Creation'),('books','Books & bans'),('retirement','Retirement'),('notifications','Notifications'),('budgets','Budgets')] %}
+    <button type="button" @click="tab = '{{ key }}'" :class="tab === '{{ key }}' ? 'border-gold-500 text-gold-300' : 'border-transparent text-bone-600 hover:text-bone-400'" class="px-4 py-2 font-cinzel text-xs tracking-widest uppercase border-b-2 -mb-px whitespace-nowrap">{{ label }}</button>
+    {% endfor %}
+  </div>
+
+  <form method="post" action="/staff/settings" class="gilded p-5" x-show="tab === 'creation' || tab === 'books'">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <div x-show="tab === 'creation'">{% include "partials/settings_fields.html" %}</div>
+    <div x-show="tab === 'books'">{% include "partials/settings_books.html" %}</div>
+    <button class="btn-send text-xs mt-3">Save</button>
+  </form>
+
+  <form method="post" action="/staff/settings/retirement" class="gilded p-5 font-garamond text-sm text-bone-300" x-show="tab === 'retirement'" x-cloak>
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <p class="label-gold mb-1">Retirement</p>
+    <p class="text-xs text-bone-500 mb-3">Players can always press Retire on their own character, and staff can retire or reactivate any time. The XP cap itself is set on the XP Queue.</p>
+    <label class="block mb-4">Force retirement this many days after a character reaches the XP cap <input type="number" name="retirement_forced_days" min="0" max="3650" value="{{ cs.get('retirement_forced_days') or '' }}" class="w-24 text-sm ml-2"><span class="block text-xs text-bone-600">Leave blank for never. Without the XP cap turned on this does nothing.</span></label>
+    <p class="label-gold mb-1">Retirement bonus for the next character</p>
+    <p class="text-xs text-bone-500 mb-2">Applies to retired and fallen characters alike. The player chooses whether to use it when they start a new character, and it is spent when that character is approved.</p>
+    <label class="block mb-2">Rule <select name="legacy_mode" class="text-sm ml-2 bg-ink-900 border border-ink-700 p-1">{% for k, lbl in legacy_modes.items() %}<option value="{{ k }}" {{ 'selected' if (cs.get('legacy_mode') or 'off') == k }}>{{ lbl }}</option>{% endfor %}</select></label>
+    <div class="flex flex-wrap gap-x-6 gap-y-2 mb-3">
+      <label>Percent <input type="number" name="legacy_percent" min="0" max="100" value="{{ cs.get('legacy_percent') or 0 }}" class="w-20 text-sm"> %</label>
+      <label>Flat amount <input type="number" name="legacy_amount" min="0" max="500" value="{{ cs.get('legacy_amount') or 0 }}" class="w-20 text-sm"> XP</label>
+      <label>XP per night <input type="number" name="legacy_per_night" min="0" max="50" value="{{ cs.get('legacy_per_night') if cs.get('legacy_per_night') is not none else 1 }}" class="w-20 text-sm"></label>
+      <label>Per-night part stops at <input type="number" name="legacy_night_cap" min="0" max="500" value="{{ cs.get('legacy_night_cap') or 0 }}" class="w-20 text-sm"> XP <span class="text-xs text-bone-600">(0 = no limit)</span></label>
+      <label>Nights needed <input type="number" name="legacy_nights" min="0" max="500" value="{{ cs.get('legacy_nights') or 0 }}" class="w-20 text-sm"></label>
+      <label>Never more than <input type="number" name="legacy_max" min="0" max="500" value="{{ cs.get('legacy_max') or 0 }}" class="w-20 text-sm"> XP <span class="text-xs text-bone-600">(0 = no limit)</span></label>
+    </div>
+    <p class="text-xs text-bone-600 mb-3">Percent uses XP earned after creation. "Nights" counts play periods with an approved XP claim. For the per-night rule, "Flat amount" is the bonus added once they reach "Nights needed".</p>
+    <button class="btn-send text-xs">Save</button>
+  </form>
+
+  <form method="post" action="/staff/notifications" class="gilded p-5 font-garamond text-sm text-bone-300" x-show="tab === 'notifications'" x-cloak>
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <p class="label-gold mb-2">Bot notifications</p>
+    {{ pill('notify_enabled', 'Post decisions in the player\'s channel', 'Tell players when something is decided, in the channel where they used the slash command.', cs.notify_enabled, 1) }}
+    {{ pill('notify_dm', 'Also DM players with no channel on file', 'Off by default.', cs.notify_dm, 0) }}
+    <label class="block mt-3">Remind players this many hours before a night closes <input type="number" name="claim_reminder_hours" min="0" max="168" value="{{ cs.get('claim_reminder_hours') or 0 }}" class="w-20 text-sm ml-2"><span class="block text-xs text-bone-600">0 = no reminders. Only players with an approved character that hasn't claimed yet. Players can turn them off.</span></label>
+    <button class="btn-ghost text-xs mt-3">Save</button>
+  </form>
+
+  <div class="gilded p-5" x-show="tab === 'budgets'" x-cloak>
+    <p class="label-gold mb-2">Active budgets ({{ (cs.get('active_ruleset') or 'standard') | title }})</p>
+    <table class="w-full text-sm font-garamond text-bone-400"><tr class="text-bone-600 text-xs"><th class="text-left">Tier</th><th>XP</th><th>Merits</th><th>Adv.</th><th>Bkg.</th><th>Flaws</th></tr>
+    {% for t in tiers %}<tr class="border-t border-ink-800 text-center"><td class="text-left">{{ t | title }}</td><td>{{ budgets[t].xp }}</td><td>{{ budgets[t].merits }}</td><td>{{ budgets[t].advantages }}</td><td>{{ budgets[t].backgrounds }}</td><td>{{ budgets[t].flaw_cap }}</td></tr>{% endfor %}</table>
+    <p class="text-xs text-bone-600 mt-3">Read-only here. The dev site holds the ruleset and can override these numbers.</p>
+  </div>
+
+  <div class="gilded-inset p-4 mt-6 font-garamond text-sm text-bone-400">
+    <p class="label-gold mb-2">Settings that live next to what they change</p>
+    <p><a class="underline hover:text-gold-400" href="/staff/xp">XP Queue</a> — XP cap, loresheet limit · <a class="underline hover:text-gold-400" href="/staff/coteries">Coteries</a> — member limit, bonuses · <a class="underline hover:text-gold-400" href="/staff/familiars">Animals</a> — homebrew animals, Mawlai group size · <a class="underline hover:text-gold-400" href="/staff/transitions">Embrace &amp; Ghouling</a> — Predator Type delay</p>
+  </div>
+</div>
+{% endblock %}
