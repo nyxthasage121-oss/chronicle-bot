@@ -4,3 +4,4 @@ __pycache__/
 .pytest_cache/
 chargen/static/uploads/
 backups/
+.venv/
