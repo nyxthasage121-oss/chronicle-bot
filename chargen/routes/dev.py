@@ -85,36 +85,14 @@ async def member_remove(request: Request, user: dict = Depends(require_owner),
     return RedirectResponse(url="/dev#members", status_code=303)
 
 
-def seed(conn) -> int:
-    """One character in each pipeline state, across IM / non-IM tiers."""
-    for pid, name in SEED_PLAYERS:
-        upsert_player(conn, pid, name)
-    rows = [
-        (0, "Seed Draft",        "brujah",   "neonate",  None,        dict(is_draft=1)),
-        (0, "Seed Submitted",    "ventrue",  "neonate",  None,        dict(is_draft=0)),
-        (1, "Seed Ancilla",      "toreador", "ancilla",  "standard",  dict(is_draft=0)),
-        (1, "Seed Memoriam",     "tremere",  "ancilla",  "in_memoriam", dict(is_draft=0, im_generation="9th-8th")),
-        (0, "Seed Returned",     "nosferatu","fledgling",None,        dict(is_draft=0, rejection_reason="Seed: needs a second touchstone.", rejected_at="2026-01-01T00:00:00Z")),
-        (1, "Seed Approved",     "gangrel",  "neonate",  None,        dict(is_draft=0)),
-    ]
-    for owner, name, clan, tier, mode, extra in rows:
-        pid = SEED_PLAYERS[owner][0]
-        if conn.execute("SELECT 1 FROM characters WHERE discord_id=? AND name=?", (pid, name)).fetchone():
-            continue
-        ch = create_character(conn, discord_id=pid, name=name, clan=clan,
-                              predator_type="Alleycat", sheet_json={"humanity": 7, "blood_potency": 1})
-        update_character(conn, ch["id"], character_tier=tier, ancilla_mode=mode, **extra)
-        if name == "Seed Approved":
-            approve_character(conn, ch["id"], "dev-seed")
-    return len(rows)
-
-
 @router.post("/seed")
 async def dev_seed(request: Request, user: dict = Depends(require_dev),
                    _: None = Depends(csrf_protect)):
+    from ..seed import seed
     with get_db() as conn:
-        n = seed(conn)
-    _flash(request, f"Seeded sample characters ({n} checked).")
+        r = seed(conn)
+    _flash(request, "The sample chronicle is already there — nothing added." if r.get("skipped") else
+           f"Seeded a sample chronicle: {r['characters']} characters, {r['sites']} hunting sites, {r['coteries']} coteries, {r['boons']} boons, XP claims and spends.")
     return RedirectResponse(url="/dev", status_code=303)
 
 

@@ -4,7 +4,7 @@ import json as j
 import re
 
 from chargen.config import settings
-from chargen.db import add_dev_member, get_db, remove_dev_member, upsert_settings
+from chargen.db import add_dev_member, get_character, get_db, remove_dev_member, upsert_settings
 from chargen.deps import _refresh_dev
 from chargen.routes.auth import resolve_access
 from tests.conftest import csrf
@@ -162,16 +162,37 @@ def test_seed_and_reset(client_factory):
     d = client_factory("dev")
     d.post("/dev/seed", data={"_csrf": csrf(d)})
     page = client_factory("staff").get("/staff/characters?queue=all").text
-    for n in ("Seed Draft", "Seed Memoriam", "Seed Returned", "Seed Approved"):
+    for n in ("Unfinished Ventrue", "Brother Cyprian", "Sister Agnes", "Marcus Vale", "Lena Whitmore"):
         assert n in page
+    assert "Marcus Vale" in client_factory("player").get("/characters").text          # seeded for the test logins
     import re as _re
-    mem_id = _re.search(r'href="/staff/characters/(\d+)"[^>]*>\s*<span>Seed Memoriam', client_factory("staff").get("/staff/characters?queue=all").text).group(1)
+    mem_id = _re.search(r'href="/staff/characters/(\d+)"[^>]*>\s*<span>Brother Cyprian', page).group(1)
     rv = client_factory("staff").get(f"/staff/characters/{mem_id}")
     assert rv.status_code == 200 and "In Memoriam" in rv.text
     d.post("/dev/reset", data={"_csrf": csrf(d), "confirm": "nope"})
-    assert "Seed Draft" in client_factory("staff").get("/staff/characters?queue=all").text
+    assert "Marcus Vale" in client_factory("staff").get("/staff/characters?queue=all").text
     d.post("/dev/reset", data={"_csrf": csrf(d), "confirm": "RESET"})
-    assert "Seed Draft" not in client_factory("staff").get("/staff/characters?queue=all").text
+    assert "Marcus Vale" not in client_factory("staff").get("/staff/characters?queue=all").text
+    d.post("/dev/seed", data={"_csrf": csrf(d)})                                         # seeding again after a reset works
+    assert "Marcus Vale" in client_factory("staff").get("/staff/characters?queue=all").text
+
+
+def test_seeded_chronicle_is_legal_and_complete(client_factory):
+    from chargen import seed, staff_tools, sites
+    from chargen.v5_traits import validate_chargen_raw
+    for clan, style, attrs in (("brujah", "brawler", "physical"), ("toreador", "socialite", "social"), ("tremere", "scholar", "mental")):
+        assert validate_chargen_raw(seed.build_sheet(clan, style, attrs), clan=clan, character_tier="neonate") == []
+    with get_db() as conn:
+        seed.seed(conn)
+        assert seed.seed(conn) == {"skipped": True}
+        for r in conn.execute("SELECT id FROM characters WHERE is_approved=1 AND status='active' AND discord_id IN (?,?,?,?)",
+                              tuple(p for p, _ in seed.PLAYERS.values())).fetchall():
+            ch = get_character(conn, r["id"])
+            assert staff_tools.check_character(conn, ch) == [], ch["name"]
+        held = {s["name"]: [h["name"] for h in sites.view(conn, s)["holders"]] for s in sites.list_view(conn)}
+        assert held["Hell's Kitchen Docks"] == ["The Night Watch"]
+        states = {r["status"] for r in conn.execute("SELECT status FROM xp_claims")}
+        assert {"approved", "pending"} <= states
 
 
 def test_character_cap_blocks_extra_submissions(client_factory):

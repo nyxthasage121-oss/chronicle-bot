@@ -38,7 +38,7 @@
       <div class="gilded p-5"><p class="label-gold mb-2">Backups</p><p class="text-xs text-bone-500 mb-2">{{ backup_health.text }}</p>
         <a class="btn-ghost text-xs" href="/dev/backups">Backups &amp; restore</a></div>
       <div class="gilded p-5"><p class="label-gold mb-2">Test data</p>
-        <form method="post" action="/dev/seed" class="mb-3"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn-ghost text-xs">Seed one character per state (incl. In Memoriam)</button></form>
+        <form method="post" action="/dev/seed" class="mb-3"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn-ghost text-xs">Seed a sample chronicle (characters in every state, XP, sites, coteries, boons)</button></form>
         {% if allow_reset %}<form method="post" action="/dev/reset" class="flex gap-2"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
           <input name="confirm" placeholder="type RESET" class="bg-ink-900 border border-ink-700 text-bone-300 p-1 text-xs"><button class="btn-ghost text-xs text-blood-400">Delete ALL characters</button></form>
         {% else %}<p class="text-xs text-bone-700">Reset is disabled here (set CHARGEN_ALLOW_RESET=1 on a test deployment to enable).</p>{% endif %}</div>

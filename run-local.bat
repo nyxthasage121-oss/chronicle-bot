@@ -20,6 +20,8 @@ if errorlevel 1 (
   exit /b 1
 )
 set CHARGEN_DEV_LOGIN=1
+REM Fill in a sample chronicle the first time (does nothing once it's there).
+python -m chargen.seed
 echo.
 echo Starting. When you see "Uvicorn running", open:  http://localhost:8000/_dev/login
 echo Keep this window open while you use the site. Close it to stop.
