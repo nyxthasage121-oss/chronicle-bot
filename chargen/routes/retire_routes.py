@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
 
 from .. import legacy
-from ..db import get_character, get_db, get_character_for_player, upsert_settings
+from ..db import get_db, get_character_for_player, upsert_settings
 from ..deps import csrf_protect, require_auth, require_permission
 
 player_router = APIRouter(tags=["retire"])

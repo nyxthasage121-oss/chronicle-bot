@@ -6,9 +6,7 @@ The calendar feed (.ics) lists every play period so players can subscribe in the
 """
 from __future__ import annotations
 
-import os
 from datetime import date, datetime, timedelta, timezone
-from zoneinfo import ZoneInfo
 
 from . import notify
 from .db import get_settings

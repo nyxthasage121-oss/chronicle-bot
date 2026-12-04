@@ -6,7 +6,7 @@ from .. import blanking
 from .. import coterie as co
 from .. import sites
 from ..db import get_character, get_db, list_characters, list_player_characters, upsert_settings
-from ..deps import csrf_protect, require_auth, require_permission, require_staff
+from ..deps import csrf_protect, require_auth, require_permission
 from ..main import _ctx, templates
 
 player_router = APIRouter(tags=["coterie"])

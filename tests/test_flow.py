@@ -217,7 +217,7 @@ def test_courts_of_the_damned_content_is_loaded_and_tagged():
     powers = {p["name"]: p for lst in v.DISCIPLINE_POWERS.values() for p in lst if p.get("source") == src}
     assert set(powers) == {"Tracing the Blood", "Read the Room", "Reveal the Invisible Leash",
                            "Vinculum Magnum", "Predator's Lure", "Chain of Command"}
-    assert v.DISCIPLINE_POWERS["disc_dominate"][-1]["prerequisite_powers"] == ["Mesmerize"]
+    assert powers["Chain of Command"]["prerequisite_powers"] == ["Mesmerize"]
     assert {r["name"] for r in v.RITUAL_CATALOG if r.get("source") == src} == \
         {"Preservation", "Rite of Introduction", "Foundation of the Chantry"}
     assert [c["name"] for c in v.CEREMONY_CATALOG if c.get("source") == src] == ["Misfortune's Hand"]

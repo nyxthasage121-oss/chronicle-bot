@@ -6,7 +6,7 @@ from .. import transitions as tr
 from .. import predator
 from .. import v5_traits as v5
 from ..db import get_character_for_player, get_db, get_settings, list_characters, upsert_settings
-from ..deps import csrf_protect, require_auth, require_permission, require_staff
+from ..deps import csrf_protect, require_auth, require_permission
 from ..main import _ctx, templates
 
 player_router = APIRouter(tags=["transition"])

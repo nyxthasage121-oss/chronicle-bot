@@ -5,7 +5,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from .. import companions as cp
 from .. import v5_traits as v
 from ..db import get_character_for_player, get_db, get_settings, upsert_settings
-from ..deps import csrf_protect, require_auth, require_permission, require_staff
+from ..deps import csrf_protect, require_auth, require_permission
 from ..main import _ctx, templates
 
 player_router = APIRouter(tags=["companions"])

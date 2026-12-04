@@ -11,7 +11,6 @@ Run it from the dev site ("Seed sample chronicle") or from a terminal:
     python -m chargen.seed
 It only adds what isn't there yet, so running it twice is safe.
 """
-import json
 
 from . import coterie as co, legacy, predator, sites, xp
 from .db import approve_character, create_character, get_character, update_character, upsert_player

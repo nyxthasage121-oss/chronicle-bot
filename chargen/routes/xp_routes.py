@@ -4,7 +4,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 from .. import xp
 from ..db import get_settings, get_character, get_character_for_player, get_db, list_characters, upsert_settings
-from ..deps import csrf_protect, require_auth, require_permission, require_staff
+from ..deps import csrf_protect, require_auth, require_permission
 from ..main import _ctx, templates
 from ..xp_rules import HUMANITY_CONDITIONS
 

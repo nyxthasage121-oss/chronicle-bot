@@ -103,6 +103,10 @@ _DISCIPLINE_POWERS_PATH = Path(__file__).parent.parent / "packages" / "rules" / 
 DISCIPLINE_POWERS: dict[str, list[dict]] = json.loads(
     _DISCIPLINE_POWERS_PATH.read_text(encoding="utf-8")
 )
+# Content added from newer books sits at the end of the data files; pickers show lists in
+# this order, so keep powers by level then name.
+for _pl in DISCIPLINE_POWERS.values():
+    _pl.sort(key=lambda p: (int(p.get("level") or 0), str(p.get("name", "")).lower()))
 
 
 def discipline_powers(disc_key: str, max_level: int | None = None) -> list[dict]:
@@ -123,6 +127,8 @@ MERITS_FLAWS: dict[str, list[dict]] = json.loads(
 )
 MERIT_CATALOG: list[dict] = MERITS_FLAWS.get("merits", [])
 FLAW_CATALOG:  list[dict] = MERITS_FLAWS.get("flaws", [])
+for _cat in (MERIT_CATALOG, FLAW_CATALOG):      # alphabetical, whichever book an entry came from
+    _cat.sort(key=lambda e: str(e.get("name", "")).lower())
 
 _CULTS_PATH = Path(__file__).parent.parent / "packages" / "rules" / "cults.json"
 CULTS: list[str] = json.loads(_CULTS_PATH.read_text(encoding="utf-8")).get("cults", [])
@@ -160,6 +166,8 @@ _RITUALS_CEREMONIES: dict[str, list[dict]] = json.loads(
 )
 RITUAL_CATALOG:   list[dict] = _RITUALS_CEREMONIES.get("rituals", [])
 CEREMONY_CATALOG: list[dict] = _RITUALS_CEREMONIES.get("ceremonies", [])
+for _cat in (RITUAL_CATALOG, CEREMONY_CATALOG):
+    _cat.sort(key=lambda e: (int(e.get("level") or 0), str(e.get("name", "")).lower()))
 
 # Loresheets catalog — V5-generic, lifted from the friend's data set
 # (2026-06-17). First-class loresheets: each is {id, name, source,

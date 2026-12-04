@@ -10,7 +10,7 @@ from ..db import (
 from ..deps import csrf_protect, require_permission, require_staff
 from ..review_warnings import review_warnings
 from ..main import _ctx, templates
-from .player import STATE_LABELS, char_state
+from .player import char_state
 from .player import _V5_DISCIPLINES as _v5_disciplines_list
 
 

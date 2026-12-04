@@ -49,10 +49,6 @@ from ..v5_traits import (
     SHEET_TRAIT_KEYS as _SHEET_TRAIT_KEYS,
     SHEET_LIMITS    as _SHEET_LIMITS,
     validate_chargen_raw as _validate_chargen_raw,
-    V5_ATTRIBUTE_SPREAD as _V5_ATTRIBUTE_SPREAD,
-    MORTAL_TEMPLATES as _MORTAL_TEMPLATES,
-    RETAINER_DOTS_TO_TEMPLATE as _RETAINER_DOTS_TO_TEMPLATE,
-    validate_retainer_template as _validate_retainer_template,
 )
 
 # Make the V5 reference catalogs available to every template render (the chargen
@@ -128,7 +124,6 @@ from ..v5_traits import (
     V5_CLAN_BANE_FLAW_POOLS as _V5_CLAN_BANE_FLAW_POOLS,
     V5_CLAN_BANE_VARIANTS as _V5_CLAN_BANE_VARIANTS,
     bane_severity_for_bp as _bane_severity_for_bp,
-    active_clan_bane as _active_clan_bane,
 )
 
 
@@ -233,7 +228,6 @@ def _wizard_extras() -> dict:
     enforces. We pre-compute every tier's budget so the Alpine state
     can swap budgets when the player toggles character type / tier
     without another HTTP round-trip."""
-    from ..db import tier_budget
     s = _chronicle_settings()
     ruleset = (s.get("active_ruleset") or "standard").lower()
     # Pre-resolve a budget per tier so the wizard can switch live.
@@ -955,7 +949,6 @@ def _xp_errors(sheet: dict, *, clan: str, character_type: str, character_tier: s
                settings: dict, in_memoriam: bool, enforce_unspent: bool = False, legacy_xp: int = 0) -> list[str]:
     """Starting XP can't be overspent. Rebuild the cost of the posted purchases on
     the server (don't trust the client's totals) and hold them to the tier's pool."""
-    from ..db import tier_budget
     from ..v5_traits import effective_clan_disciplines, trait_names
     errors: list[str] = []
     buys = [b for b in (sheet.get("xp_buys") or []) if isinstance(b, dict)]
@@ -1015,7 +1008,7 @@ def _xp_errors(sheet: dict, *, clan: str, character_type: str, character_tier: s
 def _unspent_errors(spent: int, character_type: str, character_tier: str, settings: dict,
                     in_memoriam: bool, enforce: bool, legacy_xp: int = 0) -> list[str]:
     """A character may carry at most MAX_BANKED_XP unspent Starting XP out of creation."""
-    from ..db import MAX_BANKED_XP, tier_budget
+    from ..db import MAX_BANKED_XP
     if not enforce or in_memoriam:
         return []
     tier = character_tier if character_type == "kindred" else character_type

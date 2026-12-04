@@ -7,9 +7,8 @@ rejects a custom row_factory on some Python builds, which crash-loops boot.
 """
 import json
 import logging
-import re
 from contextlib import contextmanager
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 
 import sqlite3  # stdlib — drives local SQLite files (reliable row_factory)
@@ -394,8 +393,9 @@ def approve_character(conn, character_id: int, reviewer_id: str) -> dict:
     try:
         from .legacy import consume
         consume(conn, character_id, reviewer_id)
-    except Exception:                                   # noqa: BLE001 — never block an approval on bookkeeping
-        pass
+    except Exception as exc:                            # noqa: BLE001 — never block an approval on bookkeeping,
+        from .system import record_error                # but make sure staff see it on the Errors page
+        record_error(exc, f"approve character {character_id}: retirement bonus", "INTERNAL")
     conn.execute("UPDATE characters SET creation_xp=? WHERE id=?", (left, character_id))
     write_audit(conn, reviewer_id, "approve_character", "character", character_id,
                 after={"is_approved": 1, "creation_xp": left})

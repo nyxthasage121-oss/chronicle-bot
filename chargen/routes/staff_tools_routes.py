@@ -4,7 +4,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 
 from .. import staff_tools as st
 from ..db import get_db
-from ..deps import csrf_protect, require_auth, require_permission, require_staff
+from ..deps import csrf_protect, require_auth, require_permission
 from ..main import _ctx, templates
 
 staff_router = APIRouter(prefix="/staff", tags=["staff-tools"])
