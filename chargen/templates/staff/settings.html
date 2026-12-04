@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "partials/_toggle.html" import pill %}
-{% block title %}Chronicle Settings — Chargen{% endblock %}
+{% block title %}Chronicle Settings — Enoch{% endblock %}
 {% block content %}
 <div class="max-w-4xl" x-data="{ tab: (location.hash || '#creation').slice(1) }" x-init="if (!['creation','books','retirement','notifications','budgets'].includes(tab)) tab = 'creation'; $watch('tab', v => history.replaceState(null, '', '#' + v))">
   <p class="label-gold mb-1">Staff</p><h1 class="font-cinzel text-3xl text-bone-200 mb-2">Chronicle Settings</h1>
