@@ -4,15 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="csrf-token" content="{{ csrf_token }}">
-  <title>{% block title %}Chargen{% endblock %}</title>
+  <title>{% block title %}Enoch{% endblock %}</title>
   {# Tab icon uses the purpose-built 32x32 monogram (crisp at favicon
      sizes); EnochLogo.svg stays on the OG/Twitter tags below where the
      extra detail helps the unfurl. #}
   <link rel="icon" type="image/svg+xml" href="/static/images/favicon.svg">
 
   {# ── Social / OG meta — Discord, Twitter, etc. unfurls ── #}
-  <meta property="og:site_name" content="Chargen">
-  <meta property="og:title"     content="{% block og_title %}Chargen{% endblock %}">
+  <meta property="og:site_name" content="Enoch">
+  <meta property="og:title"     content="{% block og_title %}Enoch{% endblock %}">
   <meta property="og:description" content="{% block og_description %}Build your Vampire: The Masquerade character.{% endblock %}">
   <meta property="og:image"     content="/static/images/favicon.svg">
   <meta property="og:type"      content="website">
@@ -125,7 +125,7 @@
     <div class="fixed top-0 left-0 right-0 z-40 md:hidden flex items-center justify-between px-4 py-3"
          style="background:#120d0f; border-bottom:1px solid #2a1f22;">
       <a href="/" class="flex items-baseline gap-2 font-cinzel text-base text-bone-200 tracking-widest">
-        <span>Chargen</span>
+        <span>Enoch</span>
         <span class="text-gold-600 text-xs leading-none">✦</span>
       </a>
       <button @click="navOpen = !navOpen"
@@ -148,7 +148,7 @@
       <div class="sidebar-brand-watermark px-5 py-6 text-center relative overflow-hidden"
            style="border-bottom:1px solid #2a1f22;">
         <a href="/" class="block relative" style="z-index:1;">
-          <div class="font-cinzel text-xl text-bone-100 tracking-widest leading-none smallcaps">Chargen</div>
+          <div class="font-cinzel text-xl text-bone-100 tracking-widest leading-none smallcaps">Enoch</div>
           <div class="mt-1 font-cinzel text-[0.7rem] tracking-[0.25em] smallcaps" style="color:#c29b48;">Characters &amp; XP</div>
         </a>
       </div>
@@ -168,6 +168,7 @@
           {% if is_staff %}
           <p class="label-gold px-2 pt-4 pb-1">Staff</p>
           <a href="/staff" class="nav-link {{ 'active' if _p == '/staff' }}">Dashboard</a>
+          <a href="/staff/roster" class="nav-link {{ 'active' if _p.startswith('/staff/roster') }}">Roster</a>
           <a href="/staff/characters?queue=pending" class="nav-link {{ 'active' if _p.startswith('/staff/characters') }}">Review Queue {% if badges.get('review') %}<span class="chip text-gold-300 border-gold-700 text-[0.55rem] ml-1.5">{{ badges.review }}</span>{% endif %}</a>
           <a href="/staff/alerts" class="nav-link {{ 'active' if _p.startswith('/staff/alerts') }}">Alerts {% if badges.get('alerts') %}<span class="chip text-gold-300 border-gold-700 text-[0.55rem] ml-1.5">{{ badges.alerts }}</span>{% endif %}</a>
           {% if 'approve_xp' in perms %}<a href="/staff/xp" class="nav-link {{ 'active' if _p.startswith('/staff/xp') }}">XP Queue {% if badges.get('xp') %}<span class="chip text-gold-300 border-gold-700 text-[0.55rem] ml-1.5">{{ badges.xp }}</span>{% endif %}</a>{% endif %}
@@ -249,7 +250,7 @@
                onerror="this.closest('a').style.display='none'">
         </a>
         <p class="font-garamond text-bone-700 text-[0.55rem] leading-relaxed max-w-xl mx-auto">
-          <span class="text-bone-600">Chargen</span> is an unofficial, non-commercial fan tool for
+          <span class="text-bone-600">Enoch</span> is an unofficial, non-commercial fan tool for
           Vampire: The Masquerade chronicles. Portions of the materials are the copyrights and trademarks of
           Paradox Interactive AB, and are used with permission under the
           <a href="https://www.worldofdarkness.com/dark-pack" target="_blank" rel="noopener"

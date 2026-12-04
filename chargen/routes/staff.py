@@ -87,6 +87,19 @@ async def save_settings(request: Request, user: dict = Depends(require_permissio
     return RedirectResponse(url="/staff/settings", status_code=303)
 
 
+@router.get("/roster", response_class=HTMLResponse)
+async def roster(request: Request, user: dict = Depends(require_staff)):
+    """Every approved character: active ones sortable/searchable, retired and dead collapsed.
+    (Ported from Enoch's staff roster.) Pending and draft sheets live in the Review Queue."""
+    with get_db() as conn:
+        chars = [c for c in list_characters(conn, queue="approved")]
+    active = [c for c in chars if c["status"] == "active"]
+    retired = [c for c in chars if c["status"] == "retired"]
+    dead = [c for c in chars if c["status"] == "dead"]
+    return templates.TemplateResponse(request, "staff/roster.html", _ctx(
+        request, active=active, retired=retired, dead=dead))
+
+
 @router.get("/characters", response_class=HTMLResponse)
 async def character_queue(request: Request, queue: str = "pending",
                           user: dict = Depends(require_staff)):
